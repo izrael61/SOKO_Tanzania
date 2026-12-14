@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOKO Tanzania — Biashara, Duka la Mtandaoni &amp; AzamPesa Auto-Pay</title>
+  <meta name="description" content="SOKO Tanzania: Jukwaa la kisasa la biashara, maduka yaliyothibitishwa, malipo ya AzamPesa Lipa Hapa, na matangazo mikoa yote 31 ya Tanzania." />
+
+  <!-- Official SOKO Tanzania Continuous Joined "S" Favicon (Consistent Across All Browser Tabs) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='48' y2='48' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%230F5445'/%3E%3Cstop offset='100%25' stop-color='%2304231C'/%3E%3C/linearGradient%3E%3ClinearGradient id='s' x1='12' y1='8' x2='36' y2='40' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23FFFFFF'/%3E%3Cstop offset='46%25' stop-color='%23E2E8F0'/%3E%3Cstop offset='56%25' stop-color='%23FB923C'/%3E%3Cstop offset='100%25' stop-color='%23EA580C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='12' fill='url(%23bg)'/%3E%3Cpath d='M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z' fill='url(%23s)'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+          },
+          colors: {
+            soko: {
+              canvas: '#FAF9F6',
+              base: '#F5F4F0',
+              surface: '#ECFDF5',
+              emeraldDeep: '#04231C',
+              emerald: '#0A3F33',
+              emeraldMid: '#115E4D',
+              emeraldLight: '#187A64',
+              tangerine: '#F97316',
+              tangerineGlow: '#FB923C',
+              tangerineDark: '#EA580C',
+              azam: '#0066B3',
+              azamDark: '#004C87'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- World-Class Editorial Commerce Styling -->
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #04231C;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    .platform-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(4, 35, 28, 0.08);
+      box-shadow: 0 1px 2px rgba(4, 35, 28, 0.04), 0 8px 24px -12px rgba(4, 35, 28, 0.08);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.24s ease;
+    }
+
+    .platform-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(17, 94, 77, 0.24);
+      box-shadow: 0 4px 10px rgba(4, 35, 28, 0.05), 0 22px 38px -14px rgba(4, 35, 28, 0.14);
+    }
+
+    .hero-mesh-stage {
+      background-color: #04231C;
+      background-image:
+        radial-gradient(at 88% 18%, rgba(249, 115, 22, 0.28) 0px, transparent 52%),
+        radial-gradient(at 14% 85%, rgba(24, 122, 100, 0.42) 0px, transparent 58%),
+        linear-gradient(135deg, #04231C 0%, #0A3F33 52%, #0F5445 100%);
+    }
+
+    .hero-grid-pattern {
+      background-image: linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .tangerine-cta {
+      background: linear-gradient(180deg, #FB923C 0%, #F97316 100%);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 8px 20px -4px rgba(249, 115, 22, 0.48);
+    }
+
+    .tangerine-cta:hover {
+      background: linear-gradient(180deg, #F97316 0%, #EA580C 100%);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 12px 24px -4px rgba(234, 88, 12, 0.58);
+    }
+
+    .azam-cta {
+      background: linear-gradient(180deg, #0077CC 0%, #005FA3 100%);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset, 0 8px 20px -4px rgba(0, 102, 179, 0.45);
+    }
+
+    .azam-cta:hover {
+      background: linear-gradient(180deg, #0066B3 0%, #004C87 100%);
+    }
+
+    /* Iconic Continuous Joined "S" Emblem Mark */
+    .soko-mark-shell {
+      background: linear-gradient(145deg, #0F5445 0%, #04231C 100%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 10px 22px -6px rgba(4, 35, 28, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.28);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+    }
+
+    .group:hover .soko-mark-shell {
+      transform: translateY(-1px) scale(1.04);
+      box-shadow:
+        0 14px 26px -6px rgba(4, 35, 28, 0.65),
+        0 0 18px rgba(251, 146, 60, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.38);
+    }
+  </style>
+</head>
+
+<body class="font-sans antialiased selection:bg-soko-tangerine selection:text-white overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-white focus:text-soko-emeraldDeep focus:px-4 focus:py-2 focus:rounded-xl">
+    Ruka kwenda kwenye maudhui makuu
+  </a>
+
+  <!-- ==================== TOP ENTERPRISE UTILITY BAR ==================== -->
+  <div class="bg-soko-emeraldDeep text-emerald-100/90 text-[11px] border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 truncate">
+        <span class="inline-flex items-center gap-1.5 font-semibold text-white">
+          <span class="w-1.5 h-1.5 rounded-full bg-soko-tangerineGlow animate-pulse"></span>
+          <span>SOKO Tanzania</span>
+        </span>
+        <span class="text-white/25">|</span>
+        <span class="truncate">Dodoma HQ: Atiman Inn Building</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FROSTED ENTERPRISE HEADER & JOINED "S" BRAND LOGO ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 sm:gap-6">
+      <!-- Signature Continuous Joined "S" Emblem + Executive Wordmark -->
+      <button type="button" onclick="navigateTo('home')" class="flex items-center gap-3 text-left group shrink-0 focus:outline-none" aria-label="SOKO Tanzania Home">
+        <span class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl soko-mark-shell flex items-center justify-center shrink-0">
+          <!-- Continuous Joined "S" Ribbon Monogram (Seamless Single-Flow S Blending White & Sunrise Tangerine) -->
+          <svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sokoJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="44%" stop-color="#E2E8F0" />
+                <stop offset="56%" stop-color="#FB923C" />
+                <stop offset="100%" stop-color="#EA580C" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z"
+              fill="url(#sokoJoinedS)"
+            />
+          </svg>
+        </span>
+        <div>
+          <span class="font-display flex items-center gap-1.5 text-xl sm:text-2xl font-extrabold tracking-tight text-soko-emeraldDeep leading-none">
+            SOKO <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-soko-surface text-soko-emerald border border-emerald-200">Tanzania</span>
+          </span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-500 mt-1">Biashara • Shop • Matangazo ya Wafanyabiashara</span>
+        </div>
+      </button>
+
+      <!-- Right Action Controls (TZS Only + Orders) -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <span class="px-3 py-2 rounded-full bg-soko-surface border border-emerald-200 text-xs font-extrabold text-soko-emeraldDeep select-none" title="Sarafu Rasmi: Shilingi ya Tanzania (TZS)">
+          TZS
+        </span>
+
+        <button type="button" onclick="openOrdersModal()" class="relative px-3.5 py-2 rounded-full bg-soko-base hover:bg-slate-200/70 border border-slate-200 text-soko-emeraldDeep text-xs font-bold flex items-center gap-1.5 transition-colors" aria-label="Oda Zangu">
+          <svg class="w-4 h-4 text-soko-tangerine" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" /></svg>
+          <span class="hidden sm:inline">Oda Zangu</span>
+          <span id="orders-badge" class="hidden px-1.5 py-0.5 rounded-full bg-soko-tangerine text-white text-[10px] font-extrabold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean Navigation Strip -->
+    <div class="bg-soko-canvas/90 border-t border-slate-200/60">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2 overflow-x-auto">
+        <nav aria-label="Urambazaji Mkuu" class="flex items-center gap-1.5 shrink-0">
+          <a href="#home" data-nav="home" onclick="navigateTo('home')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition-all">Home</a>
+          <a href="#shop" data-nav="shop" onclick="navigateTo('shop')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition-all">Shop</a>
+          <a href="#trader-studio" id="nav-trader-studio-link" data-nav="traders" onclick="handleNavTraderStudioClick(event)" class="nav-btn px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-200/70 hover:text-soko-emeraldDeep transition-all inline-flex items-center gap-1">
+            <span>Trader Studio</span>
+            <span aria-hidden="true" class="text-[10px]">↗</span>
+          </a>
+        </nav>
+
+        <div class="hidden lg:flex items-center gap-5 text-[11px] font-semibold text-slate-600 shrink-0">
+          <button type="button" onclick="openShopWithCategory('Phones & Electronics')" class="hover:text-soko-emeraldDeep transition-colors">Simu &amp; Laptop</button>
+          <button type="button" onclick="openShopWithCategory('Fashion & Footwear')" class="hover:text-soko-emeraldDeep transition-colors">Mavazi &amp; Viatu</button>
+          <button type="button" onclick="openShopWithCategory('Vehicles & Motors')" class="hover:text-soko-emeraldDeep transition-colors">Magari</button>
+          <button type="button" onclick="openShopWithCategory('Food & Agribusiness')" class="hover:text-soko-emeraldDeep transition-colors">Kilimo &amp; Vyakula</button>
+          <button type="button" onclick="openShopWithCategory('Home & Living')" class="hover:text-soko-emeraldDeep transition-colors">Solar &amp; Nyumbani</button>
+          <button type="button" onclick="openShopWithCategory('Beauty & Cosmetics')" class="hover:text-soko-emeraldDeep transition-colors">Vipodozi</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed top-28 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main id="main-content" class="min-h-[82vh]">
+
+    <!-- ==================== TAB 1: HOME (EDITORIAL SHOWCASE) ==================== -->
+    <section id="view-home" class="view-section space-y-16 pb-20">
+      <!-- 1. Flagship Hero Stage -->
+      <div class="hero-mesh-stage text-white relative overflow-hidden">
+        <div class="hero-grid-pattern">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <!-- Left Editorial Headline & CTAs -->
+              <div class="lg:col-span-6 space-y-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 text-xs font-bold text-emerald-100">
+                  <span class="w-2 h-2 rounded-full bg-soko-tangerineGlow"></span>
+                  <span>Soko la Kisasa la Bidhaa &amp; Matangazo Tanzania (TZS)</span>
+                </div>
+
+                <h1 class="font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-white leading-[1.06]">
+                  Uza na Nunua kwa Kujiamini Kote <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-200 via-orange-300 to-orange-400">Tanzania.</span>
+                </h1>
+
+                <p class="text-sm sm:text-base text-emerald-100/90 max-w-xl leading-relaxed">
+                  Gundua bidhaa bora mikoani kote kwa TZS, wasiliana moja kwa moja na wamiliki wa maduka, au fungua <strong>Trader Studio</strong> kutangaza bidhaa na huduma zako kwa picha na video.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+                  <a href="#trader-studio" onclick="handleNavTraderStudioClick(event)" class="px-7 py-3.5 rounded-full tangerine-cta text-white text-sm font-extrabold text-center transition-all">
+                    Fungua Trader Studio ↗
+                  </a>
+                  <button type="button" onclick="navigateTo('shop')" class="px-7 py-3.5 rounded-full bg-white/12 hover:bg-white/20 text-white border border-white/25 backdrop-blur-xs text-sm font-extrabold text-center transition-colors">
+                    Tembelea Shop (Bidhaa 50+)
+                  </button>
+                </div>
+
+                <!-- Trust Metrics Strip -->
+                <div class="grid grid-cols-3 gap-6 pt-6 border-t border-white/15 max-w-lg">
+                  <div>
+                    <p class="font-display text-2xl sm:text-3xl font-extrabold text-white">31</p>
+                    <p class="text-xs text-emerald-200/85 mt-0.5">Mikoa Yote Tanzania</p>
+                  </div>
+                  <div>
+                    <p class="font-display text-2xl sm:text-3xl font-extrabold text-soko-tangerineGlow">Picha &amp; Video</p>
+                    <p class="text-xs text-emerald-200/85 mt-0.5">Matangazo ya Biashara</p>
+                  </div>
+                  <div>
+                    <p class="font-display text-2xl sm:text-3xl font-extrabold text-white">TZS</p>
+                    <p class="text-xs text-emerald-200/85 mt-0.5">Bei Rasmi za Tanzania</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Architectural Showcase Composition -->
+              <div class="lg:col-span-6">
+                <div class="rounded-[28px] bg-white/95 backdrop-blur-md p-5 sm:p-6 text-soko-emeraldDeep shadow-2xl border border-white/40 space-y-4">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                      <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">SOKO Marketplace Showcase</span>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-soko-surface text-soko-emerald text-[11px] font-extrabold border border-emerald-200">Maduka Halisi</span>
+                  </div>
+
+                  <div class="grid grid-cols-12 gap-3.5">
+                    <div class="col-span-12 sm:col-span-7 rounded-2xl overflow-hidden bg-soko-base border border-slate-200/70 group cursor-pointer" onclick="openShopWithCategory('Fashion & Footwear')">
+                      <div class="relative h-56 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80" alt="Mitindo na Mavazi ya Kisasa Tanzania" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/3735641/pexels-photo-3735641.jpeg?auto=compress&cs=tinysrgb&w=800';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 text-soko-emeraldDeep text-[10px] font-extrabold shadow-xs">Mitindo &amp; Ngozi</span>
+                      </div>
+                      <div class="p-3.5 bg-white">
+                        <p class="text-sm font-extrabold text-soko-emeraldDeep">Chapa za Mavazi &amp; Viatu</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Agiza moja kwa moja dukani kwa TZS</p>
+                      </div>
+                    </div>
+
+                    <div class="col-span-12 sm:col-span-5 flex flex-col gap-3.5">
+                      <div class="rounded-2xl overflow-hidden bg-soko-base border border-slate-200/70 group cursor-pointer flex-1" onclick="openShopWithCategory('Phones & Electronics')">
+                        <div class="relative h-28 overflow-hidden">
+                          <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80" alt="Simu na Kompyuta Tanzania" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=600';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        </div>
+                        <div class="p-3 bg-white">
+                          <p class="text-xs font-extrabold text-soko-emeraldDeep">Simu &amp; Tech</p>
+                          <p class="text-[11px] text-slate-500">Vifaa vyenye warranty</p>
+                        </div>
+                      </div>
+
+                      <div class="rounded-2xl overflow-hidden bg-soko-base border border-slate-200/70 group cursor-pointer flex-1" onclick="openShopWithCategory('Food & Agribusiness')">
+                        <div class="relative h-28 overflow-hidden">
+                          <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80" alt="Kahawa na Mazao Tanzania" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/1695052/pexels-photo-1695052.jpeg?auto=compress&cs=tinysrgb&w=600';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                        </div>
+                        <div class="p-3 bg-white">
+                          <p class="text-xs font-extrabold text-soko-emeraldDeep">Kahawa &amp; Kilimo</p>
+                          <p class="text-[11px] text-slate-500">Mazao safi mikoani</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Enterprise Trust & Commerce Pillars -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="platform-card rounded-3xl p-7 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-soko-surface text-soko-emerald border border-emerald-200 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+            </div>
+            <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Maduka Yenye Nembo &amp; Uhakika</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Kila mfanyabiashara huweka nembo ya kampuni yake, mkoa alipo, na mawasiliano ya moja kwa moja ya WhatsApp na oda.</p>
+          </div>
+
+          <div class="platform-card rounded-3xl p-7 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-orange-50 text-soko-tangerine border border-orange-200 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+            </div>
+            <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Matangazo ya Picha &amp; Video</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara hulipia ada ya matangazo moja kwa moja kwenye Trader Studio na kupakia matangazo ya picha na video.</p>
+          </div>
+
+          <div class="platform-card rounded-3xl p-7 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-soko-azam border border-blue-200 flex items-center justify-center">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+            </div>
+            <h2 class="text-lg font-extrabold text-soko-emeraldDeep">AzamPesa Auto-Pay (Trader Ads)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara hulipia vifurushi vya matangazo kupitia AzamPesa Lipa Hapa ndani ya Trader Studio na kufungua matangazo mara moja.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Modern Tanzanian Retail Shop & Showroom Experience -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="platform-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-6 relative min-h-[280px] sm:min-h-[360px]">
+            <img
+              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1100&q=80"
+              alt="Duka la Kisasa la Mfanyabiashara Tanzania"
+              onerror="this.onerror=null;this.src='https://images.pexels.com/photos/3965545/pexels-photo-3965545.jpeg?auto=compress&cs=tinysrgb&w=1100';"
+              class="w-full h-full object-cover"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-emerald-950/75 via-transparent to-transparent flex items-end p-6">
+              <div class="text-white">
+                <span class="px-3 py-1 rounded-full bg-soko-tangerine text-[11px] font-extrabold uppercase">Duka la Kisasa</span>
+                <p class="text-sm font-bold mt-2">Wafanyabiashara wa Tanzania wakihudumia wateja kidijitali na dukani.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center space-y-5">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-soko-tangerine">Kwa Wamiliki wa Maduka &amp; Wajasiriamali</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-soko-emeraldDeep leading-tight">
+              Geuza Duka Lako Kuwa Chapa Kubwa Inayoaminika Tanzania Nzima.
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Fungua <strong>Trader Studio</strong> katika ukurasa wake mpya, weka nembo ya duka lako, lipia ada ya matangazo kwa <strong>AzamPesa Auto-Pay</strong>, na utangaze bidhaa au huduma zako kwa picha na video.
+            </p>
+            <ul class="space-y-2.5 text-xs sm:text-sm font-semibold text-soko-emeraldDeep">
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-soko-surface text-soko-emerald flex items-center justify-center font-black">✓</span>
+                <span>Weka Nembo ya Kampuni (Brand Logo) na Taarifa za Mkoa</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-orange-50 text-soko-tangerine flex items-center justify-center font-black">✓</span>
+                <span>Lipia Ada ya Matangazo kwa AzamPesa &amp; Pakia Picha au Video</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-soko-surface text-soko-emerald flex items-center justify-center font-black">✓</span>
+                <span>Pokea Oda za Rejareja na Jumla Moja kwa Moja Kutoka kwa Wateja</span>
+              </li>
+            </ul>
+            <div class="pt-2">
+              <a href="#trader-studio" onclick="handleNavTraderStudioClick(event)" class="inline-block px-6 py-3.5 rounded-xl tangerine-cta text-white text-xs sm:text-sm font-extrabold">
+                Fungua Trader Studio ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Digital Business Advertising & Brand Growth Showcase -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="text-center max-w-2xl mx-auto space-y-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-soko-tangerine">Mfumo wa Matangazo ya Biashara</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-soko-emeraldDeep">Tangaza Biashara Yako kwa Picha na Video</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Wafanyabiashara hulipia ada nafuu ya tangazo kwenye Trader Studio na kufikia wanunuzi mikoani kote.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <article class="platform-card rounded-3xl overflow-hidden flex flex-col">
+            <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80" alt="Takwimu za Matangazo ya Biashara" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/590022/pexels-photo-590022.jpeg?auto=compress&cs=tinysrgb&w=800';" class="w-full h-48 object-cover" />
+            <div class="p-6 space-y-2 flex-1">
+              <span class="px-2.5 py-1 rounded-md bg-orange-50 text-soko-tangerine text-[11px] font-extrabold">1. Lipia Ada ya Matangazo</span>
+              <h3 class="text-lg font-extrabold text-soko-emeraldDeep">Fungua Uwezo wa Kutangaza</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Mfanyabiashara hulipia kifurushi cha tangazo kwa TZS na kupata ruhusa ya kuchapisha matangazo ya biashara.</p>
+            </div>
+          </article>
+
+          <article class="platform-card rounded-3xl overflow-hidden flex flex-col">
+            <img src="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=800&q=80" alt="Matangazo ya Picha na Video" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg?auto=compress&cs=tinysrgb&w=800';" class="w-full h-48 object-cover" />
+            <div class="p-6 space-y-2 flex-1">
+              <span class="px-2.5 py-1 rounded-md bg-orange-50 text-soko-tangerine text-[11px] font-extrabold">2. Pakia Picha &amp; Video</span>
+              <h3 class="text-lg font-extrabold text-soko-emeraldDeep">Onyesha Bidhaa &amp; Huduma Zako</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Tumia picha ang’avu au video fupi kuonyesha ubora wa bidhaa au huduma zako kwa wateja mikoani kote.</p>
+            </div>
+          </article>
+
+          <article class="platform-card rounded-3xl overflow-hidden flex flex-col">
+            <img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=800&q=80" alt="Usafirishaji wa Mizigo na Bidhaa Tanzania" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/4481259/pexels-photo-4481259.jpeg?auto=compress&cs=tinysrgb&w=800';" class="w-full h-48 object-cover" />
+            <div class="p-6 space-y-2 flex-1">
+              <span class="px-2.5 py-1 rounded-md bg-soko-surface text-soko-emerald text-[11px] font-extrabold">3. Uza Rejareja &amp; Jumla</span>
+              <h3 class="text-lg font-extrabold text-soko-emeraldDeep">Pokea Oda za Wateja Moja kwa Moja</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Wateja wanapoona tangazo lako huwasiliana nawe moja kwa moja kwa WhatsApp au kuweka oda dukani.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <!-- 5. Verified Tanzanian Merchants & Brands Directory -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-soko-emerald">Kampuni &amp; Wafanyabiashara</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-soko-emeraldDeep">Maduka Yaliyothibitishwa Kwenye SOKO</h2>
+          </div>
+          <a href="#trader-studio" onclick="handleNavTraderStudioClick(event)" class="self-start sm:self-auto px-4 py-2 rounded-xl tangerine-cta text-white text-xs font-extrabold transition-all">
+            Sajili Kampuni Yako ↗
+          </a>
+        </div>
+
+        <div id="home-verified-traders" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 6. Sekta Zote za Biashara (Interactive Department Gateway with Unique Images) -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-soko-tangerine">Chagua Sekta ya Biashara</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-soko-emeraldDeep">Masoko Makuu Kote Tanzania</h2>
+          </div>
+          <button type="button" onclick="navigateTo('shop')" class="text-xs font-extrabold text-soko-emerald hover:text-soko-tangerine">
+            Tazama Bidhaa Zote 50+ →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <button type="button" onclick="openShopWithCategory('Phones & Electronics')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=400&q=80" alt="Simu na Kompyuta" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Tech &amp; Ofisi</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Simu, Laptop &amp; Vifaa</h3>
+              <p class="text-xs text-slate-600 mt-1">Simu mpya, kompyuta, kamera na vifaa vya mtandao vyenye warranty.</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openShopWithCategory('Fashion & Footwear')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=400&q=80" alt="Mavazi na Viatu" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/2529148/pexels-photo-2529148.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Mitindo &amp; Ngozi</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Mavazi, Viatu &amp; Mikoba</h3>
+              <p class="text-xs text-slate-600 mt-1">Viatu vya ngozi, suti, saa za mkononi na mikoba ya kisasa.</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openShopWithCategory('Vehicles & Motors')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=400&q=80" alt="Magari na Pikipiki" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/170811/pexels-photo-170811.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Usafiri &amp; Mizigo</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Magari, Pikipiki &amp; Matairi</h3>
+              <p class="text-xs text-slate-600 mt-1">SUV, pickup za kazi, malori ya mizigo na matairi yaliyokaguliwa.</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openShopWithCategory('Food & Agribusiness')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=400&q=80" alt="Kilimo na Vyakula" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/1695052/pexels-photo-1695052.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Kilimo &amp; Chakula</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Kahawa, Mchele &amp; Viungo</h3>
+              <p class="text-xs text-slate-600 mt-1">Mazao bora kutoka Kilimanjaro, Mbeya, Zanzibar na Njombe.</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openShopWithCategory('Home & Living')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=400&q=80" alt="Solar na Vifaa vya Nyumbani" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/4226881/pexels-photo-4226881.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Nyumbani &amp; Nishati</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Solar, Vyombo &amp; Samani</h3>
+              <p class="text-xs text-slate-600 mt-1">Mifumo ya umeme wa jua, friji, TV na vyombo vya jikoni.</p>
+            </div>
+          </button>
+
+          <button type="button" onclick="openShopWithCategory('Beauty & Cosmetics')" class="platform-card rounded-3xl p-5 text-left flex items-center gap-4 group">
+            <img src="https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=400&q=80" alt="Vipodozi na Urembo" onerror="this.onerror=null;this.src='https://images.pexels.com/photos/3762875/pexels-photo-3762875.jpeg?auto=compress&cs=tinysrgb&w=400';" class="w-20 h-20 rounded-2xl object-cover shrink-0" />
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Urembo &amp; Afya</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep group-hover:text-soko-tangerine transition-colors">Vipodozi &amp; Mafuta Asilia</h3>
+              <p class="text-xs text-slate-600 mt-1">Sabuni za asili, manukato ya oud na mafuta ya ngozi na nywele.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7. Jinsi SOKO Inavyofanya Kazi -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="platform-card rounded-3xl p-7 sm:p-10 space-y-6">
+          <div class="max-w-2xl">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-soko-emerald">Hatua Rahisi za Kuanza</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-soko-emeraldDeep mt-1">Jinsi Wafanyabiashara na Wanunuzi Wanavyofaidika</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-2xl bg-soko-surface/70 border border-emerald-200/80 space-y-2">
+              <span class="w-8 h-8 rounded-xl bg-soko-emerald text-white text-xs font-black flex items-center justify-center">01</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep">Sajili Duka Kwenye Studio</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Fungua Trader Studio kwenye tab mpya, weka jina la kampuni, nembo rasmi, na mkoa ulipo.</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-2">
+              <span class="w-8 h-8 rounded-xl bg-soko-tangerine text-white text-xs font-black flex items-center justify-center">02</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep">Lipia Ada ya Matangazo</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Lipia kifurushi cha matangazo kwa TZS ili kufungua uwezo wa kupakia matangazo ya picha na video.</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-orange-50/70 border border-orange-200/80 space-y-2">
+              <span class="w-8 h-8 rounded-xl bg-soko-tangerine text-white text-xs font-black flex items-center justify-center">03</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep">Pakia Picha au Video</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Chapisha bidhaa au huduma zako zikiambatana na picha au video za kuvutia na bei kwa TZS.</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-soko-surface/70 border border-emerald-200/80 space-y-2">
+              <span class="w-8 h-8 rounded-xl bg-soko-emerald text-white text-xs font-black flex items-center justify-center">04</span>
+              <h3 class="text-base font-extrabold text-soko-emeraldDeep">Pokea Oda za Wateja</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Wanunuzi mikoani kote huona matangazo yako na kuwasiliana nawe moja kwa moja.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8. Shuhuda za Wafanyabiashara na Wanunuzi -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-soko-tangerine">Sauti za Wateja Wetu</span>
+          <h2 class="text-2xl sm:text-3xl font-black text-soko-emeraldDeep mt-1">Wajasiriamali Wanaokua Kila Siku na SOKO</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="platform-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center gap-1 text-soko-tangerine text-sm font-black" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              "Tangu tuweke nembo ya duka letu na kupakia matangazo ya video na picha kwenye Trader Studio, tunapokea oda za wateja kutoka Arusha, Mwanza na Dodoma kila wiki."
+            </p>
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-soko-emerald text-white font-extrabold text-xs flex items-center justify-center">KS</div>
+              <div>
+                <p class="text-xs font-extrabold text-soko-emeraldDeep">Kariakoo Smart Tech</p>
+                <p class="text-[11px] text-slate-500">Dar es Salaam • Mfanyabiashara Aliyethibitishwa</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="platform-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center gap-1 text-soko-tangerine text-sm font-black" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              "Kama mnunuzi, napenda kuona bei zote zikiwa wazi kwa TZS, video za bidhaa halisi, na kuwasiliana na duka moja kwa moja."
+            </p>
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-soko-tangerine text-white font-extrabold text-xs flex items-center justify-center">NM</div>
+              <div>
+                <p class="text-xs font-extrabold text-soko-emeraldDeep">Neema Mwakalinga</p>
+                <p class="text-[11px] text-slate-500">Dodoma • Mnunuzi wa Mara kwa Mara</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="platform-card rounded-3xl p-6 space-y-4">
+            <div class="flex items-center gap-1 text-soko-tangerine text-sm font-black" aria-label="5 out of 5 stars">★★★★★</div>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              "Mfumo wa matangazo umetusaidia kuuza mifumo ya solar na vifaa vya nyumbani kwa wateja wa jumla Kanda ya Ziwa kwa gharama nafuu sana."
+            </p>
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-soko-emerald text-white font-extrabold text-xs flex items-center justify-center">MS</div>
+              <div>
+                <p class="text-xs font-extrabold text-soko-emeraldDeep">Mwanza Solar &amp; Home</p>
+                <p class="text-[11px] text-slate-500">Mwanza • Msambazaji wa Nishati</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. Maswali Yanayoulizwa Mara kwa Mara (FAQ) -->
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div class="text-center">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-soko-emerald">Maswali &amp; Majibu</span>
+          <h2 class="text-2xl font-black text-soko-emeraldDeep mt-1">Maswali Yanayoulizwa Mara kwa Mara</h2>
+        </div>
+
+        <div class="space-y-3">
+          <details class="platform-card rounded-2xl p-5 group" open>
+            <summary class="text-sm font-extrabold text-soko-emeraldDeep cursor-pointer list-none flex items-center justify-between">
+              <span>Je, mfanyabiashara anapataje ruhusa ya kutangaza bidhaa kwa picha na video?</span>
+              <span class="text-soko-tangerine font-black">+</span>
+            </summary>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">
+              Ingia kwenye <strong>Trader Studio</strong> (inayofunguka kwenye tab yake mpya), lipia ada ya kifurushi cha matangazo kwa TZS kupitia mfumo wa malipo ya jukwaa, na papo hapo utapata uwezo wa kuchapisha matangazo ya picha na video.
+            </p>
+          </details>
+
+          <details class="platform-card rounded-2xl p-5 group">
+            <summary class="text-sm font-extrabold text-soko-emeraldDeep cursor-pointer list-none flex items-center justify-between">
+              <span>Je, mnunuzi anaagizaje bidhaa dukani?</span>
+              <span class="text-soko-tangerine font-black">+</span>
+            </summary>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">
+              Bofya <strong>Agiza / Wasiliana</strong> kwenye bidhaa yoyote dukani ili kutuma oda yako au kuwasiliana moja kwa moja na duka husika kupitia WhatsApp kwa TZS.
+            </p>
+          </details>
+
+          <details class="platform-card rounded-2xl p-5 group">
+            <summary class="text-sm font-extrabold text-soko-emeraldDeep cursor-pointer list-none flex items-center justify-between">
+              <span>Je, ni aina gani za biashara zinazoweza kutangaza kwenye SOKO Tanzania?</span>
+              <span class="text-soko-tangerine font-black">+</span>
+            </summary>
+            <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">
+              Maduka ya bidhaa (simu, mavazi, magari, vyakula, vifaa vya nyumbani, vipodozi) pamoja na watoa huduma (usafirishaji, ufundi, saluni, mafunzo, na ushauri wa biashara) mikoa yote 31.
+            </p>
+          </details>
+        </div>
+      </div>
+
+      <!-- 10. Welcoming Invitation Banner -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-soko-emerald text-white rounded-3xl p-7 sm:p-11 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 shadow-lg">
+          <div class="space-y-2.5 max-w-2xl">
+            <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-extrabold text-emerald-100">Tayari Kuanza?</span>
+            <h2 class="text-2xl sm:text-3xl font-black">Gundua Bidhaa 50+ Dukani au Fungua Trader Studio Sasa</h2>
+            <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+              Chagua kati ya kuingia dukani kununua bidhaa kwa TZS au kufungua Trader Studio kutangaza bidhaa na huduma zako kwa picha na video.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3 shrink-0 w-full lg:w-auto">
+            <button type="button" onclick="navigateTo('shop')" class="px-6 py-3.5 rounded-xl tangerine-cta text-white text-xs sm:text-sm font-extrabold text-center">
+              Nenda Shop →
+            </button>
+            <a href="#trader-studio" onclick="handleNavTraderStudioClick(event)" class="px-6 py-3.5 rounded-xl bg-white text-soko-emeraldDeep hover:bg-emerald-50 text-xs sm:text-sm font-extrabold text-center">
+              Fungua Trader Studio ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. Official Office & Contact Details (Dodoma Headquarters) -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="platform-card rounded-3xl p-7 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-6 space-y-2.5">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-soko-surface text-soko-emerald border border-emerald-200 text-xs font-extrabold">
+              <svg class="w-4 h-4 text-soko-tangerine" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+              <span>Ofisi Kuu • Dodoma, Tanzania</span>
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-soko-emeraldDeep">Wasiliana Nasi Moja kwa Moja</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <strong>Anwani ya Ofisi:</strong> 1st Floor, Atiman Inn Building, Plot No. 6 Block F, Mpwapwa Road/Jamhuri Street, Dodoma.
+            </p>
+          </div>
+          <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <a href="tel:+255784700984" class="p-4 rounded-2xl bg-soko-surface/80 hover:bg-emerald-100/70 border border-emerald-200 transition-colors">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-soko-emerald">Simu / Msaada 1</p>
+              <p class="text-xs sm:text-sm font-black text-soko-emeraldDeep mt-1">+255 784 700 984</p>
+            </a>
+            <a href="tel:+255759840867" class="p-4 rounded-2xl bg-orange-50/80 hover:bg-orange-100/70 border border-orange-200 transition-colors">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">Simu / Msaada 2</p>
+              <p class="text-xs sm:text-sm font-black text-soko-emeraldDeep mt-1">+255 759 840 867</p>
+            </a>
+            <a href="tel:+255712505141" class="p-4 rounded-2xl bg-soko-surface/80 hover:bg-emerald-100/70 border border-emerald-200 transition-colors">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-soko-emerald">Simu / Msaada 3</p>
+              <p class="text-xs sm:text-sm font-black text-soko-emeraldDeep mt-1">+255 712 505 141</p>
+            </a>
+          </div>
+
+          <!-- Official Social Media Handles (@SOKO_Tanzania) -->
+          <div class="lg:col-span-12 pt-5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-xs font-extrabold text-soko-emeraldDeep">Tufuate Mitandaoni (@SOKO_Tanzania):</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="https://www.youtube.com/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-soko-surface border border-slate-200 hover:border-emerald-200 text-xs font-bold text-soko-emeraldDeep inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-tangerine" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <span>YouTube • @SOKO_Tanzania</span>
+              </a>
+              <a href="https://www.tiktok.com/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-soko-surface border border-slate-200 hover:border-emerald-200 text-xs font-bold text-soko-emeraldDeep inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-emerald" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+                <span>TikTok • @SOKO_Tanzania</span>
+              </a>
+              <a href="https://www.facebook.com/SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-soko-surface border border-slate-200 hover:border-emerald-200 text-xs font-bold text-soko-emeraldDeep inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-emerald" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"/></svg>
+                <span>Facebook • @SOKO_Tanzania</span>
+              </a>
+              <a href="https://www.instagram.com/SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-soko-surface border border-slate-200 hover:border-emerald-200 text-xs font-bold text-soko-emeraldDeep inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-tangerine" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                <span>Instagram • @SOKO_Tanzania</span>
+              </a>
+              <a href="https://www.threads.net/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-soko-surface border border-slate-200 hover:border-emerald-200 text-xs font-bold text-soko-emeraldDeep inline-flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-emeraldDeep" fill="currentColor" viewBox="0 0 192 192" aria-hidden="true"><path d="M141.537 88.988a66.667 66.667 0 0 0-2.518-1.143c-1.482-27.307-16.403-42.94-41.457-43.1h-.34c-14.986 0-27.449 6.396-35.12 18.036l13.779 9.452c5.73-8.695 14.724-10.548 21.348-10.548h.229c8.249.053 14.474 2.452 18.503 7.129 2.932 3.405 4.893 8.111 5.864 14.05-7.314-1.243-15.224-1.626-23.68-1.14-23.82 1.371-39.134 15.264-38.105 34.568.522 9.792 5.4 18.216 13.735 23.719 7.047 4.652 16.124 6.927 25.557 6.412 12.458-.683 22.231-5.436 29.049-14.127 5.178-6.6 8.453-15.153 9.899-25.93 5.937 3.583 10.337 8.298 12.767 13.966 4.132 9.635 4.373 25.468-8.546 38.376-11.319 11.308-24.925 16.2-45.488 16.351-22.809-.169-40.06-7.484-51.275-21.742C35.236 139.966 29.808 120.682 29.605 96c.203-24.682 5.63-43.966 16.133-57.317C56.954 24.425 74.204 17.11 97.013 16.94c22.975.17 40.526 7.52 52.171 21.847 5.71 7.026 10.015 15.86 12.853 26.162l16.147-4.308c-3.44-12.68-8.853-23.606-16.219-32.668C147.036 9.607 125.202.195 97.07 0h-.113C68.882.195 47.292 9.643 32.788 28.08 19.882 44.485 13.224 67.315 13.001 95.932L13 96v.067c.224 28.617 6.882 51.447 19.788 67.854C47.292 182.358 68.882 191.806 96.957 192h.113c24.96-.173 42.554-6.708 57.048-21.189 18.963-18.945 18.392-42.692 12.142-57.27-4.484-10.454-13.033-18.945-24.723-24.553Zm-43.096 34.197c-10.44.588-21.286-4.098-21.82-14.135-.397-7.442 5.296-15.746 22.461-16.735 1.966-.113 3.895-.169 5.79-.169 6.235 0 12.068.606 17.371 1.765-1.978 24.702-13.58 28.713-23.802 29.274Z"/></svg>
+                <span>Threads • @SOKO_Tanzania</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SHOP (TANZANIA REGIONS & 50 PRODUCTS IN TZS) ==================== -->
+    <section id="view-shop" class="view-section hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="platform-card rounded-2xl p-5 sm:p-6 mb-6 space-y-4">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-soko-emeraldDeep">SOKO Tanzania — Shop (Bidhaa &amp; Huduma kwa TZS)</h1>
+              <p class="text-xs sm:text-sm text-slate-600 mt-1">Tafuta na chuja kwa mkoa, sekta ya biashara, au bei (TZS) na uagize moja kwa moja kutoka dukani.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="bg-slate-100 p-1 rounded-xl border border-slate-200 flex items-center gap-1">
+                <button type="button" id="shop-mode-grid" onclick="setShopViewMode('grid')" class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-soko-tangerine text-white shadow-xs transition-all flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                  <span>Catalog Grid</span>
+                </button>
+                <button type="button" id="shop-mode-feed" onclick="setShopViewMode('feed')" class="px-3.5 py-2 rounded-lg text-xs font-bold text-soko-emeraldDeep hover:bg-white transition-all flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" /></svg>
+                  <span>Business Feed</span>
+                </button>
+              </div>
+
+              <button type="button" id="shop-saved-toggle" onclick="toggleSavedFilter()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-soko-surface border border-slate-200 text-xs font-extrabold text-soko-emeraldDeep flex items-center gap-1.5 transition-colors">
+                <svg class="w-4 h-4 text-soko-tangerine" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                <span>Zilizohifadhiwa (<span id="saved-count-label">0</span>)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 pt-1">
+            <div class="lg:col-span-4 relative">
+              <label for="shop-search" class="sr-only">Tafuta bidhaa au chapa</label>
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <input id="shop-search" type="search" oninput="renderShopView()" placeholder="Tafuta viatu, simu, magari, laptop, kahawa..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-soko-emeraldDeep focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+            </div>
+
+            <div class="lg:col-span-3">
+              <label for="shop-country" class="sr-only">Chuja kwa Mkoa</label>
+              <select id="shop-country" onchange="renderShopView()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-soko-emeraldDeep">
+                <option value="ALL">Mikoa Yote Tanzania (31)</option>
+                <option value="Dar es Salaam">Dar es Salaam</option>
+                <option value="Dodoma">Dodoma</option>
+                <option value="Arusha">Arusha</option>
+                <option value="Mwanza">Mwanza</option>
+                <option value="Mbeya">Mbeya</option>
+                <option value="Zanzibar">Zanzibar</option>
+                <option value="Morogoro">Morogoro</option>
+                <option value="Kilimanjaro">Kilimanjaro</option>
+                <option value="Tanga">Tanga</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-3">
+              <label for="shop-category" class="sr-only">Chuja kwa Sekta</label>
+              <select id="shop-category" onchange="renderShopView()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-soko-emeraldDeep">
+                <option value="ALL">Sekta Zote za Biashara</option>
+                <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
+                <option value="Phones & Electronics">Phones &amp; Electronics</option>
+                <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
+                <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
+                <option value="Home & Living">Home &amp; Living</option>
+                <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
+              </select>
+            </div>
+
+            <div class="lg:col-span-2">
+              <label for="shop-sort" class="sr-only">Panga Bidhaa</label>
+              <select id="shop-sort" onchange="renderShopView()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-soko-emeraldDeep">
+                <option value="featured">Featured &amp; Promoted</option>
+                <option value="price-asc">Bei: Chini kwenda Juu</option>
+                <option value="price-desc">Bei: Juu kwenda Chini</option>
+                <option value="popular">Maarufu Zaidi</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="shop-results-meta" class="flex items-center justify-between text-xs font-extrabold text-soko-emeraldDeep mb-4 px-1"></div>
+        <div id="shop-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TRADERS & ENTREPRENEURS ==================== -->
+    <section id="view-traders" class="view-section hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div id="traders-portal-container"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ENTERPRISE FOOTER ==================== -->
+  <footer class="bg-soko-emeraldDeep text-emerald-100 border-t border-emerald-900 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+        <div class="md:col-span-4 space-y-3.5">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-2xl soko-mark-shell flex items-center justify-center">
+              <!-- Continuous Joined "S" Emblem -->
+              <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="sokoFooterJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFFFFF" />
+                    <stop offset="48%" stop-color="#E2E8F0" />
+                    <stop offset="56%" stop-color="#FB923C" />
+                    <stop offset="100%" stop-color="#EA580C" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z"
+                  fill="url(#sokoFooterJoinedS)"
+                />
+              </svg>
+            </span>
+            <span class="font-display text-xl font-extrabold text-white tracking-tight">SOKO Tanzania</span>
+          </div>
+          <p class="text-xs sm:text-sm text-emerald-100/80 max-w-md leading-relaxed">
+            Jukwaa la kidijitali la biashara, matangazo ya picha na video kwa wafanyabiashara, na ununuzi wa uhakika kote Tanzania (TZS).
+          </p>
+          <div class="pt-1 space-y-2">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-soko-tangerineGlow">Mitandao Rasmi: @SOKO_Tanzania</p>
+            <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+              <a href="https://www.youtube.com/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">YouTube</a>
+              <a href="https://www.tiktok.com/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">TikTok</a>
+              <a href="https://www.facebook.com/SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">Facebook</a>
+              <a href="https://www.instagram.com/SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">Instagram</a>
+              <a href="https://www.threads.net/@SOKO_Tanzania" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors">Threads</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-3 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Kurasa za SOKO</h3>
+          <ul class="space-y-2 text-xs text-emerald-100/80">
+            <li><button type="button" onclick="navigateTo('home')" class="hover:text-white transition-colors">Home (Karibu SOKO)</button></li>
+            <li><button type="button" onclick="navigateTo('shop')" class="hover:text-white transition-colors">Shop (Bidhaa 50+ kwa TZS)</button></li>
+            <li><a href="#trader-studio" onclick="handleNavTraderStudioClick(event)" class="hover:text-white transition-colors">Trader Studio ↗</a></li>
+            <li><button type="button" onclick="openOrdersModal()" class="hover:text-white transition-colors">Oda Zangu</button></li>
+          </ul>
+        </div>
+
+        <div class="md:col-span-5 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Ofisi Kuu &amp; Mawasiliano (Dodoma)</h3>
+          <p class="text-xs text-emerald-100/85 leading-relaxed">
+            1st Floor, Atiman Inn Building, Plot No. 6 Block F, Mpwapwa Road/Jamhuri Street, Dodoma, Tanzania
+          </p>
+          <div class="flex flex-wrap gap-3 text-xs font-extrabold text-soko-tangerineGlow">
+            <a href="tel:+255784700984" class="hover:underline">+255 784 700 984</a>
+            <span>•</span>
+            <a href="tel:+255759840867" class="hover:underline">+255 759 840 867</a>
+            <span>•</span>
+            <a href="tel:+255712505141" class="hover:underline">+255 712 505 141</a>
+          </div>
+          <div class="pt-2 text-[11px] text-emerald-200/75">
+            <button type="button" onclick="openLegalModal('all')" class="hover:text-white font-bold underline">Privacy &amp; Policy Statement</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 1. Trader Registration / Login Pop-Out Modal -->
+  <div id="trader-auth-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative my-8">
+      <button type="button" onclick="closeModal('trader-auth-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <div id="trader-auth-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 2. Buyer Direct Order Modal -->
+  <div id="order-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative my-8">
+      <button type="button" onclick="closeModal('order-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <div id="order-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 3. AzamPesa Ad Fee / Boost Modal (Traders Only) -->
+  <div id="boost-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative my-8">
+      <button type="button" onclick="closeModal('boost-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <div id="boost-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 4. My Orders Modal -->
+  <div id="orders-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative my-8">
+      <button type="button" onclick="closeModal('orders-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <h2 class="text-xl font-extrabold text-soko-emeraldDeep mb-4">Oda Zangu Dukani (TZS)</h2>
+      <div id="orders-modal-list" class="space-y-3 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 5. Unified Privacy & Policy Statement Modal -->
+  <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative my-8">
+      <button type="button" onclick="closeModal('legal-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <div class="flex items-center gap-3 pr-8">
+        <span class="w-10 h-10 rounded-xl soko-mark-shell flex items-center justify-center shrink-0">
+          <svg width="24" height="24" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sokoLegalJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" />
+                <stop offset="46%" stop-color="#E2E8F0" />
+                <stop offset="56%" stop-color="#FB923C" />
+                <stop offset="100%" stop-color="#EA580C" />
+              </linearGradient>
+            </defs>
+            <path d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z" fill="url(#sokoLegalJoinedS)" />
+          </svg>
+        </span>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">SOKO Tanzania • Taarifa Rasmi za Kisheria</span>
+          <h2 id="legal-modal-title" class="text-lg sm:text-xl font-extrabold text-soko-emeraldDeep">Privacy &amp; Policy Statement</h2>
+        </div>
+      </div>
+      <div id="legal-modal-body" class="mt-4 space-y-3 max-h-[65vh] overflow-y-auto pr-1 text-xs sm:text-sm text-slate-600 leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- Cookie Consent Banner -->
+  <div id="cookie-banner" class="hidden fixed bottom-4 inset-x-4 sm:left-auto sm:right-6 sm:max-w-md z-40 bg-soko-emeraldDeep text-white p-4 rounded-2xl shadow-2xl border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+    <p class="text-xs text-emerald-100 leading-relaxed">Tunatumia hifadhi ya kivinjari kuboresha uzoefu wako wa ununuzi na matangazo kwenye SOKO Tanzania.</p>
+    <button type="button" onclick="setCookieConsent('accepted')" class="px-4 py-2 rounded-xl tangerine-cta text-white text-xs font-extrabold shrink-0">Sawa</button>
+  </div>
+
+  <!-- ==================== COMPLETE APPLICATION LOGIC ==================== -->
+  <script>
+    const STORAGE_KEY = 'soko_tanzania_state_v4';
+    const BRAND_AVATAR_FALLBACK = 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&w=240&q=80';
+
+    const CATEGORY_IMAGES = {
+      'Phones & Electronics': {
+        primary: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/788946/pexels-photo-788946.jpeg?auto=compress&cs=tinysrgb&w=800'
+      },
+      'Fashion & Footwear': {
+        primary: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/2529148/pexels-photo-2529148.jpeg?auto=compress&cs=tinysrgb&w=800'
+      },
+      'Vehicles & Motors': {
+        primary: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/170811/pexels-photo-170811.jpeg?auto=compress&cs=tinysrgb&w=800'
+      },
+      'Food & Agribusiness': {
+        primary: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/1695052/pexels-photo-1695052.jpeg?auto=compress&cs=tinysrgb&w=800'
+      },
+      'Home & Living': {
+        primary: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/4226881/pexels-photo-4226881.jpeg?auto=compress&cs=tinysrgb&w=800'
+      },
+      'Beauty & Cosmetics': {
+        primary: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80',
+        backup: 'https://images.pexels.com/photos/3762875/pexels-photo-3762875.jpeg?auto=compress&cs=tinysrgb&w=800'
+      }
+    };
+
+    const AD_PACKAGES = [
+      {
+        id: 'IMAGE_MONTHLY',
+        name: 'Tangazo la Picha (1 Image / Mwezi)',
+        mediaType: 'image',
+        unitRateTzs: 500,
+        feeTzs: 500,
+        durationDays: 30,
+        mediaAccess: 'TZS 500/= kwa Kila Picha 1 kwa Mwezi',
+        reachEstimate: 'Usajili wa Kila Mwezi (Siku 30)'
+      },
+      {
+        id: 'VIDEO_MONTHLY',
+        name: 'Tangazo la Video (1 Video Dakika 1 / Mwezi)',
+        mediaType: 'video',
+        unitRateTzs: 1000,
+        feeTzs: 1000,
+        durationDays: 30,
+        mediaAccess: 'TZS 1,000/= kwa Video 1 (Dakika 1) kwa Mwezi',
+        reachEstimate: 'Usajili wa Kila Mwezi (Siku 30)'
+      },
+      {
+        id: 'COMBO_MONTHLY',
+        name: 'Kifurushi Mchanganyiko (Picha + Video / Mwezi)',
+        mediaType: 'combo',
+        unitRateTzs: 1500,
+        feeTzs: 1500,
+        durationDays: 30,
+        mediaAccess: 'Picha 1 (500/=) + Video 1 Dakika 1 (1,000/=)',
+        reachEstimate: 'Usajili wa Kila Mwezi (Siku 30)'
+      }
+    ];
+
+    const DEFAULT_TRADERS = [
+      {
+        id: 'BIZ-101',
+        name: 'Kariakoo Smart Tech',
+        handle: 'kariakootech',
+        email: 'sales@kariakootech.co.tz',
+        country: 'Dar es Salaam',
+        city: 'Dar es Salaam',
+        industry: 'Phones & Electronics',
+        whatsapp: '255784700984',
+        logoUrl: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Kampuni (Siku 30)',
+        adExpiryLabel: 'Siku 26 zimebaki',
+        followers: 1480,
+        shipping: 'Usafirishaji Mikoa Yote Tanzania'
+      },
+      {
+        id: 'BIZ-102',
+        name: 'Dodoma Fashion & Leather',
+        handle: 'dodomafashion',
+        email: 'info@dodomafashion.co.tz',
+        country: 'Dodoma',
+        city: 'Dodoma',
+        industry: 'Fashion & Footwear',
+        whatsapp: '255759840867',
+        logoUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Biashara (Siku 14)',
+        adExpiryLabel: 'Siku 11 zimebaki',
+        followers: 960,
+        shipping: 'Dodoma & Mikoa Yote Tanzania'
+      },
+      {
+        id: 'BIZ-103',
+        name: 'Arusha Auto & Motors',
+        handle: 'arushamotors',
+        email: 'cars@arushamotors.co.tz',
+        country: 'Arusha',
+        city: 'Arusha',
+        industry: 'Vehicles & Motors',
+        whatsapp: '255712505141',
+        logoUrl: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Kampuni (Siku 30)',
+        adExpiryLabel: 'Siku 22 zimebaki',
+        followers: 2150,
+        shipping: 'Usafirishaji Magari Tanzania Nzima'
+      },
+      {
+        id: 'BIZ-104',
+        name: 'Kilimanjaro Highland Harvest',
+        handle: 'kiliharvest',
+        email: 'orders@kiliharvest.co.tz',
+        country: 'Kilimanjaro',
+        city: 'Moshi',
+        industry: 'Food & Agribusiness',
+        whatsapp: '255784700984',
+        logoUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Biashara (Siku 14)',
+        adExpiryLabel: 'Siku 9 zimebaki',
+        followers: 1120,
+        shipping: 'Jumla & Rejareja Tanzania'
+      },
+      {
+        id: 'BIZ-105',
+        name: 'Mwanza Solar & Home',
+        handle: 'mwanzasolar',
+        email: 'support@mwanzasolar.co.tz',
+        country: 'Mwanza',
+        city: 'Mwanza',
+        industry: 'Home & Living',
+        whatsapp: '255759840867',
+        logoUrl: 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Kampuni (Siku 30)',
+        adExpiryLabel: 'Siku 19 zimebaki',
+        followers: 1340,
+        shipping: 'Kanda ya Ziwa & Mikoa Yote'
+      },
+      {
+        id: 'BIZ-106',
+        name: 'Zanzibar Spice & Oud Beauty',
+        handle: 'zanzibaroud',
+        email: 'hello@zanzibaroud.co.tz',
+        country: 'Zanzibar',
+        city: 'Stone Town',
+        industry: 'Beauty & Cosmetics',
+        whatsapp: '255712505141',
+        logoUrl: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=240&q=80',
+        verified: true,
+        adAccessPaid: true,
+        adPlanName: 'Kifurushi cha Kuanza (Siku 7)',
+        adExpiryLabel: 'Siku 6 zimebaki',
+        followers: 890,
+        shipping: 'Zanzibar & Tanzania Bara'
+      }
+    ];
+
+    const UNIQUE_CATALOG_ITEMS = [
+      // Phones & Electronics (1-9)
+      ['iPhone 15 Pro Max 256GB (New Sealed)', 'Phones & Electronics', 2950000, 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=800&q=80', 'Simu mpya yenye warranty ya mwaka 1 kutoka Kariakoo Smart Tech.', 'BIZ-101'],
+      ['Samsung Galaxy S24 Ultra 512GB', 'Phones & Electronics', 2650000, 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=800&q=80', 'Kamera ya 200MP na S-Pen, inapatikana kwa rangi zote.', 'BIZ-101'],
+      ['MacBook Air M2 13-Inch (8GB/256GB)', 'Phones & Electronics', 2450000, 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80', 'Laptop nyepesi na yenye kasi kwa ofisi, biashara na masomo.', 'BIZ-101'],
+      ['HP EliteBook 840 G8 Core i7 (16GB RAM)', 'Phones & Electronics', 1150000, 'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80', 'Kompyuta imara ya kiofisi yenye betri inayokaa saa 9.', 'BIZ-101'],
+      ['Sony Alpha A7 III Mirrorless Camera Kit', 'Phones & Electronics', 3400000, 'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=800&q=80', 'Kamera bora kwa studio za picha, harusi na video za matangazo.', 'BIZ-101'],
+      ['JBL Charge 5 Portable Bluetooth Speaker', 'Phones & Electronics', 360000, 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=800&q=80', 'Sauti nzito yenye bass ya nguvu na uwezo wa kuchaji simu.', 'BIZ-101'],
+      ['Apple Watch Series 9 GPS 45mm', 'Phones & Electronics', 980000, 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=800&q=80', 'Saa janja ya kufuatilia afya, simu na mazoezi kila siku.', 'BIZ-101'],
+      ['PlayStation 5 Slim Console (1TB Disc)', 'Phones & Electronics', 1480000, 'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=800&q=80', 'PS5 mpya ikiwa na DualSense wireless controller na warranty.', 'BIZ-101'],
+      ['Starlink Standard High-Speed Internet Kit', 'Phones & Electronics', 1350000, 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=800&q=80', 'Mtandao wa intaneti yenye kasi kubwa popote ulipo Tanzania.', 'BIZ-101'],
+
+      // Fashion & Footwear (10-18)
+      ['Viatu vya Ngozi Halisi vya Kiofisi (Men Oxford)', 'Fashion & Footwear', 115000, 'https://images.unsplash.com/photo-1614252369475-531eba835eb1?auto=format&fit=crop&w=800&q=80', 'Viatu imara vya ngozi halisi vilivyoshonwa kwa ustadi Dodoma.', 'BIZ-102'],
+      ['Sneakers za Kisasa za Michezo & Matembezi', 'Fashion & Footwear', 85000, 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80', 'Viatu vyepesi vya kisasa kwa vijana na wanamichezo.', 'BIZ-102'],
+      ['Suti ya Kisasa ya Kiofisi (3-Piece Executive Suit)', 'Fashion & Footwear', 280000, 'https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80', 'Suti nadhifu kwa mikutano ya biashara, harusi na ofisini.', 'BIZ-102'],
+      ['Mkoba wa Ngozi wa Wanawake (Luxury Handbag)', 'Fashion & Footwear', 95000, 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80', 'Mkoba maridadi wa ngozi wenye nafasi ya kutosha na zipu imara.', 'BIZ-102'],
+      ['Saa ya Mkononi ya Chuma (Chronograph Watch)', 'Fashion & Footwear', 145000, 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=800&q=80', 'Saa ya kisasa isiyoingia maji inayovutia mkononi.', 'BIZ-102'],
+      ['Viatu Virefu vya Ngozi (Chelsea Leather Boots)', 'Fashion & Footwear', 135000, 'https://images.unsplash.com/photo-1638247025967-b4e38f787b76?auto=format&fit=crop&w=800&q=80', 'Boots za ngozi halisi zenye soli imara kwa mazingira yote.', 'BIZ-102'],
+      ['Begi la Safari la Ngozi (Weekend Duffel Bag)', 'Fashion & Footwear', 165000, 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80', 'Begi kubwa la safari za kikazi mikoani lililotengenezwa kwa ngozi.', 'BIZ-102'],
+      ['Gauni la Mitindo la Sherehe (Evening Dress)', 'Fashion & Footwear', 120000, 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800&q=80', 'Gauni la kisasa lenye kitambaa laini na mshono wa kuvutia.', 'BIZ-102'],
+      ['Miwani ya Jua ya Kisasa (Polarized Sunglasses)', 'Fashion & Footwear', 45000, 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?auto=format&fit=crop&w=800&q=80', 'Miwani inayokinga mionzi ya jua kwa ufasaha wa hali ya juu.', 'BIZ-102'],
+
+      // Vehicles & Motors (19-26)
+      ['Toyota Land Cruiser Prado TX (2018 Diesel)', 'Vehicles & Motors', 88000000, 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80', 'Gari imara la safari na familia, limekaguliwa kikamilifu Arusha.', 'BIZ-103'],
+      ['Toyota Hilux Double Cabin 4x4 Pickup', 'Vehicles & Motors', 69000000, 'https://images.unsplash.com/photo-1559416523-140ddc3d238c?auto=format&fit=crop&w=800&q=80', 'Pickup ya kazi ngumu, miradi na usafirishaji wa mizigo mikoani.', 'BIZ-103'],
+      ['Toyota RAV4 Hybrid (2020 Clean Import)', 'Vehicles & Motors', 54000000, 'https://images.unsplash.com/photo-1568844293986-8d0400bd4745?auto=format&fit=crop&w=800&q=80', 'SUV inayotumia mafuta kidogo sana ikiwa na hali mpya.', 'BIZ-103'],
+      ['Lori la Mizigo Mitsubishi Fuso Fighter', 'Vehicles & Motors', 74000000, 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=80', 'Lori la biashara ya usafirishaji mizigo kati ya mikoa.', 'BIZ-103'],
+      ['Pikipiki ya Biashara Boxer BM150 (Mpya)', 'Vehicles & Motors', 2850000, 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80', 'Pikipiki mpya yenye kadi na bima tayari kwa kazi.', 'BIZ-103'],
+      ['Seti ya Matairi 4 ya SUV (All-Terrain Tires)', 'Vehicles & Motors', 1120000, 'https://images.unsplash.com/photo-1578844251758-2f71da64c96f?auto=format&fit=crop&w=800&q=80', 'Matairi mapya yenye mshiko imara kwenye lami na barabara za vumbi.', 'BIZ-103'],
+      ['Subaru Forester XT Turbo AWD', 'Vehicles & Motors', 32500000, 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80', 'Gari lenye nguvu na usalama wa hali ya juu kwa safari ndefu.', 'BIZ-103'],
+      ['Betri ya Gari N70 Maintenance-Free (12V)', 'Vehicles & Motors', 240000, 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80', 'Betri mpya yenye warranty ya miezi 18 kwa magari makubwa na madogo.', 'BIZ-103'],
+
+      // Food & Agribusiness (27-34)
+      ['Kahawa ya Arabica Kilimanjaro (Roasted Beans 5kg)', 'Food & Agribusiness', 85000, 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80', 'Kahawa bora iliyokaangwa kwa kiwango cha kimataifa kutoka Moshi.', 'BIZ-104'],
+      ['Asali Mbichi ya Nyuki Wadogo & Wakubwa (5 Lita)', 'Food & Agribusiness', 65000, 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80', 'Asali halisi isiyochanganywa kutoka misitu ya Tabora na Singida.', 'BIZ-104'],
+      ['Korosho Zilizokaangwa za Mtwara (Kilo 5)', 'Food & Agribusiness', 110000, 'https://images.unsplash.com/photo-1536591375667-f36067909226?auto=format&fit=crop&w=800&q=80', 'Korosho daraja la kwanza zilizofungashwa kwa usafi wa hali ya juu.', 'BIZ-104'],
+      ['Mchele Super Kyela & Mbeya (Gunia Kilo 50)', 'Food & Agribusiness', 125000, 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=800&q=80', 'Mchele mtamu wenye harufu nzuri usio na mawe kwa jumla na rejareja.', 'BIZ-104'],
+      ['Mafuta ya Alizeti Safi ya Dodoma (Dumu Lita 20)', 'Food & Agribusiness', 92000, 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80', 'Mafuta halisi ya alizeti yaliyokamuliwa kwa usafi bila kemikali.', 'BIZ-104'],
+      ['Kifurushi cha Viungo vya Zanzibar (Spices Gift Box)', 'Food & Agribusiness', 48000, 'https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80', 'Karafuu, mdalasini, hiliki na pilipili manga halisi kutoka Zanzibar.', 'BIZ-104'],
+      ['Chai ya Majani ya Njombe & Mufindi (Katoni)', 'Food & Agribusiness', 55000, 'https://images.unsplash.com/photo-1564890369478-c89ca6d9cde9?auto=format&fit=crop&w=800&q=80', 'Majani ya chai yenye ladha halisi ya nyanda za juu kusini.', 'BIZ-104'],
+      ['Unga wa Lishe Bora wa Nafaka Mchanganyiko (10kg)', 'Food & Agribusiness', 38000, 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80', 'Unga wenye virutubisho vyote kwa watoto na familia nzima.', 'BIZ-104'],
+
+      // Home & Living (35-42)
+      ['Mfumo Kamili wa Solar 300W + Betri & Taa 6', 'Home & Living', 680000, 'https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80', 'Umeme wa uhakika wa jua kwa nyumba, duka au ofisi bila kukatika.', 'BIZ-105'],
+      ['Smart TV 55-Inch 4K UHD Frameless', 'Home & Living', 1180000, 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=800&q=80', 'Runinga ang’avu yenye YouTube, Netflix na Bluetooth.', 'BIZ-105'],
+      ['Sofa Seti ya Kisasa ya Sebuleni (5-Seater L-Shape)', 'Home & Living', 1450000, 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80', 'Sofa imara ya mbao ya mninga na kitambaa kisichochafuka haraka.', 'BIZ-105'],
+      ['Friji la Kisasa Double Door (320 Litres)', 'Home & Living', 1320000, 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=800&q=80', 'Friji linalotumia umeme mdogo na kugandisha haraka.', 'BIZ-105'],
+      ['Seti ya Vyombo vya Jikoni (Stainless Steel 12-Pcs)', 'Home & Living', 145000, 'https://images.unsplash.com/photo-1584990347449-a2d4c2c044c9?auto=format&fit=crop&w=800&q=80', 'Sufuria nzito zisizoshika kutu wala kuunguza chakula.', 'BIZ-105'],
+      ['Mashine ya Kahawa ya Ofisini & Nyumbani (Espresso)', 'Home & Living', 420000, 'https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80', 'Tengeneza cappuccino na espresso safi kwa dakika 1.', 'BIZ-105'],
+      ['Kitanda cha Kisasa 6x6 cha Mninga + Godoro', 'Home & Living', 950000, 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80', 'Kitanda imara kilichochongwa kwa ustadi wa hali ya juu.', 'BIZ-105'],
+      ['Mashine ya Kufulia Nguo (8kg Front Load Washer)', 'Home & Living', 980000, 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=800&q=80', 'Mashine ya kisasa inayofua na kukausha nguo kwa haraka.', 'BIZ-105'],
+
+      // Beauty & Cosmetics (43-50)
+      ['Seti ya Vipodozi Asilia vya Ngozi (Zanzibar Glow)', 'Beauty & Cosmetics', 65000, 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=800&q=80', 'Mafuta na krimu asilia zinazong’arisha na kulainisha ngozi.', 'BIZ-106'],
+      ['Manukato ya Oud Royal Perfume (100ml)', 'Beauty & Cosmetics', 85000, 'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=800&q=80', 'Harufu ya kifahari inayodumu saa 24 mwilini na kwenye nguo.', 'BIZ-106'],
+      ['Mafuta ya Nazi Halisi (Virgin Coconut Oil 500ml)', 'Beauty & Cosmetics', 22000, 'https://images.unsplash.com/photo-1526947425960-945c6e72858f?auto=format&fit=crop&w=800&q=80', 'Mafuta halisi ya nazi kwa ajili ya nywele na ngozi yenye afya.', 'BIZ-106'],
+      ['Sabuni Asilia za Mwani wa Zanzibar (Pack ya 6)', 'Beauty & Cosmetics', 30000, 'https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?auto=format&fit=crop&w=800&q=80', 'Sabuni za asili zinazoondoa chunusi na kuacha ngozi nyororo.', 'BIZ-106'],
+      ['Kifurushi cha Matunzo ya Nywele (Shea & Argan Kit)', 'Beauty & Cosmetics', 55000, 'https://images.unsplash.com/photo-1535585209827-a15fcbc4c7a0?auto=format&fit=crop&w=800&q=80', 'Shampoo, conditioner na mafuta ya kukuza na kulainisha nywele.', 'BIZ-106'],
+      ['Seramu ya Uso ya Vitamin C & Hyaluronic', 'Beauty & Cosmetics', 42000, 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=800&q=80', 'Seramu inayong’arisha ngozi ya uso na kuondoa madoa.', 'BIZ-106'],
+      ['Seti ya Brashi za Makeup za Kitaalamu (14-Pcs)', 'Beauty & Cosmetics', 35000, 'https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=800&q=80', 'Brashi laini za saluni na matumizi binafsi zenye pochi yake.', 'BIZ-106'],
+      ['Lotion ya Shea Butter & Cocoa (400ml)', 'Beauty & Cosmetics', 28000, 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&w=800&q=80', 'Lotion inayolinda ngozi dhidi ya ukavu siku nzima.', 'BIZ-106']
+    ];
+
+    const DEFAULT_POSTS = UNIQUE_CATALOG_ITEMS.map((item, idx) => ({
+      id: `POST-${1001 + idx}`,
+      businessId: item[5],
+      timestamp: idx < 6 ? 'Leo' : `Siku ${Math.min(14, Math.floor(idx / 4) + 1)} zilizopita`,
+      sponsored: idx % 5 === 0,
+      mediaType: 'image',
+      videoUrl: '',
+      productTitle: item[0],
+      category: item[1],
+      priceTzs: item[2],
+      imageUrl: item[3],
+      caption: item[4],
+      unit: 'Kipande 1 / Seti',
+      likes: 18 + ((idx * 7) % 140),
+      liked: false,
+      impressions: 950 + idx * 145,
+      comments: idx % 4 === 0 ? [{ author: 'Juma K.', text: 'Je, mnatuma mkoani leo?' }] : []
+    }));
+
+    const state = {
+      activeTab: 'home',
+      shopViewMode: 'grid',
+      onlySaved: false,
+      authTab: 'login',
+      loggedInTraderId: null,
+      traders: JSON.parse(JSON.stringify(DEFAULT_TRADERS)),
+      posts: JSON.parse(JSON.stringify(DEFAULT_POSTS)),
+      savedPostIds: [],
+      followingIds: ['BIZ-101'],
+      orders: [],
+      adPayments: [],
+      azamConfig: {
+        platformLipaNamba: '5511990',
+        merchantAccountName: 'SOKO TANZANIA DIGITAL'
+      }
+    };
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.traders) && parsed.traders.length) state.traders = parsed.traders;
+        if (Array.isArray(parsed.posts) && parsed.posts.length) state.posts = parsed.posts;
+        if (Array.isArray(parsed.savedPostIds)) state.savedPostIds = parsed.savedPostIds;
+        if (Array.isArray(parsed.followingIds)) state.followingIds = parsed.followingIds;
+        if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+        if (Array.isArray(parsed.adPayments)) state.adPayments = parsed.adPayments;
+        if (parsed.loggedInTraderId) state.loggedInTraderId = parsed.loggedInTraderId;
+      } catch {}
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          traders: state.traders,
+          posts: state.posts,
+          savedPostIds: state.savedPostIds,
+          followingIds: state.followingIds,
+          orders: state.orders,
+          adPayments: state.adPayments,
+          loggedInTraderId: state.loggedInTraderId
+        }));
+      } catch {}
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTzs(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return 'TZS ' + num.toLocaleString('en-US');
+    }
+
+    function sanitizeMediaUrl(url, fallback) {
+      const clean = String(url || '').trim();
+      if (!clean) return fallback;
+      if (/^(https?:\/\/|data:image\/|data:video\/)/i.test(clean)) return clean;
+      return fallback;
+    }
+
+    function isVideoMedia(post) {
+      if (!post) return false;
+      if (post.mediaType === 'video') return true;
+      const u = String(post.videoUrl || post.imageUrl || '').toLowerCase();
+      return u.startsWith('data:video/') || /\.(mp4|webm|mov)(\?|$)/i.test(u);
+    }
+
+    function renderPostMedia(post, imgs, heightClass) {
+      if (isVideoMedia(post)) {
+        const src = sanitizeMediaUrl(post.videoUrl || post.imageUrl, '');
+        if (src) {
+          return `<video src="${escapeHtml(src)}" poster="${escapeHtml(imgs.primary)}" controls playsinline muted class="w-full ${heightClass} object-cover bg-black"></video>`;
+        }
+      }
+      const imgSrc = sanitizeMediaUrl(post.imageUrl, imgs.primary);
+      return `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(post.productTitle)}" loading="lazy" onerror="this.onerror=null;this.src='${imgs.backup}';" class="w-full ${heightClass} object-cover hover:scale-105 transition-transform duration-500" />`;
+    }
+
+    function getTrader(id) {
+      return state.traders.find(t => t.id === id) || state.traders[0];
+    }
+
+    function getLoggedInTrader() {
+      if (!state.loggedInTraderId) return null;
+      return state.traders.find(t => t.id === state.loggedInTraderId) || null;
+    }
+
+    function renderBrandAvatar(trader, sizeClass = 'w-12 h-12') {
+      const src = sanitizeMediaUrl(trader?.logoUrl, BRAND_AVATAR_FALLBACK);
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(trader?.name || 'Duka')}" onerror="this.onerror=null;this.src='${BRAND_AVATAR_FALLBACK}';" class="${sizeClass} rounded-2xl object-cover border border-emerald-900/15 bg-soko-surface shrink-0" />`;
+    }
+
+    function showToast(message, isError = false) {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-extrabold flex items-center justify-between gap-3 transition-all ${
+        isError ? 'bg-red-950 text-white border-red-700' : 'bg-soko-emeraldDeep text-white border-emerald-700'
+      }`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function updateNavTraderStudioLink() {
+      const link = document.getElementById('nav-trader-studio-link');
+      const trader = getLoggedInTrader();
+      if (!link) return;
+      if (trader) {
+        link.href = '#trader-studio';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      } else {
+        link.href = '#trader-studio';
+        link.removeAttribute('target');
+        link.removeAttribute('rel');
+      }
+    }
+
+    function navigateTo(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSection = document.getElementById(`view-${tab}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const key = btn.getAttribute('data-nav');
+        if (key === tab) {
+          btn.className = 'nav-btn px-4 py-1.5 rounded-full text-xs font-extrabold bg-soko-emerald text-white shadow-xs transition-all inline-flex items-center gap-1';
+        } else {
+          btn.className = 'nav-btn px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-200/70 hover:text-soko-emeraldDeep transition-all inline-flex items-center gap-1';
+        }
+      });
+
+      if (tab === 'home') renderHomeDashboard();
+      if (tab === 'shop') renderShopView();
+      if (tab === 'traders') renderTradersPortal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openShopWithCategory(category) {
+      const catSelect = document.getElementById('shop-category');
+      if (catSelect) catSelect.value = category;
+      navigateTo('shop');
+    }
+
+    function handleNavTraderStudioClick(e) {
+      const trader = getLoggedInTrader();
+      if (trader) {
+        // Already logged in -> allow standard <a href="#trader-studio" target="_blank"> to open in a new tab
+        updateNavTraderStudioLink();
+        return;
+      }
+      // Not logged in -> prevent immediate navigation and pop out the Registration / Login modal
+      if (e) e.preventDefault();
+      openTraderAuthModal('register');
+    }
+
+    function openTraderAuthModal(mode = 'register') {
+      const modal = document.getElementById('trader-auth-modal');
+      const body = document.getElementById('trader-auth-modal-body');
+      if (!modal || !body) return;
+      const isRegister = mode === 'register';
+
+      body.innerHTML = `
+        <div class="flex items-center gap-3 mb-4 pr-8">
+          <span class="w-11 h-11 rounded-2xl soko-mark-shell flex items-center justify-center shrink-0">
+            <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sokoModalJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF" />
+                  <stop offset="46%" stop-color="#E2E8F0" />
+                  <stop offset="56%" stop-color="#FB923C" />
+                  <stop offset="100%" stop-color="#EA580C" />
+                </linearGradient>
+              </defs>
+              <path d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z" fill="url(#sokoModalJoinedS)" />
+            </svg>
+          </span>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">SOKO Tanzania • Trader Studio</span>
+            <h2 class="text-xl font-extrabold text-soko-emeraldDeep">${isRegister ? 'Sajili Duka Lako Jipya' : 'Ingia Kwenye Trader Studio'}</h2>
+          </div>
+        </div>
+        ${isRegister ? `
+          <form onsubmit="handleModalTraderRegister(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Kampuni / Duka</label>
+                <input id="modal-reg-name" type="text" required placeholder="mfano: Dodoma Smart Hub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle</label>
+                <input id="modal-reg-handle" type="text" required placeholder="mfano: dodomahub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>
+                <select id="modal-reg-country" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                  <option value="Dar es Salaam">Dar es Salaam</option>
+                  <option value="Dodoma">Dodoma</option>
+                  <option value="Arusha">Arusha</option>
+                  <option value="Mwanza">Mwanza</option>
+                  <option value="Mbeya">Mbeya</option>
+                  <option value="Zanzibar">Zanzibar</option>
+                  <option value="Morogoro">Morogoro</option>
+                  <option value="Kilimanjaro">Kilimanjaro</option>
+                  <option value="Tanga">Tanga</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya Biashara</label>
+                <select id="modal-reg-industry" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                  <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
+                  <option value="Phones & Electronics">Phones &amp; Electronics</option>
+                  <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
+                  <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
+                  <option value="Home & Living">Home &amp; Living</option>
+                  <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp</label>
+                <input id="modal-reg-whatsapp" type="tel" required placeholder="255712000000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business Email</label>
+                <input id="modal-reg-email" type="email" required placeholder="info@kampuni.co.tz" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
+                <input id="modal-reg-password" type="password" minlength="6" required placeholder="Angalau herufi/namba 6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nembo ya Biashara (Logo URL - Hiari)</label>
+                <input id="modal-reg-logo" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
+              Sajili &amp; Fungua Trader Studio →
+            </button>
+          </form>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+            <p class="text-xs sm:text-sm text-slate-600">
+              Already have an account?
+              <button type="button" onclick="openTraderAuthModal('login')" class="font-extrabold text-soko-emerald hover:text-soko-tangerine underline ml-1">
+                Log in
+              </button>
+            </p>
+          </div>
+        ` : `
+          <form onsubmit="handleModalTraderLogin(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle au Email</label>
+              <input id="modal-login-identifier" type="text" required placeholder="mfano: @kampuni au info@kampuni.co.tz" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
+              <input id="modal-login-password" type="password" required placeholder="Weka nywila ya akaunti yako" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
+              Log in &amp; Open Trader Studio →
+            </button>
+          </form>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+            <p class="text-xs sm:text-sm text-slate-600">
+              Huna akaunti bado?
+              <button type="button" onclick="openTraderAuthModal('register')" class="font-extrabold text-soko-tangerine hover:underline ml-1">
+                Sajili Duka Jipya
+              </button>
+            </p>
+          </div>
+        `}
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function launchTraderStudioNewTab() {
+      closeModal('trader-auth-modal');
+      updateNavTraderStudioLink();
+      // Navigate current view to Trader Studio as well so it works reliably even in sandboxed preview iframes,
+      // while also opening #trader-studio in a new browser tab via <a href="#trader-studio" target="_blank">
+      window.location.hash = 'trader-studio';
+      navigateTo('traders');
+      const anchor = document.createElement('a');
+      anchor.href = '#trader-studio';
+      anchor.target = '_blank';
+      anchor.rel = 'noopener noreferrer';
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    }
+
+    function completeTraderLoginAndOpenNewTab(traderId) {
+      state.loggedInTraderId = traderId;
+      persistState();
+      const t = getLoggedInTrader();
+      if (t) showToast(`Karibu ${t.name}! Inafungua Trader Studio...`);
+      launchTraderStudioNewTab();
+    }
+
+    function handleModalTraderLogin(e) {
+      e.preventDefault();
+      const iden = (document.getElementById('modal-login-identifier')?.value || '').trim().toLowerCase().replace(/^@/, '');
+      const pass = (document.getElementById('modal-login-password')?.value || '').trim();
+      const found = state.traders.find(t => t.handle.toLowerCase() === iden || (t.email && t.email.toLowerCase() === iden));
+      if (!found) {
+        showToast('Akaunti haijapatikana. Tafadhali hakikisha @handle/email au Sajili Duka Jipya.', true);
+        return;
+      }
+      if (found.password && found.password !== pass) {
+        showToast('Nywila si sahihi. Tafadhali jaribu tena.', true);
+        return;
+      }
+      if (!found.password && pass.length < 4) {
+        showToast('Tafadhali weka nywila sahihi ya akaunti yako.', true);
+        return;
+      }
+      completeTraderLoginAndOpenNewTab(found.id);
+    }
+
+    function handleModalTraderRegister(e) {
+      e.preventDefault();
+      const name = (document.getElementById('modal-reg-name')?.value || '').trim();
+      const handle = (document.getElementById('modal-reg-handle')?.value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const country = document.getElementById('modal-reg-country')?.value || 'Dar es Salaam';
+      const industry = document.getElementById('modal-reg-industry')?.value || 'Fashion & Footwear';
+      const email = (document.getElementById('modal-reg-email')?.value || '').trim();
+      const whatsapp = (document.getElementById('modal-reg-whatsapp')?.value || '').trim();
+      const password = (document.getElementById('modal-reg-password')?.value || '').trim();
+      const rawLogo = (document.getElementById('modal-reg-logo')?.value || '').trim();
+
+      if (!name || !handle || password.length < 6) {
+        showToast('Tafadhali jaza jina la duka, @handle na nywila yenye angalau herufi 6.', true);
+        return;
+      }
+
+      if (state.traders.some(t => t.handle.toLowerCase() === handle || (email && t.email && t.email.toLowerCase() === email.toLowerCase()))) {
+        showToast('Akaunti yenye @handle au email hii tayari imesajiliwa. Tafadhali ingia (Log in).', true);
+        return;
+      }
+
+      const newTrader = {
+        id: 'BIZ-' + Math.floor(200 + Math.random() * 800),
+        name,
+        handle,
+        email,
+        password,
+        country,
+        city: country,
+        industry,
+        whatsapp,
+        logoUrl: sanitizeMediaUrl(rawLogo, BRAND_AVATAR_FALLBACK),
+        verified: true,
+        adAccessPaid: false,
+        adPlanName: '',
+        adExpiryLabel: '',
+        followers: 1,
+        shipping: 'Usafirishaji Mikoa Yote Tanzania',
+        bio: `Duka rasmi la ${name} kwenye SOKO Tanzania.`
+      };
+
+      state.traders.unshift(newTrader);
+      state.loggedInTraderId = newTrader.id;
+      persistState();
+      showToast(`Hongera ${name}! Inafungua Trader Studio kwenye tab mpya...`);
+      launchTraderStudioNewTab();
+    }
+
+    function renderHomeDashboard() {
+      const tradersBox = document.getElementById('home-verified-traders');
+      if (tradersBox) {
+        tradersBox.innerHTML = state.traders.slice(0, 6).map(t => `
+          <div class="platform-card rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              ${renderBrandAvatar(t, 'w-14 h-14')}
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold text-soko-emeraldDeep truncate flex items-center gap-1.5">
+                  <span>${escapeHtml(t.name)}</span>
+                  <svg class="w-4 h-4 text-soko-emerald shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" /></svg>
+                </p>
+                <p class="text-xs text-slate-600 truncate">${escapeHtml(t.country)} • ${escapeHtml(t.industry)}</p>
+                <p class="text-[11px] font-bold text-soko-emerald mt-0.5">${escapeHtml(t.shipping || 'Usafirishaji Tanzania Nzima')}</p>
+              </div>
+            </div>
+            <button type="button" onclick="navigateTo('shop')" class="px-3.5 py-2 rounded-xl bg-soko-surface hover:bg-emerald-100 text-soko-emeraldDeep text-xs font-extrabold border border-emerald-200 shrink-0">
+              Shop →
+            </button>
+          </div>`).join('');
+      }
+    }
+
+    function updateHeaderTraderBtn() {
+      const label = document.getElementById('header-trader-label');
+      const trader = getLoggedInTrader();
+      if (label) {
+        label.textContent = trader ? `@${trader.handle}` : 'Trader Studio';
+      }
+    }
+
+    function setShopViewMode(mode) {
+      state.shopViewMode = mode;
+      const gridBtn = document.getElementById('shop-mode-grid');
+      const feedBtn = document.getElementById('shop-mode-feed');
+      if (gridBtn && feedBtn) {
+        if (mode === 'grid') {
+          gridBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-soko-tangerine text-white shadow-xs transition-all flex items-center gap-1.5';
+          feedBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-soko-emeraldDeep hover:bg-white transition-all flex items-center gap-1.5';
+        } else {
+          feedBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-extrabold bg-soko-tangerine text-white shadow-xs transition-all flex items-center gap-1.5';
+          gridBtn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold text-soko-emeraldDeep hover:bg-white transition-all flex items-center gap-1.5';
+        }
+      }
+      renderShopView();
+    }
+
+    function toggleSavedFilter() {
+      state.onlySaved = !state.onlySaved;
+      const btn = document.getElementById('shop-saved-toggle');
+      if (btn) {
+        btn.className = state.onlySaved
+          ? 'px-3.5 py-2 rounded-xl bg-soko-emerald text-white border border-soko-emerald text-xs font-extrabold flex items-center gap-1.5 transition-colors'
+          : 'px-3.5 py-2 rounded-xl bg-white hover:bg-soko-surface border border-slate-200 text-xs font-extrabold text-soko-emeraldDeep flex items-center gap-1.5 transition-colors';
+      }
+      renderShopView();
+    }
+
+    function toggleSaveProduct(postId) {
+      const idx = state.savedPostIds.indexOf(postId);
+      if (idx >= 0) {
+        state.savedPostIds.splice(idx, 1);
+        showToast('Imeondolewa kwenye orodha ya zilizohifadhiwa.');
+      } else {
+        state.savedPostIds.push(postId);
+        showToast('Bidhaa imehifadhiwa.');
+      }
+      persistState();
+      renderShopView();
+    }
+
+    function toggleLikePost(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      post.liked = !post.liked;
+      post.likes += post.liked ? 1 : -1;
+      persistState();
+      renderShopView();
+    }
+
+    function toggleFollowTrader(traderId) {
+      const idx = state.followingIds.indexOf(traderId);
+      const trader = getTrader(traderId);
+      if (idx >= 0) {
+        state.followingIds.splice(idx, 1);
+        trader.followers = Math.max(0, Number(trader.followers) - 1);
+        showToast(`Umeacha kufuata ${trader.name}`);
+      } else {
+        state.followingIds.push(traderId);
+        trader.followers = Number(trader.followers) + 1;
+        showToast(`Unafuata duka la ${trader.name}`);
+      }
+      persistState();
+      renderShopView();
+    }
+
+    function handleShopComment(e, postId) {
+      e.preventDefault();
+      const input = e.target.elements.commentText;
+      const text = (input?.value || '').trim();
+      const post = state.posts.find(p => p.id === postId);
+      if (!post || !text) return;
+      const activeTrader = getLoggedInTrader();
+      post.comments.push({
+        author: activeTrader ? activeTrader.name : 'Mnunuzi Tanzania',
+        text
+      });
+      input.value = '';
+      persistState();
+      renderShopView();
+      showToast('Swali lako limetumwa kwa muuzaji.');
+    }
+
+    function renderShopView() {
+      const container = document.getElementById('shop-container');
+      const meta = document.getElementById('shop-results-meta');
+      const savedLabel = document.getElementById('saved-count-label');
+      if (savedLabel) savedLabel.textContent = String(state.savedPostIds.length);
+      if (!container) return;
+
+      const query = (document.getElementById('shop-search')?.value || '').trim().toLowerCase();
+      const country = document.getElementById('shop-country')?.value || 'ALL';
+      const category = document.getElementById('shop-category')?.value || 'ALL';
+      const sort = document.getElementById('shop-sort')?.value || 'featured';
+
+      let list = state.posts.filter(p => {
+        const trader = getTrader(p.businessId);
+        const matchCountry = country === 'ALL' || trader.country === country;
+        const matchCat = category === 'ALL' || p.category === category;
+        const matchSaved = !state.onlySaved || state.savedPostIds.includes(p.id);
+        const matchQuery = !query ||
+          p.productTitle.toLowerCase().includes(query) ||
+          p.caption.toLowerCase().includes(query) ||
+          trader.name.toLowerCase().includes(query) ||
+          trader.handle.toLowerCase().includes(query) ||
+          trader.country.toLowerCase().includes(query);
+        return matchCountry && matchCat && matchSaved && matchQuery;
+      });
+
+      if (sort === 'price-asc') list.sort((a, b) => a.priceTzs - b.priceTzs);
+      else if (sort === 'price-desc') list.sort((a, b) => b.priceTzs - a.priceTzs);
+      else if (sort === 'popular') list.sort((a, b) => b.likes - a.likes);
+      else list.sort((a, b) => (b.sponsored ? 1 : 0) - (a.sponsored ? 1 : 0));
+
+      if (meta) {
+        meta.innerHTML = `<span>Inaonyesha matangazo ${list.length} dukani</span><span>Sarafu Rasmi: TZS • Mikoa Yote 31</span>`;
+      }
+
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="platform-card rounded-3xl p-10 text-center">
+            <p class="text-base font-extrabold text-soko-emeraldDeep">Hakuna bidhaa iliyolingana na kichujio chako.</p>
+            <p class="text-xs text-slate-600 mt-1">Badilisha mkoa au neno la utafutaji kuona bidhaa zote 50+.</p>
+          </div>`;
+        return;
+      }
+
+      if (state.shopViewMode === 'grid') {
+        container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5';
+        container.innerHTML = list.map(post => {
+          const trader = getTrader(post.businessId);
+          const imgs = CATEGORY_IMAGES[post.category] || CATEGORY_IMAGES['Fashion & Footwear'];
+          const isSaved = state.savedPostIds.includes(post.id);
+          const hasVideo = isVideoMedia(post);
+
+          return `
+            <article class="platform-card rounded-2xl overflow-hidden flex flex-col">
+              <div class="h-52 bg-slate-100 relative overflow-hidden cursor-pointer" onclick="openOrderModal('${escapeHtml(post.id)}')">
+                ${renderPostMedia(post, imgs, 'h-52')}
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-soko-emerald/95 text-white text-[10px] font-extrabold">${escapeHtml(post.category)}</span>
+                ${hasVideo ? '<span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-black/80 text-white text-[10px] font-extrabold">Video Ad</span>' : ''}
+                ${post.sponsored ? '<span class="absolute top-3 right-12 px-2.5 py-1 rounded-md bg-soko-tangerine text-white text-[10px] font-extrabold">Promoted</span>' : ''}
+                <button type="button" onclick="event.stopPropagation(); toggleSaveProduct('${escapeHtml(post.id)}')" aria-label="Hifadhi Bidhaa" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/95 text-soko-emeraldDeep flex items-center justify-center shadow-xs hover:scale-105 transition-transform">
+                  <svg class="w-4 h-4 ${isSaved ? 'text-soko-tangerine fill-current' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                </button>
+              </div>
+              <div class="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center gap-2 mb-2.5">
+                    ${renderBrandAvatar(trader, 'w-8 h-8')}
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-soko-emeraldDeep truncate">${escapeHtml(trader.name)}</p>
+                      <p class="text-[10px] text-slate-500 truncate">${escapeHtml(trader.country)} • @${escapeHtml(trader.handle)}</p>
+                    </div>
+                  </div>
+                  <h3 class="text-sm font-extrabold text-soko-emeraldDeep line-clamp-2">${escapeHtml(post.productTitle)}</h3>
+                  <p class="text-xs text-slate-600 mt-1 line-clamp-2">${escapeHtml(post.caption)}</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span class="text-sm font-black text-soko-emeraldDeep">${formatTzs(post.priceTzs)}</span>
+                  <button type="button" onclick="openOrderModal('${escapeHtml(post.id)}')" class="px-3.5 py-2 rounded-xl tangerine-cta text-white text-xs font-extrabold transition-all">
+                    Agiza / Uliza
+                  </button>
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      } else {
+        container.className = 'max-w-3xl mx-auto space-y-6';
+        container.innerHTML = list.map(post => {
+          const trader = getTrader(post.businessId);
+          const imgs = CATEGORY_IMAGES[post.category] || CATEGORY_IMAGES['Fashion & Footwear'];
+          const isFollowing = state.followingIds.includes(trader.id);
+
+          return `
+            <article class="platform-card rounded-2xl overflow-hidden">
+              <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${renderBrandAvatar(trader, 'w-11 h-11')}
+                  <div class="min-w-0">
+                    <p class="text-sm font-extrabold text-soko-emeraldDeep truncate">${escapeHtml(trader.name)}</p>
+                    <p class="text-xs text-slate-500 truncate">${escapeHtml(trader.country)} • ${escapeHtml(post.timestamp)}</p>
+                  </div>
+                </div>
+                <button type="button" onclick="toggleFollowTrader('${escapeHtml(trader.id)}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold border transition-colors ${isFollowing ? 'bg-soko-surface text-soko-emeraldDeep border-emerald-200' : 'bg-soko-emerald text-white border-soko-emerald'}">
+                  ${isFollowing ? 'Unafuata' : '+ Fuata Duka'}
+                </button>
+              </div>
+              <div class="px-4 sm:px-5 pb-3">
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(post.caption)}</p>
+              </div>
+              <div class="bg-slate-100 cursor-pointer" onclick="openOrderModal('${escapeHtml(post.id)}')">
+                ${renderPostMedia(post, imgs, 'max-h-96')}
+              </div>
+              <div class="p-4 sm:p-5 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                  <div>
+                    <h3 class="text-base font-extrabold text-soko-emeraldDeep">${escapeHtml(post.productTitle)}</h3>
+                    <p class="text-sm font-black text-soko-tangerine">${formatTzs(post.priceTzs)}</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleLikePost('${escapeHtml(post.id)}')" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold ${post.liked ? 'bg-orange-50 text-soko-tangerine border-orange-200' : 'text-soko-emeraldDeep hover:bg-slate-50'}">
+                      ${post.liked ? 'Imependwa' : 'Penda'} (${post.likes})
+                    </button>
+                    <button type="button" onclick="openOrderModal('${escapeHtml(post.id)}')" class="px-4 py-2 rounded-xl tangerine-cta text-white text-xs font-extrabold">
+                      Agiza / WhatsApp
+                    </button>
+                  </div>
+                </div>
+                <div class="space-y-2">
+                  ${(post.comments || []).map(c => `<p class="text-xs text-slate-700 bg-slate-50 px-3 py-2 rounded-xl"><strong>${escapeHtml(c.author)}:</strong> ${escapeHtml(c.text)}</p>`).join('')}
+                  <form onsubmit="handleShopComment(event, '${escapeHtml(post.id)}')" class="flex gap-2">
+                    <input name="commentText" type="text" placeholder="Uliza swali kuhusu bidhaa hii..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs focus:bg-white focus:outline-none" />
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-soko-emerald text-white text-xs font-extrabold">Tuma</button>
+                  </form>
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      }
+    }
+
+    function setAuthTab(tab) {
+      state.authTab = tab;
+      renderTradersPortal();
+    }
+
+    function renderTradersPortal() {
+      const box = document.getElementById('traders-portal-container');
+      if (!box) return;
+      const trader = getLoggedInTrader();
+
+      if (!trader) {
+        const isLogin = state.authTab !== 'register';
+        box.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-5 hero-mesh-stage rounded-3xl p-7 sm:p-9 text-white space-y-6 shadow-xl">
+              <div class="flex items-center gap-3">
+                <span class="w-12 h-12 rounded-2xl soko-mark-shell flex items-center justify-center">
+                  <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+                    <defs>
+                      <linearGradient id="sokoPortalJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#FFFFFF" />
+                        <stop offset="48%" stop-color="#E2E8F0" />
+                        <stop offset="56%" stop-color="#FB923C" />
+                        <stop offset="100%" stop-color="#EA580C" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z" fill="url(#sokoPortalJoinedS)" />
+                  </svg>
+                </span>
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Kwa Wafanyabiashara Tanzania</span>
+                  <h1 class="text-2xl font-extrabold leading-tight">Trader Studio &amp; Matangazo</h1>
+                </div>
+              </div>
+              <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                Ingia kwenye akaunti ya biashara yako au sajili duka jipya, lipia ada ya matangazo moja kwa moja kwa <strong>AzamPesa Auto-Pay</strong>, na upate ruhusa ya kutangaza bidhaa au huduma zako kwa <strong>Picha na Video</strong>.
+              </p>
+              <div class="space-y-2 pt-3 border-t border-white/15 text-xs text-emerald-100/90">
+                <p class="font-extrabold text-soko-tangerineGlow uppercase tracking-wider">Hatua za Kuanza Kutangaza</p>
+                <p>1. Sajili duka lako rasmi au ingia na akaunti yako.</p>
+                <p>2. Lipia kifurushi cha matangazo kwa AzamPesa Lipa Hapa.</p>
+                <p>3. Pakia matangazo ya Picha na Video mikoani kote.</p>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 platform-card rounded-3xl p-6 sm:p-9">
+              <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 mb-6">
+                <button type="button" onclick="setAuthTab('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${isLogin ? 'bg-soko-tangerine text-white shadow-xs' : 'text-soko-emeraldDeep'}">
+                  Ingia (Trader Sign In)
+                </button>
+                <button type="button" onclick="setAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${!isLogin ? 'bg-soko-tangerine text-white shadow-xs' : 'text-soko-emeraldDeep'}">
+                  Sajili Duka Jipya
+                </button>
+              </div>
+
+              ${isLogin ? `
+                <form onsubmit="handleTraderLogin(event)" class="space-y-4">
+                  <div>
+                    <label for="login-identifier" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle au Email</label>
+                    <input id="login-identifier" type="text" required placeholder="mfano: @kampuni au info@kampuni.co.tz" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+                  </div>
+                  <div>
+                    <label for="login-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
+                    <input id="login-password" type="password" required placeholder="Weka nywila ya akaunti yako" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+                  </div>
+                  <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
+                    Ingia Kwenye Trader Studio →
+                  </button>
+                </form>
+              ` : `
+                <form onsubmit="handleTraderRegister(event)" class="space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-name" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Kampuni / Duka</label>
+                      <input id="reg-name" type="text" required placeholder="mfano: Dodoma Electronics Hub" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                    <div>
+                      <label for="reg-handle" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle</label>
+                      <input id="reg-handle" type="text" required placeholder="mfano: dodomahub" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-country" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>
+                      <select id="reg-country" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        <option value="Dar es Salaam">Dar es Salaam</option>
+                        <option value="Dodoma">Dodoma</option>
+                        <option value="Arusha">Arusha</option>
+                        <option value="Mwanza">Mwanza</option>
+                        <option value="Mbeya">Mbeya</option>
+                        <option value="Zanzibar">Zanzibar</option>
+                        <option value="Morogoro">Morogoro</option>
+                        <option value="Kilimanjaro">Kilimanjaro</option>
+                        <option value="Tanga">Tanga</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label for="reg-industry" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya Biashara</label>
+                      <select id="reg-industry" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold">
+                        <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
+                        <option value="Phones & Electronics">Phones &amp; Electronics</option>
+                        <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
+                        <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
+                        <option value="Home & Living">Home &amp; Living</option>
+                        <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-whatsapp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp</label>
+                      <input id="reg-whatsapp" type="tel" required placeholder="255712000000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                    <div>
+                      <label for="reg-lipa" class="block text-xs font-extrabold text-soko-azam mb-1">Namba ya AzamPesa Lipa Hapa (Au Acha Chaguo-Msingi)</label>
+                      <input id="reg-lipa" type="text" placeholder="mfano: 5511990" class="w-full px-3.5 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm font-bold" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-whatsapp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp ya Duka</label>
+                      <input id="reg-whatsapp" type="tel" required placeholder="255712000000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                    <div>
+                      <label for="reg-email" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business Email</label>
+                      <input id="reg-email" type="email" required placeholder="info@kampuni.co.tz" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="reg-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
+                      <input id="reg-password" type="password" minlength="6" required placeholder="Angalau herufi/namba 6" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                    <div>
+                      <label for="reg-logo-url" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">URL ya Nembo ya Biashara (Hiari)</label>
+                      <input id="reg-logo-url" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                    </div>
+                  </div>
+                  <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
+                    Fungua Akaunti ya Biashara →
+                  </button>
+                </form>
+              `}
+            </div>
+          </div>`;
+        return;
+      }
+
+      const myPosts = state.posts.filter(p => p.businessId === trader.id);
+      const totalReach = myPosts.reduce((sum, p) => sum + Number(p.impressions || 0), 0);
+      const hasAdAccess = Boolean(trader.adAccessPaid);
+
+      box.innerHTML = `
+        <div class="space-y-6">
+          <!-- Trader Profile & Header -->
+          <div class="platform-card rounded-3xl p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex items-center gap-4">
+              ${renderBrandAvatar(trader, 'w-16 h-16')}
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h1 class="text-xl sm:text-2xl font-extrabold text-soko-emeraldDeep">${escapeHtml(trader.name)}</h1>
+                  ${hasAdAccess
+                    ? `<span class="px-3 py-1 rounded-full bg-emerald-100 text-soko-emerald text-xs font-extrabold">Ad Access Imefunguliwa (${escapeHtml(trader.adExpiryLabel || 'Active')})</span>`
+                    : `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Ad Access Imefungwa (Lipia Ada Kuanza Kutangaza)</span>`
+                  }
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">@${escapeHtml(trader.handle)} • ${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <a href="#shop" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-soko-emeraldDeep text-xs font-extrabold border border-slate-200">
+                Tazama Duka (Tab Mpya) ↗
+              </a>
+              <label class="px-4 py-2.5 rounded-xl bg-soko-surface hover:bg-emerald-100 text-soko-emeraldDeep text-xs font-extrabold border border-emerald-200 cursor-pointer">
+                Badili Nembo (Upload Logo)
+                <input type="file" accept="image/*" onchange="updateActiveTraderLogo(this)" class="hidden" />
+              </label>
+              <button type="button" onclick="logoutTraderAccount()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep text-xs font-extrabold">
+                Toka (Sign Out)
+              </button>
+            </div>
+          </div>
+
+          <!-- AZAMPESA AUTO-PAY ADVERTISING FEE GATEWAY (VISIBLE ONLY HERE IN TRADER STUDIO) -->
+          <div class="platform-card rounded-3xl p-6 sm:p-7 border-l-4 border-l-soko-azam bg-gradient-to-r from-blue-50/70 via-white to-orange-50/40 space-y-5">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1 max-w-2xl">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-soko-azam text-[10px] font-extrabold uppercase">AzamPesa Auto-Pay • Ada ya Matangazo</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-soko-emerald text-white text-[10px] font-extrabold">Lipa Moja kwa Moja kwa SOKO Tanzania</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-extrabold text-soko-emeraldDeep">
+                  ${hasAdAccess
+                    ? `Kifurushi Chako Kiko Hewani: ${escapeHtml(trader.adPlanName || 'Active Monthly Subscription')}`
+                    : 'Lipia Ada ya Matangazo kwa AzamPesa (Usajili wa Kila Mwezi)'}
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Viwango vya matangazo ya kila mwezi (Monthly Subscription): <strong>Video 1 (Dakika 1) = TZS 1,000/=</strong> na <strong>Picha 1 = TZS 500/=</strong>. Malipo yanafanyika moja kwa moja kwenda AzamPesa Lipa Hapa (<strong>${escapeHtml(state.azamConfig.platformLipaNamba)}</strong>). <em>Kumbuka: Mabadiliko ya viwango au masharti yanaweza kutokea kabla mwezi haujaisha.</em>
+                </p>
+              </div>
+              <div class="shrink-0 bg-white px-4 py-3 rounded-2xl border border-blue-200 text-right">
+                <p class="text-[10px] font-extrabold uppercase text-slate-500">AzamPesa Lipa Hapa (Platform)</p>
+                <p class="text-lg font-black text-soko-azam">${escapeHtml(state.azamConfig.platformLipaNamba)}</p>
+                <p class="text-[11px] font-bold text-soko-emeraldDeep">${escapeHtml(state.azamConfig.merchantAccountName)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              ${AD_PACKAGES.map(pkg => `
+                <div class="rounded-2xl bg-white p-5 border ${trader.adPlanName === pkg.name && hasAdAccess ? 'border-soko-emerald ring-2 ring-emerald-500/20' : 'border-slate-200'} flex flex-col justify-between gap-4">
+                  <div class="space-y-1.5">
+                    <p class="text-xs font-extrabold text-soko-tangerine">${escapeHtml(pkg.reachEstimate)}</p>
+                    <h3 class="text-base font-extrabold text-soko-emeraldDeep">${escapeHtml(pkg.name)}</h3>
+                    <p class="text-2xl font-black text-soko-emeraldDeep">${formatTzs(pkg.feeTzs)} <span class="text-xs font-bold text-slate-500">/ mwezi</span></p>
+                    <p class="text-xs text-slate-600 pt-1">✓ ${escapeHtml(pkg.mediaAccess)}</p>
+                    <p class="text-[11px] text-slate-500">• Muda: Mwezi 1 (Siku 30) — mabadiliko yanaweza kutokea kabla mwezi kuisha.</p>
+                  </div>
+                  <button type="button" onclick="openAzamAdFeeModal('${escapeHtml(pkg.id)}')" class="w-full py-2.5 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
+                    ${hasAdAccess ? 'Ongeza / Lipia Mwezi Mwingine' : 'Lipia Sasa kwa AzamPesa'}
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- KPI Metrics -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="platform-card rounded-2xl p-5">
+              <p class="text-xs font-bold text-slate-500">Matangazo Hewani</p>
+              <p class="text-2xl font-extrabold text-soko-emeraldDeep mt-1">${myPosts.length}</p>
+            </div>
+            <div class="platform-card rounded-2xl p-5">
+              <p class="text-xs font-bold text-slate-500">Watazamaji Tanzania</p>
+              <p class="text-2xl font-extrabold text-soko-emeraldDeep mt-1">${totalReach.toLocaleString()}</p>
+            </div>
+            <div class="platform-card rounded-2xl p-5">
+              <p class="text-xs font-bold text-slate-500">Wafuasi wa Duka</p>
+              <p class="text-2xl font-extrabold text-soko-emeraldDeep mt-1">${Number(trader.followers).toLocaleString()}</p>
+            </div>
+            <div class="platform-card rounded-2xl p-5">
+              <p class="text-xs font-bold text-slate-500">Hali ya Utangazaji</p>
+              <p class="text-lg font-extrabold ${hasAdAccess ? 'text-soko-emerald' : 'text-soko-tangerine'} mt-1">${hasAdAccess ? 'Imefunguliwa ✓' : 'Lipia Ada'}</p>
+            </div>
+          </div>
+
+          <!-- Image & Video Ad Composer + Active Listings -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 platform-card rounded-2xl p-6 relative">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Tangaza Bidhaa / Huduma (Picha &amp; Video)</h2>
+              </div>
+              <p class="text-xs text-slate-600 mb-4">
+                ${hasAdAccess
+                  ? 'Ruhusa yako ya kutangaza iko hai. Pakia picha au video ya bidhaa au huduma yako hapa chini.'
+                  : 'Lipia ada ya matangazo kwa AzamPesa hapo juu ili kufungua fomu hii ya kuchapisha matangazo ya picha na video.'}
+              </p>
+
+              ${!hasAdAccess ? `
+                <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3 text-center">
+                  <p class="text-sm font-extrabold text-soko-emeraldDeep">Sehemu ya Matangazo ya Picha &amp; Video Imefungwa</p>
+                  <p class="text-xs text-slate-600 leading-relaxed">
+                    Unahitaji kulipia ada ya matangazo kupitia <strong>AzamPesa Auto-Pay</strong> ili kupata uwezo wa kutangaza bidhaa au huduma zako kwa picha na video.
+                  </p>
+                  <button type="button" onclick="openAzamAdFeeModal('IMAGE_MONTHLY')" class="w-full py-3 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
+                    Lipia Ada kwa AzamPesa (Picha 500/= • Video 1,000/=) →
+                  </button>
+                </div>
+              ` : `
+                <form onsubmit="handleTraderCreateProduct(event)" class="space-y-3.5">
+                  <div>
+                    <label for="tp-title" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Bidhaa au Huduma</label>
+                    <input id="tp-title" type="text" required placeholder="mfano: Huduma ya Usafirishaji Mizigo au Samsung S24" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+                  </div>
+                  <div>
+                    <label for="tp-caption" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Maelezo ya Tangazo</label>
+                    <textarea id="tp-caption" rows="2" required placeholder="Elezea ubora wa bidhaa au huduma yako, mikoa unayohudumia..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"></textarea>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label for="tp-price" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Bei (TZS)</label>
+                      <input id="tp-price" type="number" min="500" step="500" required placeholder="120000" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+                    </div>
+                    <div>
+                      <label for="tp-category" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta</label>
+                      <select id="tp-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                        <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
+                        <option value="Phones & Electronics">Phones &amp; Electronics</option>
+                        <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
+                        <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
+                        <option value="Home & Living">Home &amp; Living</option>
+                        <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <label for="tp-media-type" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Aina ya Tangazo</label>
+                      <select id="tp-media-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold">
+                        <option value="image">Tangazo la Picha (Image Ad)</option>
+                        <option value="video">Tangazo la Video (Video Ad)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Pakia Faili (Picha/Video)</label>
+                      <input id="tp-media-file" type="file" accept="image/*,video/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-soko-surface file:text-soko-emeraldDeep" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="tp-image" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Au Weka Link ya Picha / Video (.mp4)</label>
+                    <input id="tp-image" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+                  </div>
+                  <button type="submit" class="w-full py-3 rounded-xl tangerine-cta text-white text-sm font-extrabold">
+                    Chapisha Tangazo Hewani →
+                  </button>
+                </form>
+              `}
+            </div>
+
+            <div class="lg:col-span-7 platform-card rounded-2xl p-6">
+              <h2 class="text-lg font-extrabold text-soko-emeraldDeep mb-4">Matangazo Yako Hewani (${myPosts.length})</h2>
+              <div class="space-y-3">
+                ${myPosts.map(p => {
+                  const imgs = CATEGORY_IMAGES[p.category] || CATEGORY_IMAGES['Fashion & Footwear'];
+                  return `
+                    <div class="p-3.5 rounded-2xl bg-white border border-emerald-900/10 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <img src="${escapeHtml(p.imageUrl || imgs.primary)}" alt="${escapeHtml(p.productTitle)}" onerror="this.onerror=null;this.src='${imgs.backup}';" class="w-14 h-14 rounded-xl object-cover shrink-0" />
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-1.5">
+                            <p class="text-sm font-extrabold text-soko-emeraldDeep truncate">${escapeHtml(p.productTitle)}</p>
+                            ${isVideoMedia(p) ? '<span class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold">Video</span>' : ''}
+                          </div>
+                          <p class="text-xs font-bold text-soko-emerald">${formatTzs(p.priceTzs)} • Watazamaji: ${Number(p.impressions).toLocaleString()}</p>
+                        </div>
+                      </div>
+                      <button type="button" onclick="openBoostModal('${escapeHtml(p.id)}')" class="px-3.5 py-2 rounded-xl bg-soko-tangerine hover:bg-soko-tangerineDark text-white text-xs font-extrabold shrink-0">
+                        ${p.sponsored ? 'Promoted ✓' : 'Ongeza Nguvu (Boost)'}
+                      </button>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function handleUpdateAzamLipaNamba(e) {
+      e.preventDefault();
+      const trader = getLoggedInTrader();
+      const val = (document.getElementById('azam-lipa-input')?.value || '').trim().replace(/\s+/g, '');
+      if (!val || val.length < 5) {
+        showToast('Tafadhali weka namba sahihi ya AzamPesa Lipa Hapa.', true);
+        return;
+      }
+      if (trader) trader.azamLipaNamba = val;
+      state.azamConfig.platformLipaNamba = val;
+      persistState();
+      renderHomeDashboard();
+      renderShopView();
+      renderTradersPortal();
+      showToast(`AzamPesa Lipa Namba (${val}) imehifadhiwa kikamilifu!`);
+    }
+
+    function handleTraderLogin(e) {
+      e.preventDefault();
+      const iden = (document.getElementById('login-identifier')?.value || '').trim().toLowerCase().replace(/^@/, '');
+      const pass = (document.getElementById('login-password')?.value || '').trim();
+      const found = state.traders.find(t => t.handle.toLowerCase() === iden || (t.email && t.email.toLowerCase() === iden));
+      if (!found) {
+        showToast('Akaunti haijapatikana. Tafadhali hakikisha @handle/email au Sajili Duka Jipya.', true);
+        return;
+      }
+      if (found.password && found.password !== pass) {
+        showToast('Nywila si sahihi. Tafadhali jaribu tena.', true);
+        return;
+      }
+      if (!found.password && pass.length < 4) {
+        showToast('Tafadhali weka nywila sahihi ya akaunti yako.', true);
+        return;
+      }
+      state.loggedInTraderId = found.id;
+      persistState();
+      updateNavTraderStudioLink();
+      renderTradersPortal();
+      showToast(`Karibu ${found.name}`);
+    }
+
+    function handleTraderRegister(e) {
+      e.preventDefault();
+      const name = (document.getElementById('reg-name')?.value || '').trim();
+      const handle = (document.getElementById('reg-handle')?.value || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const country = document.getElementById('reg-country')?.value || 'Dar es Salaam';
+      const industry = document.getElementById('reg-industry')?.value || 'Fashion & Footwear';
+      const email = (document.getElementById('reg-email')?.value || '').trim();
+      const whatsapp = (document.getElementById('reg-whatsapp')?.value || '').trim();
+      const password = (document.getElementById('reg-password')?.value || '').trim();
+      const rawLogo = (document.getElementById('reg-logo-url')?.value || '').trim();
+
+      if (!name || !handle || password.length < 6) {
+        showToast('Tafadhali jaza jina la duka, @handle na nywila yenye angalau herufi 6.', true);
+        return;
+      }
+
+      if (state.traders.some(t => t.handle.toLowerCase() === handle || (email && t.email && t.email.toLowerCase() === email.toLowerCase()))) {
+        showToast('Akaunti yenye @handle au email hii tayari imesajiliwa. Tafadhali ingia (Sign In).', true);
+        return;
+      }
+
+      const newTrader = {
+        id: 'BIZ-' + Math.floor(200 + Math.random() * 800),
+        name,
+        handle,
+        email,
+        password,
+        country,
+        city: country,
+        industry,
+        whatsapp,
+        logoUrl: sanitizeMediaUrl(rawLogo, BRAND_AVATAR_FALLBACK),
+        verified: true,
+        adAccessPaid: false,
+        adPlanName: '',
+        adExpiryLabel: '',
+        followers: 1,
+        shipping: 'Usafirishaji Mikoa Yote Tanzania',
+        bio: `Duka rasmi la ${name} kwenye SOKO Tanzania.`
+      };
+
+      state.traders.unshift(newTrader);
+      state.loggedInTraderId = newTrader.id;
+      persistState();
+      updateNavTraderStudioLink();
+      renderTradersPortal();
+      showToast(`Hongera ${name}! Lipia ada ya matangazo kwa AzamPesa kuanza kutangaza.`);
+    }
+
+    function updateActiveTraderLogo(input) {
+      const trader = getLoggedInTrader();
+      const file = input?.files?.[0];
+      if (!trader || !file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        if (typeof ev.target?.result === 'string') {
+          trader.logoUrl = ev.target.result;
+          persistState();
+          renderTradersPortal();
+          showToast('Nembo ya duka imebadilishwa kikamilifu!');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function logoutTraderAccount() {
+      state.loggedInTraderId = null;
+      persistState();
+      updateNavTraderStudioLink();
+      renderTradersPortal();
+      showToast('Umetoka kwenye Trader Studio.');
+    }
+
+    function handleTraderCreateProduct(e) {
+      e.preventDefault();
+      const trader = getLoggedInTrader();
+      if (!trader) return;
+
+      if (!trader.adAccessPaid) {
+        showToast('Tafadhali lipia ada ya matangazo kwa AzamPesa kwanza.', true);
+        openAzamAdFeeModal('STARTER_7D');
+        return;
+      }
+
+      const productTitle = (document.getElementById('tp-title')?.value || '').trim();
+      const caption = (document.getElementById('tp-caption')?.value || '').trim();
+      const priceTzs = Math.max(500, Math.round(parseFloat(document.getElementById('tp-price')?.value || '10000')));
+      const category = document.getElementById('tp-category')?.value || 'Fashion & Footwear';
+      const mediaType = document.getElementById('tp-media-type')?.value || 'image';
+      const rawUrl = (document.getElementById('tp-image')?.value || '').trim();
+      const fileInput = document.getElementById('tp-media-file');
+      const file = fileInput?.files?.[0];
+      const imgs = CATEGORY_IMAGES[category] || CATEGORY_IMAGES['Fashion & Footwear'];
+
+      const finalizePublish = (uploadedDataUrl) => {
+        const isVideo = mediaType === 'video' || (file && file.type.startsWith('video/'));
+        const finalMedia = uploadedDataUrl || sanitizeMediaUrl(rawUrl, imgs.primary);
+
+        state.posts.unshift({
+          id: 'POST-' + Math.floor(1000 + Math.random() * 9000),
+          businessId: trader.id,
+          timestamp: 'Sasa hivi',
+          sponsored: true,
+          mediaType: isVideo ? 'video' : 'image',
+          videoUrl: isVideo ? finalMedia : '',
+          caption,
+          productTitle,
+          category,
+          priceTzs,
+          unit: 'Kipande 1 / Huduma',
+          imageUrl: isVideo ? imgs.primary : finalMedia,
+          likes: 1,
+          liked: false,
+          impressions: 1200,
+          comments: []
+        });
+
+        e.target.reset();
+        persistState();
+        renderShopView();
+        renderTradersPortal();
+        showToast(isVideo ? 'Tangazo lako la Video limechapishwa hewani!' : 'Tangazo lako la Picha limechapishwa hewani!');
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => finalizePublish(typeof ev.target?.result === 'string' ? ev.target.result : '');
+        reader.readAsDataURL(file);
+      } else {
+        finalizePublish('');
+      }
+    }
+
+    // ==================== BUYER ORDER MODAL (NO AZAMPESA HERE — DIRECT TO TRADER) ====================
+    function openOrderModal(postId) {
+      const post = state.posts.find(p => p.id === postId);
+      const body = document.getElementById('order-modal-body');
+      const modal = document.getElementById('order-modal');
+      if (!post || !body || !modal) return;
+
+      const trader = getTrader(post.businessId);
+      const waDigits = String(trader.whatsapp || '255712445566').replace(/\D/g, '');
+      const waMsg = encodeURIComponent(`Habari ${trader.name}, nimeona tangazo la "${post.productTitle}" (${formatTzs(post.priceTzs)}) kwenye SOKO Tanzania na ningependa kuagiza.`);
+
+      body.innerHTML = `
+        <div class="flex items-center gap-3 mb-3 pr-8">
+          ${renderBrandAvatar(trader, 'w-12 h-12')}
+          <div>
+            <p class="text-sm font-extrabold text-soko-emeraldDeep">${escapeHtml(trader.name)}</p>
+            <p class="text-xs text-slate-500">@${escapeHtml(trader.handle)} • ${escapeHtml(trader.country)}</p>
+          </div>
+        </div>
+        <h2 class="text-xl font-extrabold text-soko-emeraldDeep">${escapeHtml(post.productTitle)}</h2>
+        <div class="mt-3 p-4 rounded-2xl bg-soko-surface border border-emerald-200 flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-600">Bei Rasmi Dukani (TZS)</p>
+            <p class="text-2xl font-black text-soko-tangerine">${formatTzs(post.priceTzs)}</p>
+          </div>
+          <span class="text-xs font-bold text-soko-emeraldDeep">${escapeHtml(post.unit)}</span>
+        </div>
+
+        <form onsubmit="submitDirectBuyerOrder(event, '${escapeHtml(post.id)}')" class="mt-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Idadi (Quantity)</label>
+              <input name="qty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa / Mahali pa Kuletewa</label>
+              <input name="dest" type="text" required placeholder="mfano: Dodoma / Dar es Salaam" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina Kamili la Mnunuzi</label>
+              <input name="buyer" type="text" required placeholder="Jina lako kamili" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya Simu</label>
+              <input name="phone" type="tel" required placeholder="07XX XXX XXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="submit" class="flex-1 py-3 px-4 rounded-2xl tangerine-cta text-white text-xs sm:text-sm font-extrabold">
+              Tuma Oda Dukani (TZS)
+            </button>
+            <a href="https://wa.me/${waDigits}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">
+              Wasiliana na Duka WhatsApp
+            </a>
+          </div>
+        </form>`;
+      modal.classList.remove('hidden');
+    }
+
+    function submitDirectBuyerOrder(e, postId) {
+      e.preventDefault();
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      const trader = getTrader(post.businessId);
+      const qty = Math.max(1, parseInt(e.target.elements.qty.value || '1', 10));
+      const dest = (e.target.elements.dest.value || '').trim();
+      const buyer = (e.target.elements.buyer.value || '').trim();
+      const phone = (e.target.elements.phone.value || '').trim();
+      const totalTzs = post.priceTzs * qty;
+
+      const order = {
+        id: 'ORD-' + Math.floor(10000 + Math.random() * 90000),
+        shopName: trader.name,
+        title: post.productTitle,
+        qty,
+        totalTzs,
+        dest,
+        buyer,
+        phone,
+        status: 'Oda Imetumwa Dukani'
+      };
+      state.orders.unshift(order);
+      persistState();
+      updateOrdersBadge();
+      closeModal('order-modal');
+      showToast(`Oda yako ya ${formatTzs(totalTzs)} imetumwa kwa ${trader.name}!`);
+    }
+
+    // ==================== AZAMPESA AUTO-PAY FOR TRADER ADVERTISING FEES ONLY ====================
+    function openAzamAdFeeModal(packageId) {
+      const trader = getLoggedInTrader();
+      const body = document.getElementById('boost-modal-body');
+      const modal = document.getElementById('boost-modal');
+      if (!trader || !body || !modal) return;
+
+      const pkg = AD_PACKAGES.find(p => p.id === packageId) || AD_PACKAGES[0];
+      const platformLipa = state.azamConfig.platformLipaNamba;
+      const isCombo = pkg.id === 'COMBO_MONTHLY';
+
+      body.innerHTML = `
+        <div class="pr-8">
+          <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-soko-azam text-[10px] font-extrabold uppercase">AzamPesa Auto-Pay • Usajili wa Kila Mwezi</span>
+          <h2 class="text-xl font-extrabold text-soko-emeraldDeep mt-1">${escapeHtml(pkg.name)}</h2>
+          <p class="text-xs text-slate-600 mt-1">
+            Viwango rasmi: <strong>Picha 1 = TZS 500/=/mwezi</strong> • <strong>Video 1 (Dakika 1) = TZS 1,000/=/mwezi</strong>.
+            <em>Mabadiliko ya bei au sera yanaweza kutokea kabla mwezi haujaisha.</em>
+          </p>
+        </div>
+
+        <div class="mt-3 p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-extrabold uppercase text-soko-azam">Lipa Hapa Namba (SOKO Tanzania)</p>
+            <p class="text-lg font-black text-soko-emeraldDeep">${escapeHtml(platformLipa)}</p>
+            <p class="text-[11px] text-slate-600">${escapeHtml(state.azamConfig.merchantAccountName)}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] text-slate-600">Jumla ya Mwezi (TZS)</p>
+            <p id="azam-ad-total-display" class="text-xl font-black text-soko-tangerine">${formatTzs(pkg.feeTzs)}</p>
+          </div>
+        </div>
+
+        <form onsubmit="submitAzamAdFeePayment(event, '${escapeHtml(pkg.id)}')" class="mt-4 space-y-3">
+          ${isCombo ? `
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Idadi ya Picha (500/= kila 1)</label>
+                <input id="azam-img-qty" name="imgQty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${escapeHtml(pkg.id)}')" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Idadi ya Video 1-Dakika (1,000/= kila 1)</label>
+                <input id="azam-vid-qty" name="vidQty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${escapeHtml(pkg.id)}')" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+              </div>
+            </div>
+          ` : `
+            <div>
+              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">
+                ${pkg.mediaType === 'video' ? 'Idadi ya Video za Dakika 1 (TZS 1,000/= kila 1 / mwezi)' : 'Idadi ya Picha (TZS 500/= kila 1 / mwezi)'}
+              </label>
+              <input id="azam-single-qty" name="singleQty" type="number" min="1" value="1" required oninput="recalcAzamMonthlyTotal('${escapeHtml(pkg.id)}')" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+            </div>
+          `}
+          <div>
+            <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya Simu ya AzamPesa (Kwa USSD Push)</label>
+            <input name="traderAzamPhone" type="tel" required placeholder="07XX XXX XXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-blue-50/40 border border-blue-200 text-sm font-bold" />
+          </div>
+          <div id="azam-ad-push-status" class="hidden p-3.5 rounded-2xl bg-blue-950 text-white text-xs space-y-1"></div>
+          <button type="submit" id="azam-ad-pay-btn" class="w-full py-3.5 px-5 rounded-2xl azam-cta text-white text-sm font-extrabold">
+            Lipa ${formatTzs(pkg.feeTzs)} kwa AzamPesa Auto-Pay →
+          </button>
+        </form>`;
+      modal.classList.remove('hidden');
+    }
+
+    function computeAzamMonthlyTotal(packageId) {
+      const pkg = AD_PACKAGES.find(p => p.id === packageId) || AD_PACKAGES[0];
+      if (pkg.id === 'COMBO_MONTHLY') {
+        const imgQty = Math.max(0, parseInt(document.getElementById('azam-img-qty')?.value || '0', 10));
+        const vidQty = Math.max(0, parseInt(document.getElementById('azam-vid-qty')?.value || '0', 10));
+        return Math.max(500, imgQty * 500 + vidQty * 1000);
+      }
+      const qty = Math.max(1, parseInt(document.getElementById('azam-single-qty')?.value || '1', 10));
+      return qty * pkg.unitRateTzs;
+    }
+
+    function recalcAzamMonthlyTotal(packageId) {
+      const total = computeAzamMonthlyTotal(packageId);
+      const display = document.getElementById('azam-ad-total-display');
+      const btn = document.getElementById('azam-ad-pay-btn');
+      if (display) display.textContent = formatTzs(total);
+      if (btn && !btn.disabled) btn.textContent = `Lipa ${formatTzs(total)} kwa AzamPesa Auto-Pay →`;
+    }
+
+    function submitAzamAdFeePayment(e, packageId) {
+      e.preventDefault();
+      const trader = getLoggedInTrader();
+      const pkg = AD_PACKAGES.find(p => p.id === packageId) || AD_PACKAGES[0];
+      if (!trader) return;
+
+      const phone = (e.target.elements.traderAzamPhone.value || '').trim();
+      const finalTotalTzs = computeAzamMonthlyTotal(packageId);
+      const statusBox = document.getElementById('azam-ad-push-status');
+      const btn = document.getElementById('azam-ad-pay-btn');
+      const refCode = 'AZM-AD-' + Math.floor(100000 + Math.random() * 900000);
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Inatuma USSD Push kwenye AzamPesa...';
+      }
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.innerHTML = `
+          <p class="font-extrabold text-orange-300">Inathibitisha Malipo ya Usajili wa Mwezi...</p>
+          <p>Simu: <strong>${escapeHtml(phone)}</strong> → Lipa Hapa: <strong>${escapeHtml(state.azamConfig.platformLipaNamba)}</strong> (${formatTzs(finalTotalTzs)})</p>
+        `;
+      }
+
+      setTimeout(() => {
+        trader.adAccessPaid = true;
+        trader.adPlanName = `${pkg.name} (${formatTzs(finalTotalTzs)}/mwezi)`;
+        trader.adExpiryLabel = 'Mwezi 1 (Siku 30)';
+        state.adPayments.unshift({
+          ref: refCode,
+          traderId: trader.id,
+          plan: trader.adPlanName,
+          feeTzs: finalTotalTzs,
+          phone
+        });
+        persistState();
+        closeModal('boost-modal');
+        renderTradersPortal();
+        showToast(`Malipo ya ${formatTzs(finalTotalTzs)} yamepokelewa (${refCode})! Sasa unaweza kutangaza kwa Picha na Video.`);
+      }, 1100);
+    }
+
+    // ==================== BOOST EXISTING AD VIA AZAMPESA ====================
+    function openBoostModal(postId) {
+      const trader = getLoggedInTrader();
+      if (!trader || !trader.adAccessPaid) {
+        openAzamAdFeeModal('STARTER_7D');
+        return;
+      }
+      const post = state.posts.find(p => p.id === postId);
+      const body = document.getElementById('boost-modal-body');
+      const modal = document.getElementById('boost-modal');
+      if (!post || !body || !modal) return;
+
+      const platformLipa = state.azamConfig.platformLipaNamba;
+
+      body.innerHTML = `
+        <h2 class="text-xl font-extrabold text-soko-emeraldDeep pr-8">Ongeza Nguvu Tangazo: "${escapeHtml(post.productTitle)}"</h2>
+        <p class="text-xs text-slate-600 mt-1">Lipia nyongeza ya tangazo (Boost) moja kwa moja kwa AzamPesa Lipa Hapa ya SOKO Tanzania (${escapeHtml(platformLipa)}).</p>
+        <form onsubmit="submitBoostCampaign(event, '${escapeHtml(post.id)}')" class="mt-4 space-y-3">
+          <div>
+            <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Chagua Kifurushi cha Boost (TZS)</label>
+            <select name="budgetTzs" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm font-bold">
+              <option value="10000">TZS 10,000 — Saa 24 (~2,500 Watazamaji Tanzania)</option>
+              <option value="35000">TZS 35,000 — Siku 3 (~9,000 Watazamaji Tanzania)</option>
+              <option value="100000">TZS 100,000 — Siku 7 (~35,000 Watazamaji Tanzania)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya AzamPesa</label>
+            <input name="adPhone" type="tel" required placeholder="07XX XXX XXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-blue-50/40 border border-blue-200 text-sm font-bold" />
+          </div>
+          <button type="submit" class="w-full py-3.5 px-5 rounded-2xl azam-cta text-white text-sm font-extrabold">
+            Lipa kwa AzamPesa &amp; Washa Boost →
+          </button>
+        </form>`;
+      modal.classList.remove('hidden');
+    }
+
+    function submitBoostCampaign(e, postId) {
+      e.preventDefault();
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+      const budgetTzs = parseInt(e.target.elements.budgetTzs.value || '10000', 10);
+      post.sponsored = true;
+      post.impressions = Number(post.impressions || 0) + Math.round(budgetTzs / 4);
+      persistState();
+      renderHomeDashboard();
+      renderShopView();
+      renderTradersPortal();
+      closeModal('boost-modal');
+      showToast(`Boost ya ${formatTzs(budgetTzs)} imelipiwa kupitia AzamPesa!`);
+    }
+
+    function openOrdersModal() {
+      const list = document.getElementById('orders-modal-list');
+      const modal = document.getElementById('orders-modal');
+      if (!list || !modal) return;
+      list.innerHTML = state.orders.length
+        ? state.orders.map(o => `
+            <div class="p-4 rounded-2xl bg-soko-surface border border-emerald-200 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-extrabold text-soko-emeraldDeep">${escapeHtml(o.title)} (x${o.qty})</p>
+                <p class="text-[11px] text-slate-600">${escapeHtml(o.shopName || 'Duka')} • ${escapeHtml(o.dest)} • <strong>${formatTzs(o.totalTzs)}</strong></p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-white text-[10px] font-extrabold text-soko-emerald text-right">${escapeHtml(o.status)}</span>
+            </div>`).join('')
+        : '<p class="text-xs text-slate-600 text-center py-6">Bado hujaweka oda. Tembelea Shop kuchagua bidhaa kwa TZS.</p>';
+      modal.classList.remove('hidden');
+    }
+
+    function updateOrdersBadge() {
+      const badge = document.getElementById('orders-badge');
+      if (!badge) return;
+      badge.textContent = String(state.orders.length);
+      badge.classList.toggle('hidden', state.orders.length === 0);
+    }
+
+    function openLegalModal(topic) {
+      const titleEl = document.getElementById('legal-modal-title');
+      const bodyEl = document.getElementById('legal-modal-body');
+      const modal = document.getElementById('legal-modal');
+      if (!titleEl || !bodyEl || !modal) return;
+
+      const sections = [
+        {
+          key: 'privacy',
+          title: '1. Sera ya Faragha (Privacy Policy)',
+          text: 'SOKO Tanzania inalinda kikamilifu taarifa binafsi za wafanyabiashara na wanunuzi. Majina ya maduka, nembo za biashara, anwani, namba za simu na kumbukumbu za malipo ya AzamPesa hutumika kuthibitisha akaunti, kuendesha matangazo na kuunganisha wateja na maduka husika pekee.'
+        },
+        {
+          key: 'terms',
+          title: '2. Vigezo na Masharti (Terms & Conditions)',
+          text: 'Kila mfanyabiashara anayesajili duka kwenye SOKO Tanzania anakubali kuweka taarifa sahihi za biashara, bei halisi kwa Shilingi ya Tanzania (TZS), na bidhaa au huduma halali kisheria. Matumizi mabaya au udanganyifu husababisha akaunti kufungwa mara moja.'
+        },
+        {
+          key: 'ads',
+          title: '3. Sera ya Matangazo (Advertising Policy)',
+          text: 'Matangazo yote ya bidhaa na huduma hulipiwa kwa usajili wa kila mwezi kupitia AzamPesa Auto-Pay (TZS 500/= kwa kila picha 1 kwa mwezi, na TZS 1,000/= kwa kila video 1 ya dakika 1 kwa mwezi). SOKO Tanzania inahifadhi haki ya kufanya mabadiliko ya viwango, muda au masharti ya matangazo kabla mwezi haujaisha kwa maslahi ya ubora wa jukwaa.'
+        },
+        {
+          key: 'safety',
+          title: '4. Ulinzi wa Mnunuzi (Buyer Protection)',
+          text: 'SOKO Tanzania inahimiza wanunuzi kuhakiki maelezo ya bidhaa, nembo ya duka, mkoa duka lilipo, na risiti za muamala kabla ya kukamilisha makabidhiano. Timu yetu ya Dodoma (+255 784 700 984) ipo tayari kusaidia utatuzi wa changamoto yoyote.'
+        }
+      ];
+
+      titleEl.textContent = 'SOKO Tanzania — Privacy & Policy Statement';
+      bodyEl.innerHTML = `
+        <p class="text-xs text-slate-500 pb-2 border-b border-slate-100">
+          Taarifa kamili ya pamoja inayojumuisha <strong>Sera ya Faragha</strong>, <strong>Vigezo na Masharti</strong>, <strong>Sera ya Matangazo</strong>, na <strong>Ulinzi wa Mnunuzi</strong>.
+        </p>
+        ${sections.map(sec => {
+          const isHighlighted = topic === sec.key;
+          return `
+            <div class="p-4 rounded-2xl ${isHighlighted ? 'bg-soko-surface border-2 border-soko-emerald' : 'bg-slate-50 border border-slate-200/80'} space-y-1">
+              <h3 class="text-xs sm:text-sm font-extrabold text-soko-emeraldDeep">${sec.title}</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">${sec.text}</p>
+            </div>
+          `;
+        }).join('')}
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    function checkCookieBanner() {
+      try {
+        if (!localStorage.getItem('soko_tz_cookie_pref')) {
+          document.getElementById('cookie-banner')?.classList.remove('hidden');
+        }
+      } catch {}
+    }
+
+    function setCookieConsent(choice) {
+      try {
+        localStorage.setItem('soko_tz_cookie_pref', choice);
+      } catch {}
+      document.getElementById('cookie-banner')?.classList.add('hidden');
+    }
+
+    function initApp() {
+      loadPersistedState();
+      updateOrdersBadge();
+      updateNavTraderStudioLink();
+      checkCookieBanner();
+
+      const hash = (window.location.hash || '').toLowerCase();
+      if (hash === '#trader-studio') {
+        navigateTo('traders');
+      } else if (hash === '#shop') {
+        navigateTo('shop');
+      } else {
+        navigateTo('home');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
