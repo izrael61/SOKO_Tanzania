@@ -2436,9 +2436,10 @@
         '<p class="text-xs text-slate-600 mt-1">Usajili utaanza siku Snippe itakapothibitisha malipo na utaisha baada ya mwezi mmoja. Kiungo cha malipo kinaweza kuisha baada ya siku 7, lakini hilo halibadilishi muda wa usajili.</p></div>' +
         '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-900 leading-relaxed">Kila kifurushi kinalipia idadi iliyoonyeshwa tu. Unahitaji picha au video nyingine? Fanya usajili mwingine. Video zote lazima ziwe dakika 1.</div>' +
         '<div id="azam-ad-push-status" class="hidden mt-3 p-3 rounded-xl bg-slate-900 text-white text-xs"></div>' +
-        '<form onsubmit="submitSnippeAdLinkPayment(event,\\'' + escapeHtml(pkg.id) + '\\')" class="mt-4">' +
+        '<form id="snippe-package-payment-form" class="mt-4">' +
         '<button id="azam-ad-pay-btn" type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Thibitisha usajili na Lipa kwa Snippe →</button></form>';
       modal.classList.remove('hidden');
+      document.getElementById('snippe-package-payment-form')?.addEventListener('submit', event => submitSnippeAdLinkPayment(event,pkg.id));
     }
 
     async function refreshTraderFromServer() {
