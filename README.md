@@ -109,7 +109,7 @@ The owner-only link manager is available at:
 
 Enter the administrator password and use **Load current payment link** to see the saved URL/expiry, or paste a replacement Snippe **reusable custom-amount** link and save it. SOKO stores it in SQLite and starts a seven-day validity window. A replacement link becomes active immediately, without changing code, committing to GitHub, or redeploying. SOKO stops issuing a link when its seven-day window expires, which avoids sending traders to an old URL if the weekly replacement was missed.
 
-The link manager only accepts HTTPS Snippe short links in the `https://snippe.me/p/...` format. When saved, any existing `meta` query parameter is removed; SOKO adds a unique transaction reference for each trader.
+The link manager accepts HTTPS Snippe reusable links in the `https://snippe.me/p/...` or `https://snippe.me/pay/...` format. When saved, any existing `meta` query parameter is removed; SOKO adds a unique transaction reference for each trader.
 
 ### Configure Snippe and Render
 
