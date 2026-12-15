@@ -75,9 +75,9 @@ Categories remain in the Shop filters and are not displayed as primary navigatio
 
 Each successful payment buys one specific media subscription for **one calendar month from the verified payment completion date**.
 
-- Image subscription: **TZS 500 for one image**.
-- Video subscription: **TZS 1,000 for one video up to 60 seconds (one minute)**.
-- Combo subscription: **TZS 1,500 for one image plus one video up to 60 seconds**.
+- Image subscription: **TZS 5,000 for one image**.
+- Video subscription: **TZS 30,000 for one video up to 60 seconds (one minute)**.
+- Combo subscription: **TZS 35,000 for one image plus one video up to 60 seconds**.
 
 Each additional image or video requires another subscription. A combo creates two independent media slots that share that subscription's one-month expiry. The publishing screen checks that uploaded or linked videos do not exceed 60 seconds. Server-side subscription slots determine which media may be published, and public Shop results exclude posts after their slot expiry.
 
