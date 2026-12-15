@@ -84,20 +84,33 @@ The browser displays a calculator, but the server independently calculates and v
 
 For example, five images and two one-minute videos total TZS 85,000 for one month.
 
-## Snippe payment integration status
+## Snippe hosted checkout
 
-Snippe is deliberately a **placeholder**, because the official API documentation and merchant credentials have not yet been supplied.
+SOKO creates a new Snippe Payment Session for each campaign using the documented POST /api/v1/sessions endpoint at https://api.snippe.sh. Snippe returns a unique hosted payment_link_url. The trader opens that link and completes payment on Snippe. SOKO calculates the total server-side.
 
-- The server can create an authenticated payment-intent record.
-- The amount and campaign quantities are calculated on the server, not trusted from the browser.
-- The payment record stays `PENDING`.
-- No Snippe API request is made yet.
-- No campaign access is granted and no payment is marked successful.
-- There is no invented endpoint, webhook, signature algorithm, or success response.
+### Monthly renewal is not an unattended debit
 
-When the official Snippe documentation and merchant credentials are available, implement the provider adapter using its documented initiation, status verification, idempotency, webhook signature, and transaction reconciliation rules. Confirm marketplace / multi-vendor collection capability with Snippe before enabling vendor payouts.
+This is an automated hosted-checkout and renewal flow, not an automatic recurring deduction. Each month the trader opens a new payment link and authorizes payment. After Snippe verifies the payment with a signed webhook, SOKO activates or extends the advertising campaign for 30 days.
 
-Legacy payment rows from the old placeholder flow are renamed to `legacy_payment_records_unverified`; old `SUCCESS` rows are relabelled `UNVERIFIED_LEGACY` so they are not treated as verified Snippe payments.
+The supplied URL https://snippe.me/p/AosMkH6DHN is a Snippe short payment-link URL. Snippe documents short links as shareable URLs generated for payment sessions. URL metadata can attach an internal transaction reference, but it does not change the amount configured for the link. SOKO therefore creates a fresh amount-specific session rather than reusing the supplied link for variable campaign totals. I could not verify whether that individual link is fixed-amount or custom-amount configured.
+
+### Configure Snippe
+
+Set these values in the deployment environment, not in Git:
+
+APP_BASE_URL=https://soko-tanzania.onrender.com
+SNIPPE_API_BASE_URL=https://api.snippe.sh
+SNIPPE_API_KEY=your_real_snippe_api_key
+SNIPPE_WEBHOOK_URL=https://soko-tanzania.onrender.com/webhooks/snippe
+SNIPPE_WEBHOOK_SECRET=your_snippe_webhook_signing_secret
+
+Snippe API requests use Authorization: Bearer with the API key. The webhook signing secret is available in Snippe Dashboard > Settings > Webhook Secret. The webhook handler verifies HMAC-SHA256 over timestamp plus the exact raw request body, enforces a five-minute timestamp window, validates the transaction reference, exact amount and TZS currency, and deduplicates event IDs.
+
+The current session requests mobile money. Snippe lists M-Pesa, Airtel Money, Mixx by Yas and Halotel as mobile-money methods in its hosted checkout documentation; actual availability depends on the merchant account. Confirm merchant approval and marketplace collection terms with Snippe before enabling vendor payouts.
+
+Payment records start as PENDING. A browser redirect never proves payment. Only a verified payment.completed webhook activates advertising. Duplicate webhook deliveries do not extend the campaign twice. Failed, voided or expired payment events do not activate advertising. Each successful new campaign extends advertising expiry by 30 days.
+
+No API key or webhook signing secret has been supplied yet, so real Snippe transactions have not been tested.
 
 ## Database
 
