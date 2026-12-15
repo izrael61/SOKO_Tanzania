@@ -4,7 +4,8 @@
   "description": "SOKO Tanzania Marketplace, Trader Studio and Snippe-ready payment intents",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node scripts/check-inline.js"
   },
   "engines": {
     "node": ">=22.5.0"
