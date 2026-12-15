@@ -261,9 +261,9 @@ db.exec(`
 
 
 const AD_SUBSCRIPTION_PACKAGES = Object.freeze({
-  IMAGE_MONTHLY: { amountTzs:5000, imageCount:1, videoCount:0, videoMinutes:0, name:'Usajili wa Picha 1' },
-  VIDEO_MONTHLY: { amountTzs:30000, imageCount:0, videoCount:1, videoMinutes:1, name:'Usajili wa Video 1 (Dakika 1)' },
-  COMBO_MONTHLY: { amountTzs:35000, imageCount:1, videoCount:1, videoMinutes:1, name:'Usajili wa Picha 1 + Video 1 (Dakika 1)' }
+  IMAGE_MONTHLY: { amountTzs:500, imageCount:1, videoCount:0, videoMinutes:0, name:'Usajili wa Picha 1' },
+  VIDEO_MONTHLY: { amountTzs:1000, imageCount:0, videoCount:1, videoMinutes:1, name:'Usajili wa Video 1 (Dakika 1)' },
+  COMBO_MONTHLY: { amountTzs:1500, imageCount:1, videoCount:1, videoMinutes:1, name:'Usajili wa Picha 1 + Video 1 (Dakika 1)' }
 });
 const DEFAULT_SNIPPE_SUBSCRIPTION_LINKS = Object.freeze({
   IMAGE_MONTHLY: 'https://snippe.me/p/EhD5wlWZjl',
@@ -545,7 +545,7 @@ function isSnippeHostedUrl(value) {
 function normalizeReusableSnippeLink(value) {
   const url = new URL(String(value || '').trim());
   if (!isSnippeHostedUrl(url.toString()) || !/^\/(?:p|pay)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
-    throw new Error('Weka reusable custom-amount link ya Snippe yenye URL /p/... au /pay/....');
+    throw new Error('Weka kiungo halali cha Snippe chenye URL /p/... au /pay/... kwa aina hii ya usajili.');
   }
   url.searchParams.delete('meta');
   url.hash = '';
@@ -731,7 +731,7 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
       ok:true,refCode,packageId,packageName:packageInfo.name,
       amountTzs:packageInfo.amountTzs,currency:'TZS',status:'PENDING',
       provider:'Snippe',paymentLinkUrl,linkExpiresAt:linkInfo.expiresAt,
-      message:'Fungua kiungo cha kifurushi hiki na ukamilishe malipo. Muda wa usajili utaanza pale Snippe itakapothibitisha malipo.'
+      message:'Fungua kiungo cha kifurushi hiki na ukamilishe malipo ya kiasi sahihi. Muda wa usajili utaanza pale Snippe itakapothibitisha malipo.'
     });
   } catch(error) {
     if(refCode)db.prepare('UPDATE soko_payments SET status=? WHERE ref_code=? AND status=?').run('FAILED',refCode,'PENDING');
