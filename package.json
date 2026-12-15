@@ -1,7 +1,7 @@
 {
   "name": "soko-tanzania",
   "version": "1.1.0",
-  "description": "SOKO Tanzania Marketplace, Trader Studio and Snippe-ready payment intents",
+  "description": "SOKO Tanzania Marketplace, Trader Studio and Snippe hosted payment sessions",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
