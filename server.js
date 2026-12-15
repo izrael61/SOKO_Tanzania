@@ -170,35 +170,24 @@ ensureColumn('otp_verifications', 'identifier_type', "TEXT NOT NULL DEFAULT 'ema
 ensureColumn('otp_verifications', 'identifier', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('otp_verifications', 'otp_hash', "TEXT NOT NULL DEFAULT ''");
 db.exec(`
-  UPDATE traders SET login_identifier = COALESCE(NULLIF(login_identifier, ''), lower(email)),
-    login_method = COALESCE(NULLIF(login_method, ''), 'email')
+  UPDATE traders
+  SET login_identifier = COALESCE(NULLIF(login_identifier, ''), lower(email)),
+      login_method = COALESCE(NULLIF(login_method, ''), 'email')
   WHERE login_identifier IS NULL OR login_identifier = '';
-  CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier ON traders(login_identifier)
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier
+    ON traders(login_identifier)
+    WHERE login_identifier IS NOT NULL AND login_identifier <> '';
+
   CREATE TABLE IF NOT EXISTS soko_payments (
-    ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0,
-    video_count INTEGER NOT NULL DEFAULT 0, video_minutes INTEGER NOT NULL DEFAULT 0,
-    amount_tzs INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'TZS', payment_phone TEXT NOT NULL,
+    ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL,
+    image_count INTEGER NOT NULL DEFAULT 0, video_count INTEGER NOT NULL DEFAULT 0,
+    video_minutes INTEGER NOT NULL DEFAULT 0, amount_tzs INTEGER NOT NULL,
+    currency TEXT NOT NULL DEFAULT 'TZS', payment_phone TEXT NOT NULL,
     provider TEXT NOT NULL DEFAULT 'snippe', status TEXT NOT NULL DEFAULT 'PENDING',
     provider_reference TEXT, idempotency_key TEXT NOT NULL UNIQUE,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP, confirmed_at TEXT,
     FOREIGN KEY (trader_id) REFERENCES traders(id)
-  );
-  CREATE TABLE IF NOT EXISTS soko_sessions (
-    session_id TEXT PRIMARY KEY, trader_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
-    revoked_at INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
-  );
-  CREATE TABLE IF NOT EXISTS rate_limit_buckets (bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL);
-
-    WHERE login_identifier IS NOT NULL AND login_identifier <> '';
-  CREATE TABLE IF NOT EXISTS soko_payments (
-    ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0,
-    video_count INTEGER NOT NULL DEFAULT 0, video_minutes INTEGER NOT NULL DEFAULT 0,
-    amount_tzs INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'TZS',
-    payment_phone TEXT NOT NULL, provider TEXT NOT NULL DEFAULT 'snippe',
-    status TEXT NOT NULL DEFAULT 'PENDING', provider_reference TEXT,
-    idempotency_key TEXT NOT NULL UNIQUE, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    confirmed_at TEXT, FOREIGN KEY (trader_id) REFERENCES traders(id)
   );
   CREATE TABLE IF NOT EXISTS soko_sessions (
     session_id TEXT PRIMARY KEY, trader_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
