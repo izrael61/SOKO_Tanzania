@@ -447,8 +447,8 @@ function isSnippeHostedUrl(value) {
 }
 function normalizeReusableSnippeLink(value) {
   const url = new URL(String(value || '').trim());
-  if (!isSnippeHostedUrl(url.toString()) || !/^\/p\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
-    throw new Error('Weka kiungo cha Snippe kinachoanza na https://snippe.me/p/. Tumia custom-amount payment link inayoweza kushirikishwa tena.');
+  if (!isSnippeHostedUrl(url.toString()) || !/^\/(?:p|pay)\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
+    throw new Error('Weka reusable custom-amount link ya Snippe yenye URL /p/... au /pay/....');
   }
   url.searchParams.delete('meta');
   url.hash = '';
