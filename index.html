@@ -2394,7 +2394,13 @@
         ? (Number(expiresAt) < 1e12 ? Number(expiresAt) * 1000 : Number(expiresAt))
         : Date.parse(expiresAt || '');
       const expiryMs = Number.isFinite(parsedExpiry) && parsedExpiry > Date.now() ? parsedExpiry : Date.now() + 60 * 60 * 1000;
-      const clearExpiryTimer = () => { if (expiryTimer) clearTimeout(expiryTimer); };
+      const previousExpiryTimer = button && button.dataset.snippeExpiryTimer;
+      if (previousExpiryTimer) clearTimeout(Number(previousExpiryTimer));
+      let expiryTimer = null;
+      const clearExpiryTimer = () => {
+        if (expiryTimer) clearTimeout(expiryTimer);
+        if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
+      };
       const showRetry = (message) => {
         terminal = true;
         clearExpiryTimer();
@@ -2406,7 +2412,8 @@
           button.textContent = 'Omba kiungo kipya cha malipo';
         }
       };
-      let expiryTimer = setTimeout(() => {
+      expiryTimer = setTimeout(() => {
+        if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
         if (terminal) return;
         if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
         if (button) {
@@ -2416,6 +2423,7 @@
           button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
         }
       }, Math.max(0, expiryMs - Date.now()));
+      if (button) button.dataset.snippeExpiryTimer = String(expiryTimer);
 
       for (let attempt = 0; attempt < 40; attempt += 1) {
         await new Promise(resolve => setTimeout(resolve, 3000));
