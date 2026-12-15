@@ -99,11 +99,27 @@ CREATE TABLE IF NOT EXISTS soko_payments (
   provider TEXT NOT NULL DEFAULT 'snippe',
   status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','SUCCESS','FAILED','CANCELLED')),
   provider_reference TEXT,
+  provider_payment_reference TEXT,
+  payment_link_url TEXT,
+  checkout_url TEXT,
+  payment_session_expires_at TEXT,
   idempotency_key TEXT NOT NULL UNIQUE,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   confirmed_at TEXT,
   FOREIGN KEY (trader_id) REFERENCES traders(id)
 );
+
+CREATE TABLE IF NOT EXISTS snippe_webhook_events (
+  event_id TEXT PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  payment_ref TEXT,
+  payload_sha256 TEXT NOT NULL,
+  received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  processed_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
+CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
 
 CREATE TABLE IF NOT EXISTS soko_sessions (
   session_id TEXT PRIMARY KEY,
