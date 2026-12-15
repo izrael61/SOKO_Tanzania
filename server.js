@@ -212,6 +212,20 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
   CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
+  CREATE TABLE IF NOT EXISTS soko_app_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE IF NOT EXISTS snippe_payment_exceptions (
+    event_id TEXT PRIMARY KEY,
+    payment_ref TEXT NOT NULL,
+    expected_amount_tzs INTEGER NOT NULL,
+    received_amount_tzs INTEGER,
+    received_currency TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code)
+  );
 `);
 
 const legacyPayments = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='azampesa_payments'").get();
@@ -438,6 +452,104 @@ function isSnippeHostedUrl(value) {
     return url.protocol === 'https:' && (url.hostname === 'snippe.me' || url.hostname.endsWith('.snippe.me'));
   } catch { return false; }
 }
+function normalizeReusableSnippeLink(value) {
+  const url = new URL(String(value || '').trim());
+  if (!isSnippeHostedUrl(url.toString()) || !/^\/p\/[A-Za-z0-9_-]+\/?$/.test(url.pathname)) {
+    throw new Error('Weka kiungo cha Snippe kinachoanza na https://snippe.me/p/. Tumia custom-amount payment link inayoweza kushirikishwa tena.');
+  }
+  url.searchParams.delete('meta');
+  url.hash = '';
+  return url.toString();
+}
+function readSokoSetting(key) {
+  const row = db.prepare('SELECT setting_value FROM soko_app_settings WHERE setting_key=?').get(key);
+  return row ? row.setting_value : '';
+}
+function getSnippeReusableLinkInfo() {
+  const storedUrl = readSokoSetting('SNIPPE_PAYMENT_LINK_URL');
+  const rawUrl = storedUrl || String(process.env.SNIPPE_PAYMENT_LINK_URL || '').trim();
+  if (!rawUrl) return null;
+  let baseUrl;
+  try { baseUrl = normalizeReusableSnippeLink(rawUrl); }
+  catch { return null; }
+  const rawExpiry = readSokoSetting('SNIPPE_PAYMENT_LINK_EXPIRES_AT') || String(process.env.SNIPPE_PAYMENT_LINK_EXPIRES_AT || '').trim();
+  const expiryMs = rawExpiry ? Date.parse(rawExpiry) : NaN;
+  return { baseUrl, expiresAt: Number.isFinite(expiryMs) ? new Date(expiryMs).toISOString() : null };
+}
+function buildSnippeReusablePaymentUrl(baseUrl, refCode) {
+  const url = new URL(baseUrl);
+  const metadata = { soko_payment_ref: refCode, source: 'soko-tanzania' };
+  url.searchParams.set('meta', Buffer.from(JSON.stringify(metadata), 'utf8').toString('base64'));
+  return url.toString();
+}
+function secureTextEqual(candidate, expected) {
+  const a = Buffer.from(String(candidate || ''), 'utf8');
+  const b = Buffer.from(String(expected || ''), 'utf8');
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Owner-only link maintenance page. The admin password is configured once in Render;
+// link replacements are stored in SQLite and take effect immediately without a redeploy.
+app.get('/admin/payment-link', (_req, res) => {
+  res.type('html').send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SOKO Tanzania | Snippe Payment Link</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#153b32;font-family:Arial,sans-serif;display:grid;min-height:100vh;place-items:center;padding:20px}
+main{width:min(100%,560px);background:#fff;border:1px solid #dbe7e1;border-radius:20px;padding:28px;box-shadow:0 18px 50px #153b3214}
+h1{font-size:24px;margin:0 0 8px}p{color:#52645e;line-height:1.55;font-size:14px}
+label{display:block;font-weight:700;font-size:13px;margin:18px 0 7px}
+input{width:100%;padding:13px;border:1px solid #cbd8d2;border-radius:10px;font-size:15px}
+button{margin-top:20px;width:100%;padding:14px;border:0;border-radius:10px;background:#0f5445;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.hint{background:#f0f7f3;padding:12px;border-radius:10px}.status{margin-top:16px;font-weight:700;white-space:pre-wrap}
+</style></head><body><main>
+<h1>Snippe payment link manager</h1>
+<p>Update the reusable <strong>custom-amount</strong> Snippe link here. SOKO will use it for all traders and attach a unique payment reference to each payment attempt.</p>
+<p class="hint">For the weekly fallback, each saved link is treated as active for 7 days. Replace it before the displayed expiry. The new link takes effect immediately; no code edit or redeployment is required.</p>
+<form id="link-form">
+<label for="admin-password">SOKO administrator password</label>
+<input id="admin-password" type="password" autocomplete="current-password" required>
+<label for="payment-link">Snippe custom-amount payment link</label>
+<input id="payment-link" type="url" inputmode="url" placeholder="https://snippe.me/p/your-link" required>
+<button id="save-button" type="submit">Save / replace payment link</button>
+</form><div id="status" class="status" role="status" aria-live="polite"></div>
+<p>Only use a reusable custom-amount link. Fixed-amount links will not work for variable SOKO campaign totals.</p>
+</main><script>
+const form=document.getElementById('link-form'),status=document.getElementById('status'),button=document.getElementById('save-button');
+form.addEventListener('submit',async event=>{
+ event.preventDefault();button.disabled=true;button.textContent='Saving...';status.textContent='';
+ try{
+  const response=await fetch('/admin/api/payment-link',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':document.getElementById('admin-password').value},body:JSON.stringify({paymentLinkUrl:document.getElementById('payment-link').value})});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Could not save the payment link.');
+  status.textContent='Payment link saved. SOKO will use it immediately.\nLocal expiry: '+new Date(data.expiresAt).toLocaleString();
+  document.getElementById('admin-password').value='';
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;button.textContent='Save / replace payment link';}
+});
+</script></body></html>`);
+});
+app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPrefix:'payment-link-admin'}), (req,res) => {
+  const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
+  if (adminPassword.length < 24) return res.status(503).json({ok:false,error:'Admin link manager haijasanidiwa. Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
+  if (!secureTextEqual(req.headers['x-soko-admin-password'], adminPassword)) return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
+  let paymentLinkUrl;
+  try { paymentLinkUrl = normalizeReusableSnippeLink(req.body && req.body.paymentLinkUrl); }
+  catch (error) { return res.status(400).json({ok:false,error:error.message}); }
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const save = db.prepare('INSERT INTO soko_app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    save.run('SNIPPE_PAYMENT_LINK_URL', paymentLinkUrl);
+    save.run('SNIPPE_PAYMENT_LINK_EXPIRES_AT', expiresAt);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    console.error('Snippe payment-link update failed:',error.message);
+    return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi kiungo. Jaribu tena.'});
+  }
+  return res.json({ok:true,expiresAt,message:'Snippe reusable payment link updated.'});
+});
 function verifySnippeWebhook(req) {
   const secret = String(process.env.SNIPPE_WEBHOOK_SECRET || '');
   if (!secret) throw new Error('SNIPPE_WEBHOOK_SECRET_NOT_CONFIGURED');
@@ -466,17 +578,19 @@ function applySnippeWebhook(event, rawBody) {
   const data = event.data || {};
   if (!['payment.completed','payment.failed','payment.voided','payment.expired'].includes(eventType)) return { ignored:true };
   const metadata = data.metadata || {};
-  const ownRef = String(metadata.soko_payment_ref || (metadata.url_metadata && metadata.url_metadata.soko_payment_ref) || data.external_reference || '');
+  const urlMetadata = metadata.url_metadata || {};
+  const ownRef = String(metadata.soko_payment_ref || urlMetadata.soko_payment_ref || data.external_reference || '');
   const sessionRef = String(data.session_reference || '');
   const providerPaymentRef = String(data.reference || '');
+  if (!ownRef && !sessionRef) throw new Error('PAYMENT_REFERENCE_MISSING');
   const payment = db.prepare('SELECT * FROM soko_payments WHERE ref_code=? OR provider_reference=? OR provider_payment_reference=? LIMIT 1')
     .get(ownRef || '__not_found__', sessionRef || '__not_found__', providerPaymentRef || '__not_found__');
   if (!payment) throw new Error('PAYMENT_REFERENCE_NOT_FOUND');
   if (ownRef && ownRef !== payment.ref_code) throw new Error('PAYMENT_REFERENCE_MISMATCH');
+
   const amount = data.amount && typeof data.amount === 'object' ? Number(data.amount.value) : Number(data.amount);
   const currency = data.amount && typeof data.amount === 'object' ? String(data.amount.currency || '') : String(data.currency || '');
-  if (!Number.isSafeInteger(amount) || amount !== Number(payment.amount_tzs) || currency !== 'TZS') throw new Error('WEBHOOK_AMOUNT_OR_CURRENCY_MISMATCH');
-
+  const amountMatches = Number.isSafeInteger(amount) && amount === Number(payment.amount_tzs) && currency === 'TZS';
   const payloadHash = crypto.createHash('sha256').update(rawBody).digest('hex');
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -488,6 +602,15 @@ function applySnippeWebhook(event, rawBody) {
       .run(eventId,eventType,payment.ref_code,payloadHash);
     const current = db.prepare('SELECT * FROM soko_payments WHERE ref_code=?').get(payment.ref_code);
     if (eventType === 'payment.completed') {
+      if (!amountMatches) {
+        db.prepare('INSERT INTO snippe_payment_exceptions(event_id,payment_ref,expected_amount_tzs,received_amount_tzs,received_currency) VALUES(?,?,?,?,?)')
+          .run(eventId,payment.ref_code,Number(payment.amount_tzs),Number.isSafeInteger(amount)?amount:null,currency);
+        db.prepare('UPDATE soko_payments SET provider_payment_reference=COALESCE(?,provider_payment_reference) WHERE ref_code=?')
+          .run(providerPaymentRef || null,payment.ref_code);
+        db.prepare('UPDATE snippe_webhook_events SET processed_at=CURRENT_TIMESTAMP WHERE event_id=?').run(eventId);
+        db.exec('COMMIT');
+        return { refCode:payment.ref_code, status:'AMOUNT_MISMATCH', expectedAmountTzs:Number(payment.amount_tzs), receivedAmountTzs:Number.isSafeInteger(amount)?amount:null, currency };
+      }
       if (current.status !== 'SUCCESS') {
         db.prepare('UPDATE soko_payments SET status=?,provider_payment_reference=?,confirmed_at=CURRENT_TIMESTAMP WHERE ref_code=?')
           .run('SUCCESS',providerPaymentRef || null,payment.ref_code);
@@ -509,68 +632,36 @@ function applySnippeWebhook(event, rawBody) {
     throw error;
   }
 }
-app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:'pay'}),async(req,res)=>{
+app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:'pay'}),(req,res)=>{
   let refCode='';
   try {
     const trader=getSessionTrader(req);
     if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kuomba malipo.'});
-    const apiKey=String(process.env.SNIPPE_API_KEY||'').trim();
-    const webhookSecret=String(process.env.SNIPPE_WEBHOOK_SECRET||'').trim();
-    if(!apiKey||!webhookSecret)return res.status(503).json({ok:false,error:'Snippe haijasanidiwa kikamilifu. Weka SNIPPE_API_KEY na SNIPPE_WEBHOOK_SECRET kwenye seva.'});
+    if(!String(process.env.SNIPPE_WEBHOOK_SECRET||'').trim())return res.status(503).json({ok:false,error:'Uthibitisho wa malipo haujasanidiwa. Weka SNIPPE_WEBHOOK_SECRET kwenye Render.'});
+    const linkInfo=getSnippeReusableLinkInfo();
+    if(!linkInfo)return res.status(503).json({ok:false,error:'Kiungo cha Snippe hakijawekwa. Msimamizi aweke custom-amount link kwenye /admin/payment-link.'});
+    if(linkInfo.expiresAt && Date.parse(linkInfo.expiresAt)<=Date.now())return res.status(410).json({ok:false,error:'Kiungo cha Snippe kimeisha muda. Msimamizi anahitaji kuweka kiungo kipya kwenye /admin/payment-link.'});
 
     const imageCount=Number(req.body.imageCount),videoCount=Number(req.body.videoCount),videoMinutes=Number(req.body.videoMinutes);
-    const phone=normalizeTzPhone(req.body.paymentPhone);
     if(![imageCount,videoCount,videoMinutes].every(Number.isSafeInteger)||imageCount<0||imageCount>1000||videoCount<0||videoCount>100||videoMinutes<0||videoMinutes>120||(videoCount>0&&videoMinutes<1)||(imageCount===0&&videoCount===0))
       return res.status(400).json({ok:false,error:'Idadi ya picha, video au dakika si sahihi.'});
-    if(!phone)return res.status(400).json({ok:false,error:'Namba ya malipo lazima iwe namba sahihi ya Tanzania.'});
     const amountTzs=imageCount*5000+videoCount*videoMinutes*30000;
     if(!Number.isSafeInteger(amountTzs)||amountTzs<5000||amountTzs>500000000)return res.status(400).json({ok:false,error:'Kiasi cha malipo hakikubaliki.'});
 
     refCode='SOKO-'+crypto.randomBytes(10).toString('hex').toUpperCase();
     const idempotencyKey='soko_'+crypto.randomBytes(10).toString('hex');
-    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?,?)')
-      .run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,phone,'snippe','PENDING',idempotencyKey);
-
-    const base=getSokoPublicBaseUrl();
-    const redirect=new URL('/',base);redirect.searchParams.set('snippe_payment',refCode);
-    const webhookUrl=String(process.env.SNIPPE_WEBHOOK_URL||new URL('/webhooks/snippe',base).toString()).trim();
-    if(process.env.NODE_ENV==='production'&&!webhookUrl.startsWith('https://'))throw new Error('SNIPPE_WEBHOOK_URL must use HTTPS in production.');
-
-    const lineItems=[];
-    if(imageCount>0)lineItems.push({name:'Image advertising — 30 days',quantity:imageCount,unit_price:5000,category:'Advertising'});
-    if(videoCount>0)lineItems.push({name:'Video advertising — '+videoMinutes+' minute(s) each, 30 days',quantity:videoCount,unit_price:videoMinutes*30000,category:'Advertising'});
-    const payload={
-      amount:amountTzs,currency:'TZS',allowed_methods:['mobile_money'],
-      customer:{name:String(trader.name).slice(0,200),phone:'+'+phone},
-      redirect_url:redirect.toString(),webhook_url:webhookUrl,
-      description:'SOKO Tanzania advertising campaign '+refCode,
-      metadata:{soko_payment_ref:refCode},expires_in:3600,line_items:lineItems
-    };
-    const apiUrl=new URL('/api/v1/sessions',String(process.env.SNIPPE_API_BASE_URL||'https://api.snippe.sh'));
-    if(process.env.NODE_ENV==='production'&&apiUrl.protocol!=='https:')throw new Error('SNIPPE_API_BASE_URL must use HTTPS in production.');
-    const snippeResponse=await fetch(apiUrl,{
-      method:'POST',
-      headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},
-      body:JSON.stringify(payload),
-      signal:AbortSignal.timeout(15000)
+    const paymentLinkUrl=buildSnippeReusablePaymentUrl(linkInfo.baseUrl,refCode);
+    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,payment_link_url,payment_session_expires_at,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,'','snippe','PENDING',paymentLinkUrl,linkInfo.expiresAt,idempotencyKey);
+    return res.status(201).json({
+      ok:true,refCode,amountTzs,currency:'TZS',status:'PENDING',provider:'Snippe',
+      paymentLinkUrl,expiresAt:linkInfo.expiresAt,
+      message:'Tumia kiungo hiki cha Snippe na uweke kiasi kamili kilichoonyeshwa na SOKO.'
     });
-    let result;try{result=await snippeResponse.json();}catch{result=null;}
-    const session=result&&result.data;
-    const paymentLinkUrl=session&&session.payment_link_url;
-    const checkoutUrl=session&&session.checkout_url;
-    const sessionReference=session&&session.reference;
-    if(!snippeResponse.ok||!session||!sessionReference||!isSnippeHostedUrl(paymentLinkUrl)){
-      db.prepare('UPDATE soko_payments SET status=? WHERE ref_code=? AND status=?').run('FAILED',refCode,'PENDING');
-      console.error('[Snippe session create]',snippeResponse.status,result&&(result.message||result.error_code)||'Unexpected response');
-      return res.status(502).json({ok:false,error:'Snippe haikuweza kutengeneza kiungo cha malipo. Jaribu tena au wasiliana na SOKO.'});
-    }
-    db.prepare('UPDATE soko_payments SET provider_reference=?,payment_link_url=?,checkout_url=?,payment_session_expires_at=? WHERE ref_code=?')
-      .run(sessionReference,paymentLinkUrl,isSnippeHostedUrl(checkoutUrl)?checkoutUrl:null,session.expires_at||null,refCode);
-    return res.status(201).json({ok:true,refCode,amountTzs,currency:'TZS',status:'PENDING',provider:'Snippe',paymentLinkUrl,expiresAt:session.expires_at||null,message:'Kiungo cha malipo kimetengenezwa. Fungua Snippe na ukamilishe malipo; tangazo litaamilishwa baada ya webhook kuthibitishwa.'});
   } catch(error) {
     if(refCode)db.prepare('UPDATE soko_payments SET status=? WHERE ref_code=? AND status=?').run('FAILED',refCode,'PENDING');
-    console.error('Snippe payment session error:',error.message);
-    return res.status(502).json({ok:false,error:'Imeshindikana kuanzisha kiungo cha malipo cha Snippe.'});
+    console.error('Snippe reusable payment link error:',error.message);
+    return res.status(500).json({ok:false,error:'Imeshindikana kuandaa ombi la malipo. Jaribu tena.'});
   }
 });
 app.post('/webhooks/snippe',(req,res)=>{
@@ -585,9 +676,20 @@ app.post('/webhooks/snippe',(req,res)=>{
   }
 });
 
-app.get('/api/payments/:refCode',(req,res)=>{const t=getSessionTrader(req);if(!t)return res.status(401).json({ok:false,error:'Ingia kwanza.'});const p=db.prepare('SELECT ref_code,amount_tzs,currency,status,provider,payment_link_url,checkout_url,payment_session_expires_at,created_at,confirmed_at FROM soko_payments WHERE ref_code=? AND trader_id=?').get(String(req.params.refCode),t.id);return p?res.json({ok:true,payment:{...p,paymentLinkUrl:p.payment_link_url,checkoutUrl:p.checkout_url}}):res.status(404).json({ok:false,error:'Malipo hayajapatikana.'});});
+app.get('/api/payments/:refCode',(req,res)=>{
+  const trader=getSessionTrader(req);
+  if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza.'});
+  const payment=db.prepare('SELECT ref_code,amount_tzs,currency,status,provider,payment_link_url,checkout_url,payment_session_expires_at,created_at,confirmed_at FROM soko_payments WHERE ref_code=? AND trader_id=?').get(String(req.params.refCode),trader.id);
+  if(!payment)return res.status(404).json({ok:false,error:'Malipo hayajapatikana.'});
+  const exception=db.prepare('SELECT expected_amount_tzs,received_amount_tzs,received_currency,created_at FROM snippe_payment_exceptions WHERE payment_ref=? ORDER BY created_at DESC LIMIT 1').get(payment.ref_code);
+  return res.json({ok:true,payment:{
+    ...payment,status:exception?'AMOUNT_MISMATCH':payment.status,
+    paymentLinkUrl:payment.payment_link_url,checkoutUrl:payment.checkout_url,
+    amountMismatch:exception||null
+  }});
+});
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-hosted-sessions' }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-reusable-custom-amount-link' }));
 
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, 'index.html');
