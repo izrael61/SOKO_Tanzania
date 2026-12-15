@@ -2016,7 +2016,7 @@
                     <p class="text-[11px] text-slate-500">• Muda: mwezi 1 kuanzia malipo kuthibitishwa.</p>
                   </div>
                   <button type="button" onclick="openAzamAdFeeModal('${escapeHtml(pkg.id)}')" class="w-full py-2.5 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
-                    'Chagua na Jisajili'
+                    Chagua na Jisajili
                   </button>
                 </div>
               `).join('')}
@@ -2343,37 +2343,30 @@
       showToast(`Oda yako ya ${formatTzs(totalTzs)} imetumwa kwa ${trader.name}!`);
     }
 
-    // ==================== Snippe AUTO-PAY FOR TRADER ADVERTISING FEES ONLY ====================
+    // ==================== SNIPPE SUBSCRIPTION LINKS ====================
     function openAzamAdFeeModal(packageId) {
       const trader=getLoggedInTrader(),body=document.getElementById('boost-modal-body'),modal=document.getElementById('boost-modal');
       if(!trader||!body||!modal)return;
-      const pkg=AD_PACKAGES.find(p=>p.id===packageId)||AD_PACKAGES[0],combo=pkg.id==='COMBO_MONTHLY';
-      body.innerHTML=`
-        <div class="pr-8"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-soko-emerald text-[10px] font-extrabold uppercase">Snippe • malipo ya mwezi</span>
-        <h2 class="text-xl font-extrabold text-soko-emeraldDeep mt-1">${escapeHtml(pkg.name)}</h2>
-        <p class="text-xs text-slate-600 mt-1">Picha: <strong>TZS 5,000 kwa picha kwa mwezi</strong> • Video: <strong>TZS 30,000 kwa dakika kwa video kwa mwezi</strong>. Muda wa kampeni: siku 30.</p></div>
-        <div class="mt-3 p-4 rounded-2xl bg-soko-surface border border-emerald-200"><p class="text-[11px] font-extrabold uppercase text-soko-emerald">Jumla ya mwezi (TZS)</p><p id="snippe-ad-total-display" class="text-2xl font-black text-soko-tangerine">${formatTzs(pkg.feeTzs)}</p></div>
-        <form onsubmit="submitSnippeAdLinkPayment(event,'${escapeHtml(pkg.id)}')" class="mt-4 space-y-3">
-        ${combo?`<div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-extrabold mb-1">Idadi ya picha (5,000 kila moja)</label><input id="snippe-img-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div><div><label class="block text-xs font-extrabold mb-1">Idadi ya video (30,000 kwa dakika)</label><input id="snippe-vid-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div></div>`: `<div><label class="block text-xs font-extrabold mb-1">${pkg.mediaType==='video'?'Idadi ya video':'Idadi ya picha'}</label><input id="snippe-single-qty" type="number" min="1" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>`}
-        <div><label class="block text-xs font-extrabold mb-1">Dakika kwa kila video</label><input id="azam-video-minutes" type="number" min="1" max="120" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>
-        <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-900 leading-relaxed">Utafungua kiungo kimoja cha Snippe kwa wafanyabiashara wote. Kwenye ukurasa wa Snippe, chagua njia ya malipo na uweke <strong>kiasi kamili kinachoonyeshwa hapa</strong>. Hakikisha kiasi kinafanana kabisa kabla ya kuthibitisha malipo.</div>
-        <div id="azam-ad-push-status" class="hidden p-3 rounded-xl bg-slate-900 text-white text-xs"></div>
-        <button id="azam-ad-pay-btn" type="submit" class="w-full py-3 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Tengeneza kiungo cha malipo cha Snippe</button></form>`;
+      const pkg=AD_PACKAGES.find(p=>p.id===packageId)||AD_PACKAGES[0];
+      const mediaDescription=pkg.id==='IMAGE_MONTHLY'
+        ? 'Picha moja ya bidhaa au huduma.'
+        : pkg.id==='VIDEO_MONTHLY'
+          ? 'Video moja yenye urefu wa dakika 1 tu.'
+          : 'Picha moja pamoja na video moja yenye urefu wa dakika 1.';
+      body.innerHTML =
+        '<div class="pr-8"><span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-soko-emerald text-[10px] font-extrabold uppercase">Snippe • usajili wa matangazo</span>' +
+        '<h2 class="text-xl font-extrabold text-soko-emeraldDeep mt-1">' + escapeHtml(pkg.name) + '</h2>' +
+        '<p class="text-xs text-slate-600 mt-1">' + mediaDescription + '</p></div>' +
+        '<div class="mt-3 p-4 rounded-2xl bg-soko-surface border border-emerald-200"><p class="text-[11px] font-extrabold uppercase text-soko-emerald">Ada ya usajili mmoja</p>' +
+        '<p class="text-2xl font-black text-soko-tangerine">' + formatTzs(pkg.feeTzs) + '</p>' +
+        '<p class="text-xs text-slate-600 mt-1">Usajili utaanza siku Snippe itakapothibitisha malipo na utaisha baada ya mwezi mmoja. Kiungo cha malipo kinaweza kuisha baada ya siku 7, lakini hilo halibadilishi muda wa usajili.</p></div>' +
+        '<div class="mt-3 rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-900 leading-relaxed">Kila kifurushi kinalipia idadi iliyoonyeshwa tu. Unahitaji picha au video nyingine? Fanya usajili mwingine. Video zote lazima ziwe dakika 1.</div>' +
+        '<div id="azam-ad-push-status" class="hidden mt-3 p-3 rounded-xl bg-slate-900 text-white text-xs"></div>' +
+        '<form onsubmit="submitSnippeAdLinkPayment(event,\\'' + escapeHtml(pkg.id) + '\\')" class="mt-4">' +
+        '<button id="azam-ad-pay-btn" type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Thibitisha usajili na Lipa kwa Snippe →</button></form>';
       modal.classList.remove('hidden');
     }
-    function getAzamPaymentQuantities(packageId){
-      const combo=packageId==='COMBO_MONTHLY',pkg=AD_PACKAGES.find(p=>p.id===packageId)||AD_PACKAGES[0];
-      const qty=combo?0:Math.max(0,parseInt(document.getElementById('azam-single-qty')?.value||'0',10));
-      const images=combo?Math.max(0,parseInt(document.getElementById('azam-img-qty')?.value||'0',10)):(pkg.mediaType==='image'?qty:0);
-      const videos=combo?Math.max(0,parseInt(document.getElementById('azam-vid-qty')?.value||'0',10)):(pkg.mediaType==='video'?qty:0);
-      const minutes=Math.max(1,parseInt(document.getElementById('azam-video-minutes')?.value||'1',10));
-      return {images,videos,minutes,total:images*5000+videos*minutes*30000};
-    }
-    function computeAzamMonthlyTotal(packageId){return getAzamPaymentQuantities(packageId).total;}
-    function recalcAzamMonthlyTotal(packageId){
-      const total=computeAzamMonthlyTotal(packageId),display=document.getElementById('azam-ad-total-display');
-      if(display)display.textContent=formatTzs(total);
-    }
+
     async function refreshTraderFromServer() {
       try {
         const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
@@ -2392,138 +2385,31 @@
       }
     }
 
-    async function watchSnippePayment(refCode, statusBox, button, expiresAt) {
-      let terminal = false;
-      const hasNumericExpiry = expiresAt !== null && expiresAt !== undefined && String(expiresAt).trim() !== '' && Number.isFinite(Number(expiresAt));
-      const parsedExpiry = hasNumericExpiry
-        ? (Number(expiresAt) < 1e12 ? Number(expiresAt) * 1000 : Number(expiresAt))
-        : Date.parse(expiresAt || '');
-      const expiryMs = Number.isFinite(parsedExpiry) ? parsedExpiry : null;
-      const previousExpiryTimer = button && button.dataset.snippeExpiryTimer;
-      if (previousExpiryTimer) clearTimeout(Number(previousExpiryTimer));
-      let expiryTimer = null;
-      const clearExpiryTimer = () => {
-        if (expiryTimer) clearTimeout(expiryTimer);
-        if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
-      };
-      const showRetry = (message) => {
-        terminal = true;
-        clearExpiryTimer();
-        if (statusBox) statusBox.textContent = message;
-        if (button) {
-          button.onclick = null;
-          button.type = 'submit';
-          button.disabled = false;
-          button.textContent = 'Omba kiungo kipya cha malipo';
-        }
-      };
-      if (expiryMs !== null) {
-        expiryTimer = setTimeout(() => {
-          if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
-          if (terminal) return;
-          if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
-          if (button) {
-            button.onclick = null;
-            button.type = 'submit';
-            button.disabled = false;
-            button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
-          }
-        }, Math.max(0, expiryMs - Date.now()));
-      }
-      if (button && expiryTimer) button.dataset.snippeExpiryTimer = String(expiryTimer);
-
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        try {
-          const response = await fetch('/api/payments/' + encodeURIComponent(refCode), { credentials: 'same-origin' });
-          if (!response.ok) continue;
-          const result = await response.json();
-          const paymentStatus = result.payment?.status;
-          if (paymentStatus === 'SUCCESS') {
-            terminal = true;
-            clearExpiryTimer();
-            if (statusBox) statusBox.textContent = 'Malipo yamethibitishwa na Snippe. Matangazo yako yamewezeshwa kwa siku 30.';
-            if (button) {
-              button.onclick = null;
-              button.type = 'button';
-              button.disabled = true;
-              button.textContent = 'Malipo yamethibitishwa';
-            }
-            await refreshTraderFromServer();
-            showToast('Malipo yamethibitishwa. Matangazo yako yamewezeshwa!');
-            return;
-          }
-          if (paymentStatus === 'AMOUNT_MISMATCH') {
-            terminal = true;
-            clearExpiryTimer();
-            if (statusBox) statusBox.textContent = 'Snippe imetuma uthibitisho wa malipo, lakini kiasi kilicholipwa hakilingani na kiasi cha SOKO. Usilipe tena kwa sasa. Wasiliana na SOKO kwa ukaguzi wa malipo.';
-            if (button) { button.onclick = null; button.type = 'button'; button.disabled = true; button.textContent = 'Malipo yanahitaji ukaguzi'; }
-            return;
-          }
-          if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED') {
-            showRetry('Malipo hayajakamilika (' + paymentStatus + '). Unaweza kuomba kiungo kipya cha malipo.');
-            return;
-          }
-        } catch (error) {
-          console.warn('Snippe status check failed:', error.message);
-        }
-      }
-      if (statusBox && !terminal) {
-        statusBox.appendChild(document.createTextNode(' Malipo bado yanasubiri uthibitisho. Unaweza kuangalia hali tena; usitengeneze ombi jingine wakati hili bado linasubiri.'));
-      }
-      if (button && !terminal && (expiryMs === null || Date.now() < expiryMs)) {
-        button.type = 'button';
-        button.disabled = false;
-        button.textContent = 'Angalia hali ya malipo';
-        button.onclick = () => {
-          button.disabled = true;
-          button.textContent = 'Inaangalia malipo...';
-          button.onclick = null;
-          watchSnippePayment(refCode,statusBox,button,expiresAt);
-        };
-      }
-    }
-
     async function submitSnippeAdLinkPayment(e,packageId){
       e.preventDefault();
-      const quantities=getAzamPaymentQuantities(packageId);
-      const status=document.getElementById('azam-ad-push-status'),button=document.getElementById('azam-ad-pay-btn');
-      if(!quantities.total||(!quantities.images&&!quantities.videos)){showToast('Weka idadi ya picha au video.',true);return;}
-      if(status){status.classList.remove('hidden');status.textContent='Inaomba kiungo kipya cha malipo cha Snippe kwa kiasi hiki...';}
-      if(button){button.disabled=true;button.textContent='Inaandaa kiungo cha Snippe...';}
-      let sessionCreated = false;
+      const pkg=AD_PACKAGES.find(p=>p.id===packageId);
+      const status=document.getElementById('azam-ad-push-status');
+      const button=document.getElementById('azam-ad-pay-btn');
+      if(!pkg){showToast('Kifurushi cha usajili hakijatambulika.',true);return;}
+      if(status){status.classList.remove('hidden');status.textContent='Inaandaa kiungo cha Snippe cha kifurushi hiki...';}
+      if(button){button.disabled=true;button.textContent='Inakupeleka Snippe...';}
       try{
-        const response=await fetch('/api/payments/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageCount:quantities.images,videoCount:quantities.videos,videoMinutes:quantities.minutes})});
+        const response=await fetch('/api/payments/initiate',{
+          method:'POST',credentials:'same-origin',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({packageId:pkg.id})
+        });
         const data=await response.json();
-        if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutengeneza kiungo cha malipo.');
-        sessionCreated = true;
-        if(button){button.disabled=true;button.textContent='Malipo yanasubiri uthibitisho...';}
-        if(status){
-          status.textContent='Ombi '+data.refCode+' la '+formatTzs(data.amountTzs)+' limeundwa. Hali ya sasa: PENDING. Kwenye Snippe, ingiza kiasi hiki hiki: '+formatTzs(data.amountTzs)+'. Tangazo halijawashwa bado. ';
-          const link=document.createElement('a');
-          link.href=data.paymentLinkUrl;
-          link.target='_blank';
-          link.rel='noopener noreferrer';
-          link.textContent='Fungua kiungo cha malipo cha Snippe →';
-          link.className='inline-flex mt-2 px-3 py-2 rounded-lg bg-white text-emerald-900 font-extrabold underline';
-          status.appendChild(link);
-          if(data.expiresAt){
-            const expiry=document.createElement('p');
-            expiry.className='mt-2 text-[11px] text-white/80';
-            expiry.textContent='Kiungo kinaisha: '+new Date(data.expiresAt).toLocaleString();
-            status.appendChild(expiry);
-          }
-        }
-        showToast('Kiungo cha Snippe kimeundwa. Fungua na ukamilishe malipo.');
-        watchSnippePayment(data.refCode,status,button,data.expiresAt);
-      }catch(err){
-        if(status)status.textContent=err.message;
-        showToast(err.message,true);
-      }finally{
-        if(button && !sessionCreated){
-          button.disabled=false;
-          button.textContent='Tengeneza kiungo cha malipo cha Snippe';
-        }
+        if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kuandaa malipo.');
+        if(status)status.textContent='Ombi '+data.refCode+' limeandaliwa. Unapelekwa kwenye ukurasa salama wa Snippe kulipia '+formatTzs(data.amountTzs)+'.';
+        showToast('Unaelekezwa kwenye Snippe kukamilisha usajili.');
+        // The URL appears only after the trader confirms this exact subscription package.
+        // The subscription is created only by the verified payment-completed webhook.
+        window.location.assign(data.paymentLinkUrl);
+      }catch(error){
+        if(status)status.textContent=error.message;
+        showToast(error.message,true);
+        if(button){button.disabled=false;button.textContent='Jaribu tena kulipa kwa Snippe';}
       }
     }
 
