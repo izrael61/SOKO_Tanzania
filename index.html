@@ -1188,13 +1188,12 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.traders) && parsed.traders.length) state.traders = parsed.traders;
+        if (Array.isArray(parsed.traders) && parsed.traders.length) state.traders = parsed.traders.map(t => { const safe = { ...t }; delete safe.password; return safe; });
         if (Array.isArray(parsed.posts) && parsed.posts.length) state.posts = parsed.posts;
         if (Array.isArray(parsed.savedPostIds)) state.savedPostIds = parsed.savedPostIds;
         if (Array.isArray(parsed.followingIds)) state.followingIds = parsed.followingIds;
         if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
         if (Array.isArray(parsed.adPayments)) state.adPayments = parsed.adPayments;
-        if (parsed.loggedInTraderId) state.loggedInTraderId = parsed.loggedInTraderId;
       } catch {}
     }
 
@@ -1346,6 +1345,7 @@
       const body = document.getElementById('trader-auth-modal-body');
       if (!modal || !body) return;
       const isRegister = mode === 'register';
+      if (isRegister) pendingRegistrationChallenge = null;
 
       body.innerHTML = `
         <div class="flex items-center gap-3 mb-4 pr-8">
