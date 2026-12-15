@@ -522,8 +522,8 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
 
     refCode='SOKO-'+crypto.randomBytes(10).toString('hex').toUpperCase();
     const idempotencyKey='soko_'+crypto.randomBytes(10).toString('hex');
-    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,idempotency_key) VALUES(?,?,?,?,?,?,?,\\'snippe\\',\\'PENDING\\',?)')
-      .run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,phone,idempotencyKey);
+    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,phone,'snippe','PENDING',idempotencyKey);
 
     const base=getSokoPublicBaseUrl();
     const redirect=new URL('/',base);redirect.searchParams.set('snippe_payment',refCode);
@@ -540,8 +540,7 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
       description:'SOKO Tanzania advertising campaign '+refCode,
       metadata:{soko_payment_ref:refCode},expires_in:3600,line_items:lineItems
     };
-    const apiBase=String(process.env.SNIPPE_API_BASE_URL||'https://api.snippe.sh').replace(/\\/+$/,'');
-    const apiUrl=new URL('/api/v1/sessions',apiBase);
+    const apiUrl=new URL('/api/v1/sessions',String(process.env.SNIPPE_API_BASE_URL||'https://api.snippe.sh'));
     if(process.env.NODE_ENV==='production'&&apiUrl.protocol!=='https:')throw new Error('SNIPPE_API_BASE_URL must use HTTPS in production.');
     const snippeResponse=await fetch(apiUrl,{
       method:'POST',
