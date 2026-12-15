@@ -465,9 +465,10 @@ function getSnippeReusableLinkInfo() {
   let baseUrl;
   try { baseUrl = normalizeReusableSnippeLink(rawUrl); }
   catch { return null; }
-  const rawExpiry = readSokoSetting('SNIPPE_PAYMENT_LINK_EXPIRES_AT') || String(process.env.SNIPPE_PAYMENT_LINK_EXPIRES_AT || '').trim();
+  const expirySetting = db.prepare('SELECT setting_value FROM soko_app_settings WHERE setting_key=?').get('SNIPPE_PAYMENT_LINK_EXPIRES_AT');
+  const rawExpiry = expirySetting ? expirySetting.setting_value : String(process.env.SNIPPE_PAYMENT_LINK_EXPIRES_AT || '').trim();
   const expiryMs = rawExpiry ? Date.parse(rawExpiry) : NaN;
-  return { baseUrl, expiresAt: Number.isFinite(expiryMs) ? new Date(expiryMs).toISOString() : null };
+  return { baseUrl, expiresAt: Number.isFinite(expiryMs) ? new Date(expiryMs).toISOString() : null, validityMode: Number.isFinite(expiryMs) ? 'weekly' : 'permanent' };
 }
 function buildSnippeReusablePaymentUrl(baseUrl, refCode) {
   const url = new URL(baseUrl);
@@ -498,12 +499,17 @@ button:disabled{opacity:.6;cursor:wait}.hint{background:#f0f7f3;padding:12px;bor
 </style></head><body><main>
 <h1>Snippe payment link manager</h1>
 <p>Update the reusable <strong>custom-amount</strong> Snippe link here. SOKO will use it for all traders and attach a unique payment reference to each payment attempt.</p>
-<p class="hint">For the weekly fallback, each saved link is treated as active for 7 days. Replace it before the displayed expiry. The new link takes effect immediately; no code edit or redeployment is required.</p>
+<p class="hint">Choose Permanent / reusable if Snippe confirms the page does not expire. Choose Weekly refresh if your link expires after 7 days. A replacement takes effect immediately; no code edit or redeployment is required.</p>
 <form id="link-form">
 <label for="admin-password">SOKO administrator password</label>
 <input id="admin-password" type="password" autocomplete="current-password" required>
 <label for="payment-link">Snippe custom-amount payment link</label>
-<input id="payment-link" type="url" inputmode="url" placeholder="https://snippe.me/p/your-link" required>
+<input id="payment-link" type="url" inputmode="url" placeholder="https://snippe.me/pay/your-page or https://snippe.me/p/your-link" required>
+<label for="validity-mode">Link validity</label>
+<select id="validity-mode" style="width:100%;padding:13px;border:1px solid #cbd8d2;border-radius:10px;font-size:15px">
+<option value="permanent">Permanent / reusable (no local expiry cutoff)</option>
+<option value="weekly">Weekly refresh (SOKO stops using it after 7 days)</option>
+</select>
 <button id="load-button" type="button">Load current payment link</button>
 <button id="save-button" type="submit">Save / replace payment link</button>
 </form><div id="status" class="status" role="status" aria-live="polite"></div>
@@ -518,13 +524,14 @@ document.getElementById('load-button').addEventListener('click',async()=>{
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.error||'Could not load the current payment link.');
   document.getElementById('payment-link').value=data.paymentLinkUrl||'';
-  status.textContent=data.expiresAt?'Current link expiry: '+new Date(data.expiresAt).toLocaleString():'No saved link is currently configured.';
+  document.getElementById('validity-mode').value=data.validityMode||'permanent';
+  status.textContent=data.expiresAt?'Current link expiry: '+new Date(data.expiresAt).toLocaleString():(data.paymentLinkUrl?'Current link is set to permanent mode.':'No saved link is currently configured.');
  }catch(error){status.textContent=error.message;}
 });
 form.addEventListener('submit',async event=>{
  event.preventDefault();button.disabled=true;button.textContent='Saving...';status.textContent='';
  try{
-  const response=await fetch('/admin/api/payment-link',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':document.getElementById('admin-password').value},body:JSON.stringify({paymentLinkUrl:document.getElementById('payment-link').value})});
+  const response=await fetch('/admin/api/payment-link',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':document.getElementById('admin-password').value},body:JSON.stringify({paymentLinkUrl:document.getElementById('payment-link').value,validityMode:document.getElementById('validity-mode').value})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.error||'Could not save the payment link.');
   status.textContent='Payment link saved. SOKO will use it immediately.\nLocal expiry: '+new Date(data.expiresAt).toLocaleString();
@@ -539,7 +546,7 @@ app.get('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:12,keyPref
   if (adminPassword.length < 24) return res.status(503).json({ok:false,error:'Admin link manager haijasanidiwa. Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
   if (!secureTextEqual(req.headers['x-soko-admin-password'], adminPassword)) return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
   const linkInfo=getSnippeReusableLinkInfo();
-  return res.json({ok:true,paymentLinkUrl:linkInfo?linkInfo.baseUrl:'',expiresAt:linkInfo?linkInfo.expiresAt:null});
+  return res.json({ok:true,paymentLinkUrl:linkInfo?linkInfo.baseUrl:'',expiresAt:linkInfo?linkInfo.expiresAt:null,validityMode:linkInfo?linkInfo.validityMode:'permanent'});
 });
 app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPrefix:'payment-link-admin'}), (req,res) => {
   const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
@@ -548,7 +555,9 @@ app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPref
   let paymentLinkUrl;
   try { paymentLinkUrl = normalizeReusableSnippeLink(req.body && req.body.paymentLinkUrl); }
   catch (error) { return res.status(400).json({ok:false,error:error.message}); }
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const validityMode = String(req.body && req.body.validityMode || 'permanent');
+  if (!['permanent','weekly'].includes(validityMode)) return res.status(400).json({ok:false,error:'Chagua aina sahihi ya muda wa kiungo.'});
+  const expiresAt = validityMode === 'weekly' ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : '';
   const save = db.prepare('INSERT INTO soko_app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP');
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -560,7 +569,7 @@ app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPref
     console.error('Snippe payment-link update failed:',error.message);
     return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi kiungo. Jaribu tena.'});
   }
-  return res.json({ok:true,expiresAt,message:'Snippe reusable payment link updated.'});
+  return res.json({ok:true,expiresAt:expiresAt||null,validityMode,message:'Snippe reusable payment link updated.'});
 });
 function verifySnippeWebhook(req) {
   const secret = String(process.env.SNIPPE_WEBHOOK_SECRET || '');
