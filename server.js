@@ -535,7 +535,7 @@ app.get('/api/auth/session',(req,res)=>{
 });
 app.post('/api/auth/logout',(req,res)=>{const t=getSessionTrader(req);if(t){const c=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));if(c){const p=c.slice(13).split('.')[0];try{const d=JSON.parse(Buffer.from(p,'base64url').toString());db.prepare('UPDATE soko_sessions SET revoked_at=? WHERE session_id=?').run(Date.now(),d.sid);}catch{}}}res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(process.env.NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});});
 
-// Snippe reusable custom-amount payment link helpers. SOKO does not create Snippe sessions through the API.
+// Fixed Snippe package-link helpers. SOKO does not create Snippe sessions through the API.
 function isSnippeHostedUrl(value) {
   try {
     const url = new URL(String(value || ''));
@@ -861,7 +861,7 @@ app.get('/api/advertising/subscriptions',(req,res)=>{
   return res.json({ok:true,...getTraderAdSummary(trader.id)});
 });
 
-app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-reusable-custom-amount-link' }));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-fixed-subscription-links' }));
 
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, 'index.html');
