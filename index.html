@@ -337,8 +337,8 @@
             <div class="w-12 h-12 rounded-2xl bg-blue-50 text-soko-azam border border-blue-200 flex items-center justify-center">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
             </div>
-            <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Snippe Auto-Pay (Trader Ads)</h2>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara wataweza kulipia matangazo kupitia Snippe baada ya kuunganishwa kwa API rasmi.</p>
+            <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Snippe Payment Link (Trader Ads)</h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara watalipia matangazo kupitia kiungo cha Snippe cha kiasi kinachobadilika; kila malipo huthibitishwa kabla ya tangazo kuwashwa.</p>
           </div>
         </div>
       </div>
@@ -367,7 +367,7 @@
               Geuza Duka Lako Kuwa Chapa Kubwa Inayoaminika Tanzania Nzima.
             </h2>
             <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Fungua <strong>Trader Studio</strong> katika ukurasa wake mpya, weka nembo ya duka lako, lipia ada ya matangazo kwa <strong>Snippe Auto-Pay</strong>, na utangaze bidhaa au huduma zako kwa picha na video.
+              Fungua <strong>Trader Studio</strong> katika ukurasa wake mpya, weka nembo ya duka lako, lipia ada ya matangazo kupitia <strong>kiungo cha malipo cha Snippe</strong>, na utangaze bidhaa au huduma zako kwa picha na video.
             </p>
             <ul class="space-y-2.5 text-xs sm:text-sm font-semibold text-soko-emeraldDeep">
               <li class="flex items-center gap-2.5">
@@ -1848,7 +1848,7 @@
                 </div>
               </div>
               <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-                Ingia kwenye akaunti ya biashara yako au sajili duka jipya, lipia ada ya matangazo moja kwa moja kwa <strong>Snippe Auto-Pay</strong>, na upate ruhusa ya kutangaza bidhaa au huduma zako kwa <strong>Picha na Video</strong>.
+                Ingia kwenye akaunti ya biashara yako au sajili duka jipya, lipia ada ya matangazo kupitia <strong>kiungo cha malipo cha Snippe</strong>, na upate ruhusa ya kutangaza bidhaa au huduma zako kwa <strong>Picha na Video</strong>.
               </p>
               <div class="space-y-2 pt-3 border-t border-white/15 text-xs text-emerald-100/90">
                 <p class="font-extrabold text-soko-tangerineGlow uppercase tracking-wider">Hatua za Kuanza Kutangaza</p>
@@ -1981,7 +1981,7 @@
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
               <div class="space-y-1 max-w-2xl">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-soko-azam text-[10px] font-extrabold uppercase">Snippe Auto-Pay • Ada ya Matangazo</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-soko-azam text-[10px] font-extrabold uppercase">Snippe Payment Link • Ada ya Matangazo</span>
                   <span class="px-2.5 py-0.5 rounded-full bg-soko-emerald text-white text-[10px] font-extrabold">Lipa Moja kwa Moja kwa SOKO Tanzania</span>
                 </div>
                 <h2 class="text-lg sm:text-xl font-extrabold text-soko-emeraldDeep">
@@ -2054,7 +2054,7 @@
                 <div class="p-5 rounded-2xl bg-amber-50 border border-amber-200 space-y-3 text-center">
                   <p class="text-sm font-extrabold text-soko-emeraldDeep">Sehemu ya Matangazo ya Picha &amp; Video Imefungwa</p>
                   <p class="text-xs text-slate-600 leading-relaxed">
-                    Unahitaji kulipia ada ya matangazo kupitia <strong>Snippe Auto-Pay</strong> ili kupata uwezo wa kutangaza bidhaa au huduma zako kwa picha na video.
+                    Unahitaji kulipia ada ya matangazo kupitia <strong>Snippe Payment Link</strong> ili kupata uwezo wa kutangaza bidhaa au huduma zako kwa picha na video.
                   </p>
                   <button type="button" onclick="openAzamAdFeeModal('IMAGE_MONTHLY')" class="w-full py-3 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
                     Snippe API itaunganishwa baada ya taarifa rasmi →
@@ -2348,10 +2348,10 @@
         <h2 class="text-xl font-extrabold text-soko-emeraldDeep mt-1">${escapeHtml(pkg.name)}</h2>
         <p class="text-xs text-slate-600 mt-1">Picha: <strong>TZS 5,000 kwa picha kwa mwezi</strong> • Video: <strong>TZS 30,000 kwa dakika kwa video kwa mwezi</strong>. Muda wa kampeni: siku 30.</p></div>
         <div class="mt-3 p-4 rounded-2xl bg-soko-surface border border-emerald-200"><p class="text-[11px] font-extrabold uppercase text-soko-emerald">Jumla ya mwezi (TZS)</p><p id="snippe-ad-total-display" class="text-2xl font-black text-soko-tangerine">${formatTzs(pkg.feeTzs)}</p></div>
-        <form onsubmit="submitAzamAdFeePayment(event,'${escapeHtml(pkg.id)}')" class="mt-4 space-y-3">
+        <form onsubmit="submitSnippeAdLinkPayment(event,'${escapeHtml(pkg.id)}')" class="mt-4 space-y-3">
         ${combo?`<div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-extrabold mb-1">Idadi ya picha (5,000 kila moja)</label><input id="snippe-img-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div><div><label class="block text-xs font-extrabold mb-1">Idadi ya video (30,000 kwa dakika)</label><input id="snippe-vid-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div></div>`: `<div><label class="block text-xs font-extrabold mb-1">${pkg.mediaType==='video'?'Idadi ya video':'Idadi ya picha'}</label><input id="snippe-single-qty" type="number" min="1" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>`}
         <div><label class="block text-xs font-extrabold mb-1">Dakika kwa kila video</label><input id="azam-video-minutes" type="number" min="1" max="120" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>
-        <div><label class="block text-xs font-extrabold mb-1">Namba ya simu ya malipo (Tanzania)</label><input name="traderSnippePhone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX" class="w-full px-3 py-2 rounded-xl border"/></div>
+        <div class="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-900 leading-relaxed">Utafungua kiungo kimoja cha Snippe kwa wafanyabiashara wote. Kwenye ukurasa wa Snippe, chagua njia ya malipo na uweke <strong>kiasi kamili kinachoonyeshwa hapa</strong>. Hakikisha kiasi kinafanana kabisa kabla ya kuthibitisha malipo.</div>
         <div id="azam-ad-push-status" class="hidden p-3 rounded-xl bg-slate-900 text-white text-xs"></div>
         <button id="azam-ad-pay-btn" type="submit" class="w-full py-3 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Tengeneza kiungo cha malipo cha Snippe</button></form>`;
       modal.classList.remove('hidden');
@@ -2432,6 +2432,13 @@
             showToast('Malipo yamethibitishwa. Matangazo yako yamewezeshwa!');
             return;
           }
+          if (paymentStatus === 'AMOUNT_MISMATCH') {
+            terminal = true;
+            clearExpiryTimer();
+            if (statusBox) statusBox.textContent = 'Snippe imetuma uthibitisho wa malipo, lakini kiasi kilicholipwa hakilingani na kiasi cha SOKO. Usilipe tena kwa sasa. Wasiliana na SOKO kwa ukaguzi wa malipo.';
+            if (button) { button.disabled = true; button.textContent = 'Malipo yanahitaji ukaguzi'; }
+            return;
+          }
           if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED') {
             showRetry('Malipo hayajakamilika (' + paymentStatus + '). Unaweza kuomba kiungo kipya cha malipo.');
             return;
@@ -2445,28 +2452,27 @@
       }
     }
 
-    async function submitAzamAdFeePayment(e,packageId){
+    async function submitSnippeAdLinkPayment(e,packageId){
       e.preventDefault();
-      const quantities=getAzamPaymentQuantities(packageId),phone=(e.target.elements.traderSnippePhone?.value||'').trim();
+      const quantities=getAzamPaymentQuantities(packageId);
       const status=document.getElementById('azam-ad-push-status'),button=document.getElementById('azam-ad-pay-btn');
-      if(!/^(0[67]\\d{8}|\\+?255[67]\\d{8})$/.test(phone.replace(/[\\s()-]/g,''))){showToast('Namba ya Tanzania si sahihi.',true);return;}
       if(!quantities.total||(!quantities.images&&!quantities.videos)){showToast('Weka idadi ya picha au video.',true);return;}
       if(status){status.classList.remove('hidden');status.textContent='Inaomba kiungo kipya cha malipo cha Snippe kwa kiasi hiki...';}
       if(button){button.disabled=true;button.textContent='Inaandaa kiungo cha Snippe...';}
       let sessionCreated = false;
       try{
-        const response=await fetch('/api/payments/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageCount:quantities.images,videoCount:quantities.videos,videoMinutes:quantities.minutes,paymentPhone:phone})});
+        const response=await fetch('/api/payments/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageCount:quantities.images,videoCount:quantities.videos,videoMinutes:quantities.minutes})});
         const data=await response.json();
         if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutengeneza kiungo cha malipo.');
         sessionCreated = true;
         if(button){button.disabled=true;button.textContent='Malipo yanasubiri uthibitisho...';}
         if(status){
-          status.textContent='Ombi '+data.refCode+' la '+formatTzs(data.amountTzs)+' limeundwa. Hali ya sasa: PENDING. Tangazo halijawashwa bado. ';
+          status.textContent='Ombi '+data.refCode+' la '+formatTzs(data.amountTzs)+' limeundwa. Hali ya sasa: PENDING. Kwenye Snippe, ingiza kiasi hiki hiki: '+formatTzs(data.amountTzs)+'. Tangazo halijawashwa bado. ';
           const link=document.createElement('a');
           link.href=data.paymentLinkUrl;
           link.target='_blank';
           link.rel='noopener noreferrer';
-          link.textContent='Fungua kiungo salama cha malipo cha Snippe →';
+          link.textContent='Fungua kiungo cha malipo cha Snippe →';
           link.className='inline-flex mt-2 px-3 py-2 rounded-lg bg-white text-emerald-900 font-extrabold underline';
           status.appendChild(link);
           if(data.expiresAt){
