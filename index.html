@@ -973,9 +973,9 @@
     };
 
     const AD_PACKAGES = [
-      { id: 'IMAGE_MONTHLY', name: 'Usajili wa Picha 1', mediaType: 'image', feeTzs: 5000, imageCount: 1, videoCount: 0, videoMinutes: 0, mediaAccess: 'Picha 1 ya bidhaa au huduma', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
-      { id: 'VIDEO_MONTHLY', name: 'Usajili wa Video 1 (Dakika 1)', mediaType: 'video', feeTzs: 30000, imageCount: 0, videoCount: 1, videoMinutes: 1, mediaAccess: 'Video 1 yenye urefu wa dakika 1 tu', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
-      { id: 'COMBO_MONTHLY', name: 'Combo: Picha 1 + Video 1', mediaType: 'combo', feeTzs: 35000, imageCount: 1, videoCount: 1, videoMinutes: 1, mediaAccess: 'Picha 1 pamoja na video 1 ya dakika 1', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' }
+      { id: 'IMAGE_MONTHLY', name: 'Usajili wa Picha 1', mediaType: 'image', feeTzs: 500, imageCount: 1, videoCount: 0, videoMinutes: 0, mediaAccess: 'Picha 1 ya bidhaa au huduma', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
+      { id: 'VIDEO_MONTHLY', name: 'Usajili wa Video 1 (Dakika 1)', mediaType: 'video', feeTzs: 1000, imageCount: 0, videoCount: 1, videoMinutes: 1, mediaAccess: 'Video 1 yenye urefu wa dakika 1 tu', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
+      { id: 'COMBO_MONTHLY', name: 'Combo: Picha 1 + Video 1', mediaType: 'combo', feeTzs: 1500, imageCount: 1, videoCount: 1, videoMinutes: 1, mediaAccess: 'Picha 1 pamoja na video 1 ya dakika 1', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' }
     ];
 
     const DEFAULT_TRADERS = [
@@ -1687,7 +1687,7 @@
       const category = document.getElementById('shop-category')?.value || 'ALL';
       const sort = document.getElementById('shop-sort')?.value || 'featured';
 
-      let list = state.posts.filter(p => (!p.expiresAt || Date.parse(p.expiresAt) > Date.now())).filter(p => {
+      let list = state.posts.filter(p => (p.serverManaged || DEFAULT_POSTS.some(demo => demo.id === p.id)) && (!p.expiresAt || Date.parse(p.expiresAt) > Date.now())).filter(p => {
         const trader = getTrader(p.businessId);
         const matchCountry = country === 'ALL' || trader.country === country;
         const matchCat = category === 'ALL' || p.category === category;
@@ -1943,7 +1943,7 @@
       }
 
       const nowMs = Date.now();
-      const myPosts = state.posts.filter(p => p.businessId === trader.id && (!p.expiresAt || Date.parse(p.expiresAt) > nowMs));
+      const myPosts = state.posts.filter(p => p.businessId === trader.id && p.serverManaged && (!p.expiresAt || Date.parse(p.expiresAt) > nowMs));
       const totalReach = myPosts.reduce((sum, p) => sum + Number(p.impressions || 0), 0);
       const activeSubscriptions = (trader.adSubscriptions || []).filter(item => item.status === 'ACTIVE' && Date.parse(item.expiresAt) > nowMs);
       const adSlots = (trader.adSlots || []).filter(item => ['AVAILABLE','ASSIGNED'].includes(item.status) && Date.parse(item.expiresAt) > nowMs);
@@ -2108,7 +2108,7 @@
                     </div>
                     <div>
                       <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Pakia Faili (Picha/Video)</label>
-                      <input id="tp-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-soko-surface file:text-soko-emeraldDeep" /><p class="text-[10px] text-slate-500 mt-1">Video lazima iwe dakika 1. Ukubwa wa juu: picha 8MB, video 10MB.</p>
+                      <input id="tp-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-soko-surface file:text-soko-emeraldDeep" /><p class="text-[10px] text-slate-500 mt-1">Video lazima isiwe zaidi ya sekunde 60 (dakika 1). Ukubwa wa juu: picha 8MB, video 10MB.</p>
                     </div>
                   </div>
                   <div>
