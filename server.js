@@ -174,6 +174,22 @@ db.exec(`
     login_method = COALESCE(NULLIF(login_method, ''), 'email')
   WHERE login_identifier IS NULL OR login_identifier = '';
   CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier ON traders(login_identifier)
+  CREATE TABLE IF NOT EXISTS soko_payments (
+    ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0,
+    video_count INTEGER NOT NULL DEFAULT 0, video_minutes INTEGER NOT NULL DEFAULT 0,
+    amount_tzs INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'TZS', payment_phone TEXT NOT NULL,
+    provider TEXT NOT NULL DEFAULT 'snippe', status TEXT NOT NULL DEFAULT 'PENDING',
+    provider_reference TEXT, idempotency_key TEXT NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, confirmed_at TEXT,
+    FOREIGN KEY (trader_id) REFERENCES traders(id)
+  );
+  CREATE TABLE IF NOT EXISTS soko_sessions (
+    session_id TEXT PRIMARY KEY, trader_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
+    revoked_at INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS rate_limit_buckets (bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL);
+
     WHERE login_identifier IS NOT NULL AND login_identifier <> '';
   CREATE TABLE IF NOT EXISTS soko_payments (
     ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0,
@@ -193,6 +209,12 @@ db.exec(`
     bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL
   );
 `);
+
+const legacyPayments = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='azampesa_payments'").get();
+if (legacyPayments && !db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='legacy_payment_records_unverified'").get()) {
+  db.exec('ALTER TABLE azampesa_payments RENAME TO legacy_payment_records_unverified');
+  db.exec("UPDATE legacy_payment_records_unverified SET status='UNVERIFIED_LEGACY' WHERE status='SUCCESS'");
+}
 
 // ==================== 4. CRYPTOGRAPHIC & VALIDATION HELPERS ====================
 function hashPassword(plain) {
@@ -278,27 +300,27 @@ const VALID_INDUSTRIES = new Set([
   'Sports & Kids'
 ]);
 
-function validateRegistrationFields({ name, handle, identifierType, identifier, email, phone, password, country, industry, whatsapp }) {
+function validateRegistrationFields({ name, handle, identifierType, identifier, email, phone, whatsapp, password, country, industry }) {
   const cleanName=String(name||'').trim();
   const cleanHandle=String(handle||'').trim().toLowerCase().replace(/^@/,'');
   const type=String(identifierType||'').toLowerCase();
   const rawIdentifier=String(identifier||'').trim();
   const cleanIdentifier=type==='email'?rawIdentifier.toLowerCase():type==='phone'?normalizeTzPhone(rawIdentifier):'';
   const cleanEmail=type==='email'?cleanIdentifier:cleanIdentifier+'@phone.soko.invalid';
-  const cleanPhone=whatsapp?normalizeTzPhone(whatsapp):(type==='phone'?cleanIdentifier:normalizeTzPhone(phone));
+  const contactInput=String(whatsapp||phone||'').trim();
+  const cleanPhone=contactInput?normalizeTzPhone(contactInput):(type==='phone'?cleanIdentifier:'');
   const rawPassword=String(password||'');
   if(cleanName.length<3||cleanName.length>80)return {ok:false,error:'Jina la biashara lazima liwe na herufi 3 hadi 80.'};
   if(!/^[a-z0-9_]{3,30}$/.test(cleanHandle))return {ok:false,error:'Business @handle lazima iwe na herufi ndogo, namba au underscore (3–30).'};
   if(!['email','phone'].includes(type))return {ok:false,error:'Chagua njia moja tu ya kuingia: Email au Simu.'};
   if(type==='email'&&!isValidEmail(cleanIdentifier))return {ok:false,error:'Weka email sahihi.'};
   if(type==='phone'&&!cleanIdentifier)return {ok:false,error:'Namba ya Tanzania lazima ianze na 06 au 07, au +2556/+2557.'};
-  if((whatsapp||phone)&&!cleanPhone)return {ok:false,error:'Namba ya simu/WhatsApp si sahihi.'};
+  if(contactInput&&!cleanPhone)return {ok:false,error:'Namba ya WhatsApp si sahihi.'};
   if(rawPassword.length<8||!/[A-Z]/.test(rawPassword)||!/[a-z]/.test(rawPassword)||!/[0-9]/.test(rawPassword))return {ok:false,error:'Nywila iwe na angalau herufi 8, herufi kubwa, herufi ndogo na namba.'};
   if(country&&!VALID_TZ_REGIONS.has(String(country)))return {ok:false,error:'Chagua mkoa sahihi wa Tanzania.'};
   if(industry&&!VALID_INDUSTRIES.has(String(industry)))return {ok:false,error:'Chagua sekta sahihi ya biashara.'};
   return {ok:true,cleanName,cleanHandle,cleanEmail,cleanPhone,cleanIdentifier,identifierType:type,rawPassword};
 }
-
 function issueSessionCookie(res, traderId) {
   const sessionId=crypto.randomBytes(32).toString('hex');
   const expiresAt=Date.now()+7*24*3600*1000;
