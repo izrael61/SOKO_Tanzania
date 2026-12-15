@@ -71,18 +71,17 @@ The shop filter and business-sector selectors cover:
 
 Categories remain in the Shop filters and are not displayed as primary navigation links. Existing catalogue image URLs are reused.
 
-## Advertising prices
+## Advertising subscriptions
 
-Campaign period: **30 days**.
+Each successful payment buys one specific media subscription for **one calendar month from the verified payment completion date**.
 
-- Image: **TZS 5,000 per image per month**
-- Video: **TZS 30,000 per video per campaign minute per month**
+- Image subscription: **TZS 500 for one image**.
+- Video subscription: **TZS 1,000 for one video up to 60 seconds (one minute)**.
+- Combo subscription: **TZS 1,500 for one image plus one video up to 60 seconds**.
 
-The browser displays a calculator, but the server independently calculates and validates the amount:
+Each additional image or video requires another subscription. A combo creates two independent media slots that share that subscription's one-month expiry. The publishing screen checks that uploaded or linked videos do not exceed 60 seconds. Server-side subscription slots determine which media may be published, and public Shop results exclude posts after their slot expiry.
 
-`imageCount × 5,000 + videoCount × videoMinutes × 30,000`
-
-For example, five images and two one-minute videos total TZS 85,000 for one month.
+The expiry is one calendar month, not a link-based period and not a rolling 30-day extension. Replacing a Snippe payment link does not alter existing subscriptions.
 
 ## Snippe subscription payment links
 
