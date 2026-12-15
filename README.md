@@ -84,36 +84,51 @@ The browser displays a calculator, but the server independently calculates and v
 
 For example, five images and two one-minute videos total TZS 85,000 for one month.
 
-## Snippe reusable custom-amount payment link
+## Snippe subscription payment links
 
-SOKO uses one reusable Snippe **custom-amount payment link** for all traders. It does not call Snippe's API to create a new checkout session for each trader/payment attempt, and it does not require a Snippe API key for this payment-link flow.
+SOKO uses three Snippe fixed payment links, one for each subscription button. It does not create new Snippe API sessions for every trader, and no Snippe API key is required for this flow.
 
-### Trader payment flow
+### Three subscription packages
 
-1. SOKO calculates the expected advertising total on the server:
-   `imageCount × 5,000 + videoCount × videoMinutes × 30,000`.
-2. SOKO creates its own internal payment reference and appends it to the shared Snippe URL using Snippe's documented `?meta=` URL metadata feature.
-3. The trader opens the same Snippe custom-amount payment page used by all traders and manually enters the exact TZS amount displayed by SOKO.
-4. Snippe sends the payment event to `/webhooks/snippe`. SOKO verifies the webhook signature, reads the unique reference from `data.metadata.url_metadata.soko_payment_ref`, and checks the paid amount and currency.
-5. Only an exact, verified payment activates advertising for 30 days. A payment with the wrong amount is recorded for review and does not activate advertising.
+| Package | Quantity included | Amount |
+|---|---|---:|
+| Image | 1 image | TZS 500 |
+| Video | 1 video, maximum 60 seconds | TZS 1,000 |
+| Combo | 1 image + 1 video, maximum 60 seconds | TZS 1,500 |
 
-The metadata blob is Base64-encoded, not encrypted. It contains only a random SOKO payment reference, not a trader's phone number, name, password, or other personal data. Snippe documents the `?meta=` parameter and returning it to the webhook in `data.metadata.url_metadata`.
+These are separate one-unit subscriptions. A trader who needs another image or video makes another subscription payment. The checkout buttons do not expose raw payment URLs; after the trader confirms a package, SOKO creates a local payment reference and redirects to the corresponding Snippe link.
 
-**Important:** A custom-amount page lets the payer enter the amount. SOKO cannot force a different prefilled fixed amount for every trader through one static page. The checkout instructions therefore tell each trader to enter the exact server-calculated total. Snippe's configured minimum and maximum must cover the campaign totals SOKO accepts.
+The corresponding initial Snippe links are stored server-side:
+- Image package: the image payment link.
+- Video package: the one-minute video payment link.
+- Combo package: the image + one-minute video payment link.
 
-### Replace an expiring link each week
+SOKO attaches a unique random payment reference and the package ID using Snippe's documented `?meta=` URL metadata feature. The value is Base64-encoded, not encrypted, and contains no personal data. Snippe returns URL metadata to the webhook as `data.metadata.url_metadata`.
 
-The owner-only link manager is available at:
+### Subscription period is independent of link validity
+
+Each verified `payment.completed` event creates a separate subscription:
+1. SOKO checks the signed webhook, its unique payment reference, exact package amount and TZS currency.
+2. The subscription starts at the payment-completion timestamp supplied by Snippe (or the signed event timestamp if the completion timestamp is absent).
+3. Its expiry is one calendar month after that start time.
+4. An image package creates one image slot; a video package creates one video slot; a combo creates one image slot and one video slot. Publishing a post consumes one matching slot.
+5. The public Shop returns only posts whose slot and subscription have not expired. Once their expiry date is reached, those posts are no longer returned to the Shop and are removed from an open Shop view on its next expiry refresh.
+
+The Snippe payment links themselves expire after 7 days. That expiry only prevents new payments through an outdated link. It never changes the start date, expiry date, or active status of an already-paid subscription.
+
+### Replace the three links each week
+
+The owner-only link manager is:
 
 `https://soko-tanzania.onrender.com/admin/payment-link`
 
-Enter the administrator password and use **Load current payment link** to see the saved URL and validity mode, or paste a replacement Snippe **reusable custom-amount** link and save it. Choose **Permanent / reusable** if Snippe confirms that the link does not expire; SOKO will not apply a local expiry cutoff. Choose **Weekly refresh** if the provider link expires after seven days; SOKO then stops issuing it after seven days and requires a fresh link. In either mode, a replacement becomes active immediately, without changing code, committing to GitHub, or redeploying.
+Enter the administrator password, load the current links, paste each replacement into its matching package field, and save all three. SOKO then starts a fresh seven-day validity window for those payment links. The replacement becomes active immediately without code edits or redeployment. Existing paid subscriptions and their media expiry dates are not modified.
 
-The link manager accepts HTTPS Snippe reusable links in the `https://snippe.me/p/...` or `https://snippe.me/pay/...` format. When saved, any existing `meta` query parameter is removed; SOKO adds a unique transaction reference for each trader.
+The manager accepts HTTPS Snippe URLs in the `https://snippe.me/p/...` or `https://snippe.me/pay/...` formats. It is protected by `SOKO_PAYMENT_LINK_ADMIN_PASSWORD`.
 
 ### Configure Snippe and Render
 
-Add these environment variables in Render:
+Set these two values in Render:
 
 ```env
 SNIPPE_WEBHOOK_SECRET=your_snippe_webhook_signing_secret
@@ -121,17 +136,14 @@ SOKO_PAYMENT_LINK_ADMIN_PASSWORD=a_unique_random_password_at_least_24_characters
 ```
 
 - Get the webhook signing secret from Snippe Dashboard → Settings → Webhook Secret.
-- Register `https://soko-tanzania.onrender.com/webhooks/snippe` as the webhook destination for the reusable payment link/account and enable `payment.completed`, `payment.failed`, `payment.voided`, and `payment.expired` events. Confirm with Snippe that dashboard-created custom-amount links deliver the `?meta=` data and signed webhook events to that endpoint before accepting live payments.
-- Set a unique `SOKO_PAYMENT_LINK_ADMIN_PASSWORD` once in Render. Do not commit it to Git or share it in chat.
-- Open the link manager page and paste the custom-amount URL created in Snippe.
-- No `SNIPPE_API_KEY` or `SNIPPE_API_BASE_URL` is used by this reusable-link flow. The server's own SOKO endpoints create local payment records and verify signed webhooks; they do not create Snippe checkout sessions.
+- Register `https://soko-tanzania.onrender.com/webhooks/snippe` in Snippe's webhook settings for the payment links/account and enable `payment.completed`, `payment.failed`, `payment.voided`, and `payment.expired`.
+- Confirm with Snippe that fixed payment links forward the URL `?meta=` metadata to the signed webhook as `data.metadata.url_metadata`. This is required to match each payment to the trader and package.
+- Ensure the three Snippe link amounts are exactly TZS 500, TZS 1,000, and TZS 1,500, respectively. A wrong amount is logged for review and does not activate a subscription.
+- No `SNIPPE_API_KEY` or `SNIPPE_API_BASE_URL` is used. Payment confirmation comes from the signed webhook, not a browser redirect.
 
-Payment redirects alone never prove payment. Only a valid, signed `payment.completed` webhook with the matching internal reference, exact amount, and TZS currency activates advertising. Duplicate webhook deliveries are deduplicated. A wrong-amount payment is retained as a payment exception for manual review.
+This is not an automatic recurring debit. A trader returns to SOKO each time they need another image/video unit or want to renew an expired subscription.
 
-This is **not an automatic monthly debit**. Each month the trader returns to SOKO and manually authorizes another payment through the shared link.
-
-No live Snippe transaction has been tested yet. Before launch, test one low-value payment and verify that the webhook contains `data.metadata.url_metadata.soko_payment_ref`, `data.amount.value`, and `data.amount.currency` as expected.
-
+No live Snippe transaction has been tested yet. Before public launch, test all three links and confirm the webhook includes the expected transaction metadata, amount, and TZS currency.
 ## Database
 
 - New-install schema: `schema.sql`.
