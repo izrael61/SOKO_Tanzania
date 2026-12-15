@@ -571,7 +571,7 @@ function buildSnippeSubscriptionPaymentUrl(baseUrl, refCode, packageId) {
   url.searchParams.set('meta',Buffer.from(JSON.stringify(metadata),'utf8').toString('base64'));
   return url.toString();
 }
-function secureTextEqual(candidate, expected)function secureTextEqual(candidate, expected) {
+function secureTextEqual(candidate, expected) {
   const a = Buffer.from(String(candidate || ''), 'utf8');
   const b = Buffer.from(String(expected || ''), 'utf8');
   return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
