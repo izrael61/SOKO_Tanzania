@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS posts (
   likes INTEGER NOT NULL DEFAULT 0,
   impressions INTEGER NOT NULL DEFAULT 0,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+  subscription_item_id TEXT,
+  expires_at TEXT,
   FOREIGN KEY (business_id) REFERENCES traders(id) ON DELETE CASCADE
 );
 
@@ -103,6 +105,7 @@ CREATE TABLE IF NOT EXISTS soko_payments (
   payment_link_url TEXT,
   checkout_url TEXT,
   payment_session_expires_at TEXT,
+  package_id TEXT,
   idempotency_key TEXT NOT NULL UNIQUE,
   created_at TEXT DEFAULT CURRENT_TIMESTAMP,
   confirmed_at TEXT,
@@ -135,6 +138,37 @@ CREATE TABLE IF NOT EXISTS snippe_payment_exceptions (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code)
 );
+
+CREATE TABLE IF NOT EXISTS ad_subscriptions (
+  subscription_id TEXT PRIMARY KEY,
+  payment_ref TEXT NOT NULL UNIQUE,
+  trader_id TEXT NOT NULL,
+  package_id TEXT NOT NULL CHECK (package_id IN ('IMAGE_MONTHLY','VIDEO_MONTHLY','COMBO_MONTHLY')),
+  amount_tzs INTEGER NOT NULL,
+  starts_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','EXPIRED','CANCELLED')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code),
+  FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ad_subscription_items (
+  item_id TEXT PRIMARY KEY,
+  subscription_id TEXT NOT NULL,
+  trader_id TEXT NOT NULL,
+  media_type TEXT NOT NULL CHECK (media_type IN ('image','video')),
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','ASSIGNED','EXPIRED','CANCELLED')),
+  post_id TEXT UNIQUE,
+  starts_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (subscription_id) REFERENCES ad_subscriptions(subscription_id) ON DELETE CASCADE,
+  FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_ad_subscriptions_trader_expiry ON ad_subscriptions(trader_id,status,expires_at);
+CREATE INDEX IF NOT EXISTS idx_ad_subscription_items_available ON ad_subscription_items(trader_id,media_type,status,expires_at);
 
 CREATE TABLE IF NOT EXISTS soko_sessions (
   session_id TEXT PRIMARY KEY,
