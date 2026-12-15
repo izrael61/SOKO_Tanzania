@@ -163,6 +163,37 @@ CREATE TABLE IF NOT EXISTS azampesa_payments (
 );
 `);
 
+
+ensureColumn('traders', 'login_identifier', 'TEXT');
+ensureColumn('traders', 'login_method', "TEXT NOT NULL DEFAULT 'email'");
+ensureColumn('otp_verifications', 'identifier_type', "TEXT NOT NULL DEFAULT 'email'");
+ensureColumn('otp_verifications', 'identifier', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('otp_verifications', 'otp_hash', "TEXT NOT NULL DEFAULT ''");
+db.exec(`
+  UPDATE traders SET login_identifier = COALESCE(NULLIF(login_identifier, ''), lower(email)),
+    login_method = COALESCE(NULLIF(login_method, ''), 'email')
+  WHERE login_identifier IS NULL OR login_identifier = '';
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier ON traders(login_identifier)
+    WHERE login_identifier IS NOT NULL AND login_identifier <> '';
+  CREATE TABLE IF NOT EXISTS soko_payments (
+    ref_code TEXT PRIMARY KEY, trader_id TEXT NOT NULL, image_count INTEGER NOT NULL DEFAULT 0,
+    video_count INTEGER NOT NULL DEFAULT 0, video_minutes INTEGER NOT NULL DEFAULT 0,
+    amount_tzs INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'TZS',
+    payment_phone TEXT NOT NULL, provider TEXT NOT NULL DEFAULT 'snippe',
+    status TEXT NOT NULL DEFAULT 'PENDING', provider_reference TEXT,
+    idempotency_key TEXT NOT NULL UNIQUE, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at TEXT, FOREIGN KEY (trader_id) REFERENCES traders(id)
+  );
+  CREATE TABLE IF NOT EXISTS soko_sessions (
+    session_id TEXT PRIMARY KEY, trader_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
+    revoked_at INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+    bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL
+  );
+`);
+
 // ==================== 4. CRYPTOGRAPHIC & VALIDATION HELPERS ====================
 function hashPassword(plain) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -179,85 +210,29 @@ function verifyPassword(plain, stored) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-// ==================== 4B. DIRECT SEEDING OF DEMO ACCOUNTS (NO OTP REQUIRED) ====================
-// Set SEED_DEMO_ACCOUNTS=false in .env when you want to omit these accounts later
+// ==================== 4B. DEMO ACCOUNTS (NO OTP REQUIRED) ====================
 function seedInitialDemoAccounts() {
-  if (String(process.env.SEED_DEMO_ACCOUNTS || 'true').toLowerCase() === 'false') {
+  if (String(process.env.SEED_DEMO_ACCOUNTS || 'false').toLowerCase() !== 'true') return;
+  const demoPassword = process.env.DEMO_ACCOUNT_PASSWORD;
+  if (!demoPassword || demoPassword.length < 12) {
+    console.warn('[SOKO] Demo seeding skipped: configure DEMO_ACCOUNT_PASSWORD (12+ characters).');
     return;
   }
-
-  const demoPassword = process.env.DEMO_ACCOUNT_PASSWORD || 'Soko2026!';
-  const demoTraders = [
-    {
-      id: 'BIZ-101',
-      name: 'Kariakoo Smart Tech',
-      handle: 'kariakootech',
-      email: 'izraelkid@gmail.com',
-      country: 'Dar es Salaam',
-      city: 'Dar es Salaam',
-      industry: 'Phones & Electronics',
-      whatsapp: '255784700984',
-      logoUrl: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=240&q=80',
-      adPlanName: 'Kifurushi Mchanganyiko (TZS 35,000/mwezi)',
-      followers: 1480
-    },
-    {
-      id: 'BIZ-102',
-      name: 'Dodoma Fashion & Leather',
-      handle: 'dodomafashion',
-      email: 'its.izzzy47@gmail.com',
-      country: 'Dodoma',
-      city: 'Dodoma',
-      industry: 'Fashion & Footwear',
-      whatsapp: '255759840867',
-      logoUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&q=80',
-      adPlanName: 'Tangazo la Picha (TZS 5,000/mwezi)',
-      followers: 960
-    },
-    {
-      id: 'BIZ-103',
-      name: 'Arusha Auto & Motors',
-      handle: 'arushamotors',
-      email: 'israeleliastz@gmail.com',
-      country: 'Arusha',
-      city: 'Arusha',
-      industry: 'Vehicles & Motors',
-      whatsapp: '255712505141',
-      logoUrl: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=240&q=80',
-      adPlanName: 'Tangazo la Video (TZS 30,000/mwezi)',
-      followers: 2150
-    }
+  const demos = [
+    {id:'BIZ-101',name:'Kariakoo Smart Tech',handle:'kariakootech',identifier:'izraelkid@gmail.com',country:'Dar es Salaam',industry:'Phones & Electronics',whatsapp:'255784700984',logo:'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=240&q=80',followers:1480},
+    {id:'BIZ-102',name:'Dodoma Fashion & Leather',handle:'dodomafashion',identifier:'its.izzzy47@gmail.com',country:'Dodoma',industry:'Fashion & Footwear',whatsapp:'255759840867',logo:'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&q=80',followers:960},
+    {id:'BIZ-103',name:'Arusha Auto & Motors',handle:'arushamotors',identifier:'israeleliastz@gmail.com',country:'Arusha',industry:'Vehicles & Motors',whatsapp:'255712505141',logo:'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=240&q=80',followers:2150}
   ];
-
-  const checkStmt = db.prepare('SELECT id FROM traders WHERE id = ? OR email = ? OR handle = ?');
-  const insertStmt = db.prepare(`
-    INSERT INTO traders (
-      id, name, handle, email, password_hash, country, city, industry, whatsapp,
-      logo_url, verified, email_verified, phone_verified, ad_access_paid, ad_plan_name, followers
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, 1, ?, ?)
-  `);
-
-  for (const t of demoTraders) {
-    const exists = checkStmt.get(t.id, t.email, t.handle);
-    if (!exists) {
-      insertStmt.run(
-        t.id,
-        t.name,
-        t.handle,
-        t.email,
-        hashPassword(demoPassword),
-        t.country,
-        t.city,
-        t.industry,
-        t.whatsapp,
-        t.logoUrl,
-        t.adPlanName,
-        t.followers
-      );
+  const insert = db.prepare(`INSERT OR IGNORE INTO traders
+    (id,name,handle,email,login_identifier,login_method,password_hash,country,city,industry,whatsapp,logo_url,verified,email_verified,phone_verified,followers)
+    VALUES (?,?,?,?,?,'email',?,?,?,?,?,?,1,1,0,?)`);
+  for (const d of demos) {
+    if (!db.prepare('SELECT id FROM traders WHERE id=? OR login_identifier=? OR handle=?').get(d.id,d.identifier,d.handle)) {
+      insert.run(d.id,d.name,d.handle,d.identifier,d.identifier,hashPassword(demoPassword),d.country,d.country,d.industry,d.whatsapp,d.logo,d.followers);
     }
   }
 }
-
+seedInitialDemoAccounts();
 seedInitialDemoAccounts();
 
 function hashOtp(challengeId, code) {
@@ -303,324 +278,125 @@ const VALID_INDUSTRIES = new Set([
   'Sports & Kids'
 ]);
 
-function validateRegistrationFields({ name, handle, email, phone, password, country, industry }) {
-  const cleanName = String(name || '').trim();
-  const cleanHandle = String(handle || '').trim().toLowerCase().replace(/^@/, '');
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanPhone = normalizeTzPhone(phone);
-  const rawPassword = String(password || '');
-
-  if (cleanName.length < 3 || cleanName.length > 80) {
-    return { ok: false, error: 'Jina la kampuni au duka lazima liwe na herufi 3 hadi 80.' };
-  }
-  if (!/^[a-z0-9_]{3,30}$/.test(cleanHandle)) {
-    return { ok: false, error: 'Business @handle lazima iwe na herufi ndogo, namba au (_) pekee (herufi 3–30).' };
-  }
-  if (!isValidEmail(cleanEmail)) {
-    return { ok: false, error: 'Tafadhali weka anwani sahihi ya barua pepe (mfano: jina@kampuni.co.tz).' };
-  }
-  if (!cleanPhone) {
-    return { ok: false, error: 'Weka namba sahihi ya simu ya Tanzania inayoanza na 06 au 07 (mfano: 0712345678 au 0655123456).' };
-  }
-  if (
-    rawPassword.length < 8 ||
-    !/[A-Z]/.test(rawPassword) ||
-    !/[a-z]/.test(rawPassword) ||
-    !/[0-9]/.test(rawPassword)
-  ) {
-    return {
-      ok: false,
-      error: 'Nywila lazima iwe na angalau herufi 8 ikijumuisha herufi kubwa (A-Z), herufi ndogo (a-z), na namba (0-9).'
-    };
-  }
-  if (country && !VALID_TZ_REGIONS.has(String(country))) {
-    return { ok: false, error: 'Tafadhali chagua mkoa sahihi kutoka kwenye orodha.' };
-  }
-  if (industry && !VALID_INDUSTRIES.has(String(industry))) {
-    return { ok: false, error: 'Tafadhali chagua sekta sahihi ya biashara.' };
-  }
-  return { ok: true, cleanName, cleanHandle, cleanEmail, cleanPhone, rawPassword };
+function validateRegistrationFields({ name, handle, identifierType, identifier, email, phone, password, country, industry, whatsapp }) {
+  const cleanName=String(name||'').trim();
+  const cleanHandle=String(handle||'').trim().toLowerCase().replace(/^@/,'');
+  const type=String(identifierType||'').toLowerCase();
+  const rawIdentifier=String(identifier||'').trim();
+  const cleanIdentifier=type==='email'?rawIdentifier.toLowerCase():type==='phone'?normalizeTzPhone(rawIdentifier):'';
+  const cleanEmail=type==='email'?cleanIdentifier:cleanIdentifier+'@phone.soko.invalid';
+  const cleanPhone=whatsapp?normalizeTzPhone(whatsapp):(type==='phone'?cleanIdentifier:normalizeTzPhone(phone));
+  const rawPassword=String(password||'');
+  if(cleanName.length<3||cleanName.length>80)return {ok:false,error:'Jina la biashara lazima liwe na herufi 3 hadi 80.'};
+  if(!/^[a-z0-9_]{3,30}$/.test(cleanHandle))return {ok:false,error:'Business @handle lazima iwe na herufi ndogo, namba au underscore (3–30).'};
+  if(!['email','phone'].includes(type))return {ok:false,error:'Chagua njia moja tu ya kuingia: Email au Simu.'};
+  if(type==='email'&&!isValidEmail(cleanIdentifier))return {ok:false,error:'Weka email sahihi.'};
+  if(type==='phone'&&!cleanIdentifier)return {ok:false,error:'Namba ya Tanzania lazima ianze na 06 au 07, au +2556/+2557.'};
+  if((whatsapp||phone)&&!cleanPhone)return {ok:false,error:'Namba ya simu/WhatsApp si sahihi.'};
+  if(rawPassword.length<8||!/[A-Z]/.test(rawPassword)||!/[a-z]/.test(rawPassword)||!/[0-9]/.test(rawPassword))return {ok:false,error:'Nywila iwe na angalau herufi 8, herufi kubwa, herufi ndogo na namba.'};
+  if(country&&!VALID_TZ_REGIONS.has(String(country)))return {ok:false,error:'Chagua mkoa sahihi wa Tanzania.'};
+  if(industry&&!VALID_INDUSTRIES.has(String(industry)))return {ok:false,error:'Chagua sekta sahihi ya biashara.'};
+  return {ok:true,cleanName,cleanHandle,cleanEmail,cleanPhone,cleanIdentifier,identifierType:type,rawPassword};
 }
 
 function issueSessionCookie(res, traderId) {
-  const payload = Buffer.from(JSON.stringify({ tid: traderId, exp: Date.now() + 7 * 24 * 3600 * 1000 })).toString('base64url');
-  const sig = crypto.createHmac('sha256', SERVER_SECRET).update(payload).digest('base64url');
-  const token = `${payload}.${sig}`;
-  res.setHeader(
-    'Set-Cookie',
-    `soko_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${7 * 24 * 3600}`
-  );
+  const sessionId=crypto.randomBytes(32).toString('hex');
+  const expiresAt=Date.now()+7*24*3600*1000;
+  db.prepare('INSERT INTO soko_sessions(session_id,trader_id,expires_at) VALUES(?,?,?)').run(sessionId,traderId,expiresAt);
+  const payload=Buffer.from(JSON.stringify({sid:sessionId,tid:traderId,exp:expiresAt})).toString('base64url');
+  const sig=crypto.createHmac('sha256',SERVER_SECRET).update(payload).digest('base64url');
+  res.setHeader('Set-Cookie',`soko_session=${payload}.${sig}; HttpOnly; SameSite=Strict; Path=/; Max-Age=604800${process.env.NODE_ENV==='production'?'; Secure':''}`);
+}
+function getSessionTrader(req) {
+  const item=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));
+  if(!item)return null;
+  const parts=item.slice('soko_session='.length).split('.');
+  if(parts.length!==2)return null;
+  const [payload,sig]=parts,expected=crypto.createHmac('sha256',SERVER_SECRET).update(payload).digest('base64url');
+  if(sig.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected)))return null;
+  let data;try{data=JSON.parse(Buffer.from(payload,'base64url').toString());}catch{return null;}
+  if(!data.sid||!data.tid||Date.now()>data.exp)return null;
+  const session=db.prepare('SELECT * FROM soko_sessions WHERE session_id=? AND trader_id=? AND revoked_at IS NULL AND expires_at>?').get(data.sid,data.tid,Date.now());
+  return session?db.prepare('SELECT * FROM traders WHERE id=?').get(data.tid):null;
 }
 
-// ==================== 5. DUAL OTP DELIVERY ====================
-async function dispatchDualOtp({ email, phone, emailOtp, phoneOtp, businessName }) {
-  if (process.env.SMS_API_URL && process.env.SMS_API_KEY) {
-    try {
-      await fetch(process.env.SMS_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.SMS_API_KEY}`
-        },
-        body: JSON.stringify({
-          to: phone,
-          sender: process.env.SMS_SENDER_ID || 'SOKO TZ',
-          message: `SOKO Tanzania: Namba yako ya uthibitisho wa simu (Phone OTP) ni ${phoneOtp}. Inaisha baada ya dakika 5.`
-        })
-      });
-    } catch (err) {
-      console.error('[SMS Gateway Warning]:', err.message);
-    }
-  }
-
-  if (process.env.EMAIL_API_URL && process.env.EMAIL_API_KEY) {
-    try {
-      await fetch(process.env.EMAIL_API_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${process.env.EMAIL_API_KEY}`
-        },
-        body: JSON.stringify({
-          from: process.env.EMAIL_FROM || 'security@sokotanzania.co.tz',
-          to: email,
-          subject: `SOKO Tanzania — Namba ya Uthibitisho wa Email (${emailOtp})`,
-          html: `<p>Habari <strong>${businessName || 'Mfanyabiashara'}</strong>,</p><p>Namba yako ya kuthibitisha barua pepe (Email OTP) kwenye SOKO Tanzania ni: <strong style="font-size:20px;letter-spacing:3px;">${emailOtp}</strong></p><p>Namba hii itaisha muda wake baada ya dakika 5.</p>`
-        })
-      });
-    } catch (err) {
-      console.error('[Email Gateway Warning]:', err.message);
-    }
-  }
-
-  console.log(`[SOKO OTP SECURITY] Email(${email}) => ${emailOtp} | Phone(+${phone}) => ${phoneOtp}`);
+// ==================== 5. SINGLE-IDENTIFIER OTP AUTHENTICATION ====================
+async function dispatchSingleOtp({type,identifier,code,businessName}) {
+  const url=type==='email'?process.env.EMAIL_API_URL:process.env.SMS_API_URL;
+  const key=type==='email'?process.env.EMAIL_API_KEY:process.env.SMS_API_KEY;
+  if(!url||!key){if(process.env.NODE_ENV==='production')throw new Error('OTP_DELIVERY_NOT_CONFIGURED');return false;}
+  const body=type==='email'
+    ? {from:process.env.EMAIL_FROM||'security@sokotanzania.co.tz',to:identifier,subject:'SOKO Tanzania — uthibitisho wa akaunti',text:'Habari '+businessName+'. OTP yako ni '+code+'. Inaisha baada ya dakika 5.'}
+    : {to:identifier,sender:process.env.SMS_SENDER_ID||'SOKO TZ',message:'SOKO Tanzania: OTP yako ni '+code+'. Inaisha baada ya dakika 5.'};
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw new Error('OTP provider HTTP '+response.status);
+  return true;
 }
-
-app.post('/api/auth/request-otp', rateLimit({ windowMs: 10 * 60 * 1000, max: 6, keyPrefix: 'otp_req' }), async (req, res) => {
-  try {
-    const check = validateRegistrationFields(req.body || {});
-    if (!check.ok) {
-      return res.status(400).json({ ok: false, error: check.error });
-    }
-    const { cleanName: name, cleanHandle: handle, cleanEmail: email, cleanPhone: phone } = check;
-
-    const existing = db.prepare('SELECT id FROM traders WHERE handle = ? OR email = ?').get(handle, email);
-    if (existing) {
-      return res.status(409).json({ ok: false, error: 'Akaunti yenye @handle au Email hii tayari imesajiliwa.' });
-    }
-
-    const challengeId = 'OTP-' + crypto.randomBytes(12).toString('hex');
-    const emailOtp = String(crypto.randomInt(100000, 999999));
-    const phoneOtp = String(crypto.randomInt(100000, 999999));
-    const expiresAt = Date.now() + 5 * 60 * 1000;
-
-    db.prepare(`
-      INSERT INTO otp_verifications (challenge_id, email, phone, email_otp_hash, phone_otp_hash, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(challengeId, email, phone, hashOtp(challengeId, emailOtp), hashOtp(challengeId, phoneOtp), expiresAt);
-
-    await dispatchDualOtp({ email, phone, emailOtp, phoneOtp, businessName: name });
-
-    const isProdLiveGateways = Boolean(process.env.SMS_API_URL && process.env.EMAIL_API_URL);
-    return res.json({
-      ok: true,
-      challengeId,
-      maskedEmail: email.replace(/(^.).+(@.+)/, '$1***$2'),
-      maskedPhone: `+${phone.slice(0, 5)}****${phone.slice(-3)}`,
-      expiresInSeconds: 300,
-      devPreviewCodes: isProdLiveGateways ? undefined : { emailOtp, phoneOtp }
-    });
-  } catch (err) {
-    console.error('OTP Request Error:', err);
-    return res.status(500).json({ ok: false, error: 'Hitilafu imetokea wakati wa kutuma OTP.' });
-  }
+app.post('/api/auth/request-otp',rateLimit({windowMs:10*60*1000,max:5,keyPrefix:'otp_req'}),async(req,res)=>{
+ try{
+  const check=validateRegistrationFields(req.body||{});
+  if(!check.ok)return res.status(400).json({ok:false,error:check.error});
+  const {cleanName:name,cleanHandle:handle,cleanEmail:email,cleanPhone:phone,cleanIdentifier:identifier,identifierType}=check;
+  if(db.prepare('SELECT id FROM traders WHERE handle=? OR login_identifier=?').get(handle,identifier))return res.status(409).json({ok:false,error:'Handle au taarifa ya kuingia tayari imesajiliwa.'});
+  const challengeId='OTP-'+crypto.randomBytes(16).toString('hex'),otp=String(crypto.randomInt(100000,1000000)),expires=Date.now()+300000;
+  db.prepare(`INSERT INTO otp_verifications(challenge_id,email,phone,email_otp_hash,phone_otp_hash,identifier_type,identifier,otp_hash,expires_at)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(challengeId,identifierType==='email'?identifier:'',identifierType==='phone'?identifier:'','','',identifierType,identifier,hashOtp(challengeId,otp),expires);
+  const delivered=await dispatchSingleOtp({type:identifierType,identifier,code:otp,businessName:name});
+  const out={ok:true,challengeId,identifierType,expiresInSeconds:300};
+  if(!delivered&&process.env.NODE_ENV!=='production')out.devPreviewCode=otp;
+  return res.json(out);
+ }catch(err){if(err.message==='OTP_DELIVERY_NOT_CONFIGURED')return res.status(503).json({ok:false,error:'Huduma ya uthibitishaji haijaunganishwa bado. Weka SMS au Email gateway kabla ya uzinduzi.'});console.error('OTP error:',err.message);return res.status(502).json({ok:false,error:'Imeshindikana kutuma OTP.'});}
 });
-
-app.post('/api/auth/verify-register', rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyPrefix: 'otp_ver' }), (req, res) => {
-  try {
-    const {
-      challengeId,
-      emailOtp,
-      phoneOtp,
-      name,
-      handle,
-      country,
-      industry,
-      email,
-      phone,
-      password,
-      logoUrl
-    } = req.body;
-
-    const record = db.prepare('SELECT * FROM otp_verifications WHERE challenge_id = ?').get(String(challengeId || ''));
-    if (!record || record.used) {
-      return res.status(400).json({ ok: false, error: 'Kipindi cha OTP hakipo au kimeshatumika. Omba namba mpya.' });
-    }
-    if (Date.now() > record.expires_at) {
-      return res.status(400).json({ ok: false, error: 'Muda wa OTP (dakika 5) umeisha. Bonyeza "Tuma Tena OTP".' });
-    }
-    if (record.attempts >= 5) {
-      return res.status(429).json({ ok: false, error: 'Umejaribu mara nyingi kimakosa. Omba OTP mpya.' });
-    }
-
-    const emailMatch = safeCompareHex(hashOtp(record.challenge_id, emailOtp), record.email_otp_hash);
-    const phoneMatch = safeCompareHex(hashOtp(record.challenge_id, phoneOtp), record.phone_otp_hash);
-
-    if (!emailMatch || !phoneMatch) {
-      db.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE challenge_id = ?').run(record.challenge_id);
-      const detail = !emailMatch && !phoneMatch
-        ? 'Namba ya OTP ya Email na ya Simu si sahihi.'
-        : !emailMatch
-          ? 'Namba ya OTP ya Email si sahihi.'
-          : 'Namba ya OTP ya Simu si sahihi.';
-      return res.status(400).json({ ok: false, error: detail });
-    }
-
-    db.prepare('UPDATE otp_verifications SET used = 1 WHERE challenge_id = ?').run(record.challenge_id);
-
-    const check = validateRegistrationFields({ name, handle, email, phone, password, country, industry });
-    if (!check.ok) {
-      return res.status(400).json({ ok: false, error: check.error });
-    }
-    const { cleanName, cleanHandle, cleanEmail, cleanPhone } = check;
-    const safeLogo = /^https?:\/\//i.test(String(logoUrl || '').trim()) ? String(logoUrl || '').trim() : '';
-    const traderId = 'BIZ-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-    const passHash = hashPassword(password);
-
-    db.prepare(`
-      INSERT INTO traders (
-        id, name, handle, email, password_hash, country, city, industry, whatsapp,
-        logo_url, verified, email_verified, phone_verified, followers
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 1, 1)
-    `).run(
-      traderId,
-      cleanName,
-      cleanHandle,
-      cleanEmail,
-      passHash,
-      String(country || 'Dar es Salaam'),
-      String(country || 'Dar es Salaam'),
-      String(industry || 'Fashion & Footwear'),
-      cleanPhone,
-      safeLogo
-    );
-
-    issueSessionCookie(res, traderId);
-
-    return res.json({
-      ok: true,
-      trader: {
-        id: traderId,
-        name: cleanName,
-        handle: cleanHandle,
-        email: cleanEmail,
-        country: String(country || 'Dar es Salaam'),
-        city: String(country || 'Dar es Salaam'),
-        industry: String(industry || 'Fashion & Footwear'),
-        whatsapp: cleanPhone,
-        logoUrl: safeLogo,
-        verified: true,
-        emailVerified: true,
-        phoneVerified: true,
-        adAccessPaid: false,
-        followers: 1
-      }
-    });
-  } catch (err) {
-    console.error('OTP Verify Error:', err);
-    return res.status(500).json({ ok: false, error: 'Imeshindikana kuthibitisha akaunti.' });
-  }
+app.post('/api/auth/verify-register',rateLimit({windowMs:10*60*1000,max:8,keyPrefix:'otp_verify'}),(req,res)=>{
+ try{
+  const record=db.prepare('SELECT * FROM otp_verifications WHERE challenge_id=?').get(String(req.body.challengeId||''));
+  if(!record||record.used)return res.status(400).json({ok:false,error:'OTP haipo au imetumika. Omba nyingine.'});
+  if(Date.now()>record.expires_at)return res.status(400).json({ok:false,error:'OTP imeisha muda.'});
+  if(record.attempts>=5)return res.status(429).json({ok:false,error:'Majaribio yamezidi. Omba OTP mpya.'});
+  if(!safeCompareHex(hashOtp(record.challenge_id,req.body.otpCode),record.otp_hash)){db.prepare('UPDATE otp_verifications SET attempts=attempts+1 WHERE challenge_id=?').run(record.challenge_id);return res.status(400).json({ok:false,error:'OTP si sahihi.'});}
+  const check=validateRegistrationFields(req.body||{});
+  if(!check.ok)return res.status(400).json({ok:false,error:check.error});
+  if(check.cleanIdentifier!==record.identifier||check.identifierType!==record.identifier_type)return res.status(400).json({ok:false,error:'Taarifa za kuingia hazilingani na OTP.'});
+  if(db.prepare('SELECT id FROM traders WHERE handle=? OR login_identifier=?').get(check.cleanHandle,check.cleanIdentifier))return res.status(409).json({ok:false,error:'Handle au taarifa ya kuingia tayari imesajiliwa.'});
+  const id='BIZ-'+crypto.randomBytes(6).toString('hex').toUpperCase(),logo=/^https:\/\/[^<>"']+$/i.test(String(req.body.logoUrl||''))?String(req.body.logoUrl):'';
+  db.prepare(`INSERT INTO traders(id,name,handle,email,login_identifier,login_method,password_hash,country,city,industry,whatsapp,logo_url,verified,email_verified,phone_verified,followers)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,1)`).run(id,check.cleanName,check.cleanHandle,check.cleanEmail,check.cleanIdentifier,check.identifierType,hashPassword(check.rawPassword),String(req.body.country||'Dar es Salaam'),String(req.body.country||'Dar es Salaam'),String(req.body.industry||'Fashion & Footwear'),check.cleanPhone,logo,check.identifierType==='email'?1:0,check.identifierType==='phone'?1:0);
+  db.prepare('UPDATE otp_verifications SET used=1 WHERE challenge_id=?').run(record.challenge_id);
+  const trader=db.prepare('SELECT * FROM traders WHERE id=?').get(id);issueSessionCookie(res,id);
+  return res.status(201).json({ok:true,trader:{id:trader.id,name:trader.name,handle:trader.handle,email:check.identifierType==='email'?check.cleanIdentifier:'',loginMethod:check.identifierType,loginIdentifier:check.cleanIdentifier,country:trader.country,city:trader.city,industry:trader.industry,whatsapp:trader.whatsapp,logoUrl:logo,verified:true,adAccessPaid:false,followers:1}});
+ }catch(err){console.error('Registration error:',err.message);return res.status(500).json({ok:false,error:'Usajili haujakamilika. Jaribu tena.'});}
 });
-
-app.post('/api/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, max: 12, keyPrefix: 'login' }), (req, res) => {
-  try {
-    const identifier = String(req.body.identifier || '').trim().toLowerCase().replace(/^@/, '');
-    const password = String(req.body.password || '');
-
-    if (!identifier || identifier.length < 3 || !password) {
-      return res.status(400).json({ ok: false, error: 'Tafadhali jaza @handle au Email na Nywila yako.' });
-    }
-
-    const trader = db.prepare('SELECT * FROM traders WHERE handle = ? OR email = ?').get(identifier, identifier);
-    if (!trader) {
-      return res.status(401).json({ ok: false, error: 'Taarifa za kuingia si sahihi.' });
-    }
-
-    if (trader.locked_until && Date.now() < trader.locked_until) {
-      const mins = Math.ceil((trader.locked_until - Date.now()) / 60000);
-      return res.status(423).json({
-        ok: false,
-        error: `Akaunti imefungwa kwa muda wa dakika ${mins} kwa usalama baada ya majaribio mengi.`
-      });
-    }
-
-    if (!verifyPassword(password, trader.password_hash)) {
-      const nextFails = (trader.failed_logins || 0) + 1;
-      const lockUntil = nextFails >= 5 ? Date.now() + 15 * 60 * 1000 : 0;
-      db.prepare('UPDATE traders SET failed_logins = ?, locked_until = ? WHERE id = ?').run(nextFails, lockUntil, trader.id);
-      return res.status(401).json({ ok: false, error: 'Taarifa za kuingia si sahihi.' });
-    }
-
-    db.prepare('UPDATE traders SET failed_logins = 0, locked_until = 0 WHERE id = ?').run(trader.id);
-    issueSessionCookie(res, trader.id);
-
-    return res.json({
-      ok: true,
-      trader: {
-        id: trader.id,
-        name: trader.name,
-        handle: trader.handle,
-        email: trader.email,
-        country: trader.country,
-        city: trader.city,
-        industry: trader.industry,
-        whatsapp: trader.whatsapp,
-        logoUrl: trader.logo_url,
-        verified: Boolean(trader.verified),
-        emailVerified: Boolean(trader.email_verified),
-        phoneVerified: Boolean(trader.phone_verified),
-        adAccessPaid: Boolean(trader.ad_access_paid),
-        adPlanName: trader.ad_plan_name || '',
-        followers: trader.followers
-      }
-    });
-  } catch (err) {
-    console.error('Login Error:', err);
-    return res.status(500).json({ ok: false, error: 'Hitilafu ya seva wakati wa kuingia.' });
-  }
+app.post('/api/auth/login',rateLimit({windowMs:15*60*1000,max:10,keyPrefix:'login'}),(req,res)=>{
+ try{
+  const raw=String(req.body.identifier||'').trim(),identifier=raw.includes('@')?raw.toLowerCase():normalizeTzPhone(raw),password=String(req.body.password||'');
+  if(!identifier||password.length<8)return res.status(400).json({ok:false,error:'Weka email au namba sahihi ya Tanzania pamoja na nywila.'});
+  const trader=db.prepare('SELECT * FROM traders WHERE login_identifier=?').get(identifier);
+  if(!trader)return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});
+  if(trader.locked_until&&Date.now()<trader.locked_until)return res.status(423).json({ok:false,error:'Akaunti imefungwa kwa muda kwa usalama.'});
+  if(!verifyPassword(password,trader.password_hash)){const n=(trader.failed_logins||0)+1;db.prepare('UPDATE traders SET failed_logins=?,locked_until=? WHERE id=?').run(n,n>=5?Date.now()+900000:0,trader.id);return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});}
+  db.prepare('UPDATE traders SET failed_logins=0,locked_until=0 WHERE id=?').run(trader.id);issueSessionCookie(res,trader.id);
+  return res.json({ok:true,trader:{id:trader.id,name:trader.name,handle:trader.handle,email:trader.login_method==='email'?trader.login_identifier:'',loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,country:trader.country,city:trader.city,industry:trader.industry,whatsapp:trader.whatsapp,logoUrl:trader.logo_url,verified:Boolean(trader.verified),adAccessPaid:Boolean(trader.ad_access_paid),adPlanName:trader.ad_plan_name||'',followers:trader.followers}});
+ }catch(err){console.error('Login error:',err.message);return res.status(500).json({ok:false,error:'Hitilafu ya seva wakati wa kuingia.'});}
 });
+app.post('/api/auth/logout',(req,res)=>{const t=getSessionTrader(req);if(t){const c=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));if(c){const p=c.slice(13).split('.')[0];try{const d=JSON.parse(Buffer.from(p,'base64url').toString());db.prepare('UPDATE soko_sessions SET revoked_at=? WHERE session_id=?').run(Date.now(),d.sid);}catch{}}}res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(process.env.NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});});
 
-// ==================== 6. MOBILE MONEY PAYMENT INITIATION ====================
-app.post('/api/payments/initiate', rateLimit({ windowMs: 5 * 60 * 1000, max: 15, keyPrefix: 'pay' }), (req, res) => {
-  try {
-    const traderId = String(req.body.traderId || '').trim();
-    const packageId = String(req.body.packageId || 'IMAGE_MONTHLY').trim();
-    const planName = String(req.body.planName || '').trim();
-    const amountTzs = Math.max(5000, Math.round(Number(req.body.amountTzs) || 5000));
-    const traderPhone = normalizeTzPhone(req.body.traderPhone);
-
-    if (!traderPhone) {
-      return res.status(400).json({ ok: false, error: 'Namba ya simu si sahihi.' });
-    }
-
-    const refCode = 'SOKO-PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-    const lipaNamba = process.env.AZAMPESA_LIPA_NAMBA || '5511990';
-
-    db.prepare(`
-      INSERT INTO azampesa_payments (ref_code, trader_id, package_id, plan_name, amount_tzs, trader_phone, lipa_namba, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'SUCCESS')
-    `).run(refCode, traderId, packageId, planName, amountTzs, traderPhone, lipaNamba);
-
-    db.prepare(`
-      UPDATE traders SET ad_access_paid = 1, ad_plan_name = ? WHERE id = ?
-    `).run(planName, traderId);
-
-    return res.json({ ok: true, refCode, amountTzs });
-  } catch (err) {
-    console.error('Payment Error:', err);
-    return res.status(500).json({ ok: false, error: 'Hitilafu ya kuanzisha malipo.' });
-  }
+// Snippe integration is intentionally left unconfigured until official API details arrive.
+// This endpoint creates a pending intent only. It never marks an order or campaign as paid.
+app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:'pay'}),(req,res)=>{
+ try{
+  const trader=getSessionTrader(req);if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kuomba malipo.'});
+  const imageCount=Number(req.body.imageCount),videoCount=Number(req.body.videoCount),videoMinutes=Number(req.body.videoMinutes),phone=normalizeTzPhone(req.body.paymentPhone);
+  if(![imageCount,videoCount,videoMinutes].every(Number.isSafeInteger)||imageCount<0||imageCount>1000||videoCount<0||videoCount>100||videoMinutes<0||videoMinutes>120||(imageCount===0&&(videoCount===0||videoMinutes===0)))return res.status(400).json({ok:false,error:'Idadi ya picha, video au dakika si sahihi.'});
+  if(!phone)return res.status(400).json({ok:false,error:'Namba ya malipo lazima iwe namba sahihi ya Tanzania.'});
+  const amountTzs=imageCount*5000+videoCount*videoMinutes*30000;
+  if(!Number.isSafeInteger(amountTzs)||amountTzs<5000||amountTzs>500000000)return res.status(400).json({ok:false,error:'Kiasi cha malipo hakikubaliki.'});
+  const refCode='SOKO-'+crypto.randomBytes(10).toString('hex').toUpperCase();
+  db.prepare(`INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,idempotency_key)
+    VALUES(?,?,?,?,?,?,?,'snippe','PENDING',?)`).run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,phone,crypto.randomUUID());
+  return res.status(202).json({ok:true,refCode,amountTzs,currency:'TZS',status:'PENDING',provider:'Snippe',integrationReady:false,message:'Ombi limehifadhiwa tu. Hakuna malipo yaliyotumwa au kuthibitishwa; Snippe itaunganishwa baada ya API rasmi kupatikana.'});
+ }catch(err){console.error('Payment intent error:',err.message);return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi ombi la malipo.'});}
 });
+app.get('/api/payments/:refCode',(req,res)=>{const t=getSessionTrader(req);if(!t)return res.status(401).json({ok:false,error:'Ingia kwanza.'});const p=db.prepare('SELECT ref_code,amount_tzs,currency,status,provider,created_at,confirmed_at FROM soko_payments WHERE ref_code=? AND trader_id=?').get(String(req.params.refCode),t.id);return p?res.json({ok:true,payment:p}):res.status(404).json({ok:false,error:'Malipo hayajapatikana.'});});
 
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, 'index.html');
