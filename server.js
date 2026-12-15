@@ -150,20 +150,6 @@ CREATE TABLE IF NOT EXISTS orders (
     FOREIGN KEY (business_id) REFERENCES traders(id)
 );
 
-CREATE TABLE IF NOT EXISTS azampesa_payments (
-    ref_code TEXT PRIMARY KEY,
-    trader_id TEXT NOT NULL,
-    package_id TEXT NOT NULL,
-    plan_name TEXT NOT NULL,
-    amount_tzs INTEGER NOT NULL,
-    trader_phone TEXT NOT NULL,
-    lipa_namba TEXT NOT NULL DEFAULT '5511990',
-    external_tx_id TEXT,
-    status TEXT NOT NULL DEFAULT 'PENDING',
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    confirmed_at DATETIME,
-    FOREIGN KEY (trader_id) REFERENCES traders(id)
-);
 `);
 
 
@@ -247,7 +233,6 @@ function seedInitialDemoAccounts() {
   }
 }
 seedInitialDemoAccounts();
-seedInitialDemoAccounts();
 
 function hashOtp(challengeId, code) {
   return crypto
@@ -265,7 +250,6 @@ function normalizeTzPhone(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
   if (/^255[67]\d{8}$/.test(digits)) return digits;
   if (/^0[67]\d{8}$/.test(digits)) return '255' + digits.slice(1);
-  if (/^[67]\d{8}$/.test(digits)) return '255' + digits;
   return '';
 }
 
@@ -274,8 +258,9 @@ function isValidEmail(email) {
 }
 
 const VALID_TZ_REGIONS = new Set([
-  'Dar es Salaam', 'Dodoma', 'Arusha', 'Mwanza', 'Mbeya',
-  'Zanzibar', 'Morogoro', 'Kilimanjaro', 'Tanga'
+  'Dar es Salaam','Dodoma','Arusha','Mwanza','Mbeya','Zanzibar','Morogoro','Kilimanjaro','Tanga',
+  'Iringa','Kagera','Geita','Kigoma','Lindi','Manyara','Mara','Mtwara','Njombe','Pwani',
+  'Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora'
 ]);
 
 const VALID_INDUSTRIES = new Set([
