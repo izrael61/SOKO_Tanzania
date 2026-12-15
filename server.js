@@ -167,21 +167,6 @@ ensureColumn('traders', 'login_method', "TEXT NOT NULL DEFAULT 'email'");
 ensureColumn('otp_verifications', 'identifier_type', "TEXT NOT NULL DEFAULT 'email'");
 ensureColumn('otp_verifications', 'identifier', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('otp_verifications', 'otp_hash', "TEXT NOT NULL DEFAULT ''");
-ensureColumn('soko_payments', 'provider_payment_reference', 'TEXT');
-ensureColumn('soko_payments', 'payment_link_url', 'TEXT');
-ensureColumn('soko_payments', 'checkout_url', 'TEXT');
-ensureColumn('soko_payments', 'payment_session_expires_at', 'TEXT');
-ensureColumn('traders', 'ad_expires_at', 'TEXT');
-db.exec(`
-  CREATE TABLE IF NOT EXISTS snippe_webhook_events (
-    event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payment_ref TEXT,
-    payload_sha256 TEXT NOT NULL, received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    processed_at TEXT
-  );
-  CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
-  CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
-`);
-
 db.exec(`
   UPDATE traders
   SET login_identifier = COALESCE(NULLIF(login_identifier, ''), lower(email)),
@@ -212,6 +197,21 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS rate_limit_buckets (
     bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL
   );
+`);
+
+ensureColumn('soko_payments', 'provider_payment_reference', 'TEXT');
+ensureColumn('soko_payments', 'payment_link_url', 'TEXT');
+ensureColumn('soko_payments', 'checkout_url', 'TEXT');
+ensureColumn('soko_payments', 'payment_session_expires_at', 'TEXT');
+ensureColumn('traders', 'ad_expires_at', 'TEXT');
+db.exec(`
+  CREATE TABLE IF NOT EXISTS snippe_webhook_events (
+    event_id TEXT PRIMARY KEY, event_type TEXT NOT NULL, payment_ref TEXT,
+    payload_sha256 TEXT NOT NULL, received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    processed_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
+  CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
 `);
 
 const legacyPayments = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='azampesa_payments'").get();
