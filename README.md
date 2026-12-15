@@ -26,9 +26,10 @@ SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters
 SEED_DEMO_ACCOUNTS=false
 ```
 
-Then start:
+Run the syntax checks, then start:
 
 ```bash
+npm run check
 npm start
 ```
 
