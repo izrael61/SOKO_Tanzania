@@ -72,6 +72,8 @@ function rateLimit({ windowMs, max, keyPrefix }) {
 setInterval(() => {
   const now = Date.now();
   db.prepare('DELETE FROM rate_limit_buckets WHERE reset_at < ?').run(now);
+  db.prepare('DELETE FROM otp_verifications WHERE expires_at < ?').run(now - 24 * 60 * 60 * 1000);
+  db.prepare('DELETE FROM soko_sessions WHERE expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)').run(now, now - 30 * 24 * 60 * 60 * 1000);
 }, 60 * 60 * 1000).unref();
 
 // ==================== 3. SQLITE DATABASE & SECURITY TABLES ====================
@@ -173,7 +175,7 @@ db.exec(`
     image_count INTEGER NOT NULL DEFAULT 0, video_count INTEGER NOT NULL DEFAULT 0,
     video_minutes INTEGER NOT NULL DEFAULT 0, amount_tzs INTEGER NOT NULL,
     currency TEXT NOT NULL DEFAULT 'TZS', payment_phone TEXT NOT NULL,
-    provider TEXT NOT NULL DEFAULT 'snippe', status TEXT NOT NULL DEFAULT 'PENDING',
+    provider TEXT NOT NULL DEFAULT 'snippe', status TEXT NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','SUCCESS','FAILED','CANCELLED')),
     provider_reference TEXT, idempotency_key TEXT NOT NULL UNIQUE,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP, confirmed_at TEXT,
     FOREIGN KEY (trader_id) REFERENCES traders(id)
@@ -398,7 +400,7 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
  try{
   const trader=getSessionTrader(req);if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kuomba malipo.'});
   const imageCount=Number(req.body.imageCount),videoCount=Number(req.body.videoCount),videoMinutes=Number(req.body.videoMinutes),phone=normalizeTzPhone(req.body.paymentPhone);
-  if(![imageCount,videoCount,videoMinutes].every(Number.isSafeInteger)||imageCount<0||imageCount>1000||videoCount<0||videoCount>100||videoMinutes<0||videoMinutes>120||(imageCount===0&&(videoCount===0||videoMinutes===0)))return res.status(400).json({ok:false,error:'Idadi ya picha, video au dakika si sahihi.'});
+  if(![imageCount,videoCount,videoMinutes].every(Number.isSafeInteger)||imageCount<0||imageCount>1000||videoCount<0||videoCount>100||videoMinutes<0||videoMinutes>120||(videoCount>0&&videoMinutes<1)||(imageCount===0&&videoCount===0))return res.status(400).json({ok:false,error:'Idadi ya picha, video au dakika si sahihi.'});
   if(!phone)return res.status(400).json({ok:false,error:'Namba ya malipo lazima iwe namba sahihi ya Tanzania.'});
   const amountTzs=imageCount*5000+videoCount*videoMinutes*30000;
   if(!Number.isSafeInteger(amountTzs)||amountTzs<5000||amountTzs>500000000)return res.status(400).json({ok:false,error:'Kiasi cha malipo hakikubaliki.'});
@@ -409,6 +411,8 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
  }catch(err){console.error('Payment intent error:',err.message);return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi ombi la malipo.'});}
 });
 app.get('/api/payments/:refCode',(req,res)=>{const t=getSessionTrader(req);if(!t)return res.status(401).json({ok:false,error:'Ingia kwanza.'});const p=db.prepare('SELECT ref_code,amount_tzs,currency,status,provider,created_at,confirmed_at FROM soko_payments WHERE ref_code=? AND trader_id=?').get(String(req.params.refCode),t.id);return p?res.json({ok:true,payment:p}):res.status(404).json({ok:false,error:'Malipo hayajapatikana.'});});
+
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-placeholder' }));
 
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, 'index.html');
