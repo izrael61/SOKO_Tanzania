@@ -2400,6 +2400,8 @@
         clearExpiryTimer();
         if (statusBox) statusBox.textContent = message;
         if (button) {
+          button.onclick = null;
+          button.type = 'submit';
           button.disabled = false;
           button.textContent = 'Omba kiungo kipya cha malipo';
         }
@@ -2408,6 +2410,8 @@
         if (terminal) return;
         if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
         if (button) {
+          button.onclick = null;
+          button.type = 'submit';
           button.disabled = false;
           button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
         }
@@ -2425,6 +2429,8 @@
             clearExpiryTimer();
             if (statusBox) statusBox.textContent = 'Malipo yamethibitishwa na Snippe. Matangazo yako yamewezeshwa kwa siku 30.';
             if (button) {
+              button.onclick = null;
+              button.type = 'button';
               button.disabled = true;
               button.textContent = 'Malipo yamethibitishwa';
             }
@@ -2436,7 +2442,7 @@
             terminal = true;
             clearExpiryTimer();
             if (statusBox) statusBox.textContent = 'Snippe imetuma uthibitisho wa malipo, lakini kiasi kilicholipwa hakilingani na kiasi cha SOKO. Usilipe tena kwa sasa. Wasiliana na SOKO kwa ukaguzi wa malipo.';
-            if (button) { button.disabled = true; button.textContent = 'Malipo yanahitaji ukaguzi'; }
+            if (button) { button.onclick = null; button.type = 'button'; button.disabled = true; button.textContent = 'Malipo yanahitaji ukaguzi'; }
             return;
           }
           if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED') {
@@ -2448,7 +2454,18 @@
         }
       }
       if (statusBox && !terminal) {
-        statusBox.appendChild(document.createTextNode(' Malipo bado yanasubiri uthibitisho. Kitufe cha kuomba kiungo kipya kitapatikana kiungo hiki kikisha muda au Snippe ikiripoti kuwa malipo yameshindwa.'));
+        statusBox.appendChild(document.createTextNode(' Malipo bado yanasubiri uthibitisho. Unaweza kuangalia hali tena; usitengeneze ombi jingine wakati hili bado linasubiri.'));
+      }
+      if (button && !terminal && Date.now() < expiryMs) {
+        button.type = 'button';
+        button.disabled = false;
+        button.textContent = 'Angalia hali ya malipo';
+        button.onclick = () => {
+          button.disabled = true;
+          button.textContent = 'Inaangalia malipo...';
+          button.onclick = null;
+          watchSnippePayment(refCode,statusBox,button,expiresAt);
+        };
       }
     }
 
