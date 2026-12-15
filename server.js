@@ -508,119 +508,72 @@ function readSokoSetting(key) {
   const row = db.prepare('SELECT setting_value FROM soko_app_settings WHERE setting_key=?').get(key);
   return row ? row.setting_value : '';
 }
-function getSnippeReusableLinkInfo() {
-  const storedUrl = readSokoSetting('SNIPPE_PAYMENT_LINK_URL');
-  const rawUrl = storedUrl || String(process.env.SNIPPE_PAYMENT_LINK_URL || '').trim();
-  if (!rawUrl) return null;
+function getSnippeSubscriptionLinkInfo(packageId) {
+  if (!Object.prototype.hasOwnProperty.call(AD_SUBSCRIPTION_PACKAGES,packageId)) return null;
+  const url = readSokoSetting('SNIPPE_LINK_' + packageId + '_URL');
+  const expiry = readSokoSetting('SNIPPE_LINK_' + packageId + '_EXPIRES_AT');
+  if (!url) return null;
   let baseUrl;
-  try { baseUrl = normalizeReusableSnippeLink(rawUrl); }
-  catch { return null; }
-  const expirySetting = db.prepare('SELECT setting_value FROM soko_app_settings WHERE setting_key=?').get('SNIPPE_PAYMENT_LINK_EXPIRES_AT');
-  const rawExpiry = expirySetting ? expirySetting.setting_value : String(process.env.SNIPPE_PAYMENT_LINK_EXPIRES_AT || '').trim();
-  const expiryMs = rawExpiry ? Date.parse(rawExpiry) : NaN;
-  return { baseUrl, expiresAt: Number.isFinite(expiryMs) ? new Date(expiryMs).toISOString() : null, validityMode: Number.isFinite(expiryMs) ? 'weekly' : 'permanent' };
+  try { baseUrl = normalizeReusableSnippeLink(url); } catch { return null; }
+  const expiryMs = expiry ? Date.parse(expiry) : NaN;
+  return { baseUrl, expiresAt:Number.isFinite(expiryMs)?new Date(expiryMs).toISOString():null };
 }
-function buildSnippeReusablePaymentUrl(baseUrl, refCode) {
+function buildSnippeSubscriptionPaymentUrl(baseUrl, refCode, packageId) {
   const url = new URL(baseUrl);
-  const metadata = { soko_payment_ref: refCode, source: 'soko-tanzania' };
-  url.searchParams.set('meta', Buffer.from(JSON.stringify(metadata), 'utf8').toString('base64'));
+  const metadata = { soko_payment_ref:refCode, soko_subscription_type:packageId, source:'soko-tanzania' };
+  url.searchParams.set('meta',Buffer.from(JSON.stringify(metadata),'utf8').toString('base64'));
   return url.toString();
 }
-function secureTextEqual(candidate, expected) {
+function secureTextEqual(candidate, expected)function secureTextEqual(candidate, expected) {
   const a = Buffer.from(String(candidate || ''), 'utf8');
   const b = Buffer.from(String(expected || ''), 'utf8');
   return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// Owner-only link maintenance page. The admin password is configured once in Render;
-// link replacements are stored in SQLite and take effect immediately without a redeploy.
-app.get('/admin/payment-link', (_req, res) => {
-  res.type('html').send(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SOKO Tanzania | Snippe Payment Link</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#153b32;font-family:Arial,sans-serif;display:grid;min-height:100vh;place-items:center;padding:20px}
-main{width:min(100%,560px);background:#fff;border:1px solid #dbe7e1;border-radius:20px;padding:28px;box-shadow:0 18px 50px #153b3214}
-h1{font-size:24px;margin:0 0 8px}p{color:#52645e;line-height:1.55;font-size:14px}
-label{display:block;font-weight:700;font-size:13px;margin:18px 0 7px}
-input{width:100%;padding:13px;border:1px solid #cbd8d2;border-radius:10px;font-size:15px}
-button{margin-top:20px;width:100%;padding:14px;border:0;border-radius:10px;background:#0f5445;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
-button:disabled{opacity:.6;cursor:wait}.hint{background:#f0f7f3;padding:12px;border-radius:10px}.status{margin-top:16px;font-weight:700;white-space:pre-wrap}
-</style></head><body><main>
-<h1>Snippe payment link manager</h1>
-<p>Update the reusable <strong>custom-amount</strong> Snippe link here. SOKO will use it for all traders and attach a unique payment reference to each payment attempt.</p>
-<p class="hint">Choose Permanent / reusable if Snippe confirms the page does not expire. Choose Weekly refresh if your link expires after 7 days. A replacement takes effect immediately; no code edit or redeployment is required.</p>
-<form id="link-form">
-<label for="admin-password">SOKO administrator password</label>
-<input id="admin-password" type="password" autocomplete="current-password" required>
-<label for="payment-link">Snippe custom-amount payment link</label>
-<input id="payment-link" type="url" inputmode="url" placeholder="https://snippe.me/pay/your-page or https://snippe.me/p/your-link" required>
-<label for="validity-mode">Link validity</label>
-<select id="validity-mode" style="width:100%;padding:13px;border:1px solid #cbd8d2;border-radius:10px;font-size:15px">
-<option value="permanent">Permanent / reusable (no local expiry cutoff)</option>
-<option value="weekly">Weekly refresh (SOKO stops using it after 7 days)</option>
-</select>
-<button id="load-button" type="button">Load current payment link</button>
-<button id="save-button" type="submit">Save / replace payment link</button>
-</form><div id="status" class="status" role="status" aria-live="polite"></div>
-<p>Only use a reusable custom-amount link. Fixed-amount links will not work for variable SOKO campaign totals.</p>
-</main><script>
-const form=document.getElementById('link-form'),status=document.getElementById('status'),button=document.getElementById('save-button');
-document.getElementById('load-button').addEventListener('click',async()=>{
- const password=document.getElementById('admin-password').value;
- if(!password){status.textContent='Enter the administrator password first.';return;}
- try{
-  const response=await fetch('/admin/api/payment-link',{headers:{'X-SOKO-ADMIN-PASSWORD':password}});
-  const data=await response.json();
-  if(!response.ok||!data.ok)throw new Error(data.error||'Could not load the current payment link.');
-  document.getElementById('payment-link').value=data.paymentLinkUrl||'';
-  document.getElementById('validity-mode').value=data.validityMode||'permanent';
-  status.textContent=data.expiresAt?'Current link expiry: '+new Date(data.expiresAt).toLocaleString():(data.paymentLinkUrl?'Current link is set to permanent mode.':'No saved link is currently configured.');
- }catch(error){status.textContent=error.message;}
+// Owner-only manager for the three fixed Snippe subscription links.
+app.get('/admin/payment-link', (_req,res) => res.type('html').send("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>SOKO Tanzania | Subscription Payment Links</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f3f7f5;color:#153b32;font-family:Arial,sans-serif;padding:20px}\nmain{width:min(100%,760px);margin:4vh auto;background:#fff;border:1px solid #dbe7e1;border-radius:20px;padding:28px;box-shadow:0 18px 50px #153b3214}\nh1{font-size:24px;margin:0 0 8px}p{color:#52645e;line-height:1.55;font-size:14px}\nlabel{display:block;font-weight:700;font-size:13px;margin:18px 0 7px}\ninput{width:100%;padding:13px;border:1px solid #cbd8d2;border-radius:10px;font-size:14px}\nbutton{margin-top:20px;width:100%;padding:14px;border:0;border-radius:10px;background:#0f5445;color:#fff;font-weight:700;font-size:15px;cursor:pointer}\nbutton:disabled{opacity:.6;cursor:wait}.hint{background:#f0f7f3;padding:12px;border-radius:10px}.status{margin-top:16px;font-weight:700;white-space:pre-wrap}\n.package{padding:16px;border:1px solid #dbe7e1;border-radius:14px;margin-top:14px}.package h2{font-size:16px;margin:0}\nsmall{color:#64766f}\n</style></head><body><main>\n<h1>SOKO subscription payment links</h1>\n<p>Manage the three Snippe links used by trader subscription buttons. Each link is used only for its matching package.</p>\n<p class=\"hint\">Snippe links expire after 7 days. When you receive a replacement link, paste it into the matching package below and save. The updated link takes effect immediately without editing code or redeploying. Subscription expiry remains one calendar month from the confirmed payment date.</p>\n<form id=\"link-form\">\n<label for=\"admin-password\">SOKO administrator password</label>\n<input id=\"admin-password\" type=\"password\" autocomplete=\"current-password\" required>\n<div class=\"package\"><h2>Image subscription — 1 image</h2><small>Expected amount: TZS 5,000</small>\n<label for=\"image-link\">Snippe image payment link</label><input id=\"image-link\" type=\"url\" placeholder=\"https://snippe.me/p/...\" required></div>\n<div class=\"package\"><h2>Video subscription — 1 video, exactly 1 minute</h2><small>Expected amount: TZS 30,000</small>\n<label for=\"video-link\">Snippe video payment link</label><input id=\"video-link\" type=\"url\" placeholder=\"https://snippe.me/p/...\" required></div>\n<div class=\"package\"><h2>Combo subscription — 1 image + 1 one-minute video</h2><small>Expected amount: TZS 35,000</small>\n<label for=\"combo-link\">Snippe combo payment link</label><input id=\"combo-link\" type=\"url\" placeholder=\"https://snippe.me/p/...\" required></div>\n<button id=\"load-button\" type=\"button\">Load current links</button>\n<button id=\"save-button\" type=\"submit\">Save all three payment links</button>\n</form><div id=\"status\" class=\"status\" role=\"status\" aria-live=\"polite\"></div>\n<script>\nconst form=document.getElementById('link-form'),status=document.getElementById('status'),saveButton=document.getElementById('save-button');\nconst password=()=>document.getElementById('admin-password').value;\ndocument.getElementById('load-button').addEventListener('click',async()=>{\n if(!password()){status.textContent='Enter the administrator password first.';return;}\n try{\n  const response=await fetch('/admin/api/payment-links',{headers:{'X-SOKO-ADMIN-PASSWORD':password()}});\n  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Could not load links.');\n  document.getElementById('image-link').value=data.links.IMAGE_MONTHLY.url||'';\n  document.getElementById('video-link').value=data.links.VIDEO_MONTHLY.url||'';\n  document.getElementById('combo-link').value=data.links.COMBO_MONTHLY.url||'';\n  status.textContent=Object.entries(data.links).map(([key,item])=>key+': '+(item.expiresAt?'expires '+new Date(item.expiresAt).toLocaleString():'no SOKO expiry set')).join('\\n');\n }catch(error){status.textContent=error.message;}\n});\nform.addEventListener('submit',async event=>{\n event.preventDefault();saveButton.disabled=true;saveButton.textContent='Saving...';status.textContent='';\n try{\n  const response=await fetch('/admin/api/payment-links',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':password()},body:JSON.stringify({links:{\n   IMAGE_MONTHLY:document.getElementById('image-link').value,\n   VIDEO_MONTHLY:document.getElementById('video-link').value,\n   COMBO_MONTHLY:document.getElementById('combo-link').value\n  }})});\n  const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Could not save links.');\n  status.textContent='All three Snippe links saved. SOKO will use them immediately. Their new 7-day refresh deadline is '+new Date(data.expiresAt).toLocaleString()+'.';\n  document.getElementById('admin-password').value='';\n }catch(error){status.textContent=error.message;}\n finally{saveButton.disabled=false;saveButton.textContent='Save all three payment links';}\n});\n</script></main></body></html>"));
+app.get('/admin/payment-links', (_req,res) => res.redirect('/admin/payment-link'));
+app.get('/admin/api/payment-links',rateLimit({windowMs:15*60*1000,max:12,keyPrefix:'payment-links-admin-read'}),(req,res)=>{
+  const adminPassword=String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD||'');
+  if(adminPassword.length<24)return res.status(503).json({ok:false,error:'Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
+  if(!secureTextEqual(req.headers['x-soko-admin-password'],adminPassword))return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
+  const links={};
+  for(const packageId of Object.keys(AD_SUBSCRIPTION_PACKAGES)){
+    const info=getSnippeSubscriptionLinkInfo(packageId);
+    links[packageId]={url:info?info.baseUrl:'',expiresAt:info?info.expiresAt:null};
+  }
+  return res.json({ok:true,links});
 });
-form.addEventListener('submit',async event=>{
- event.preventDefault();button.disabled=true;button.textContent='Saving...';status.textContent='';
- try{
-  const response=await fetch('/admin/api/payment-link',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':document.getElementById('admin-password').value},body:JSON.stringify({paymentLinkUrl:document.getElementById('payment-link').value,validityMode:document.getElementById('validity-mode').value})});
-  const data=await response.json();
-  if(!response.ok||!data.ok)throw new Error(data.error||'Could not save the payment link.');
-  status.textContent='Payment link saved. SOKO will use it immediately.\\n'+(data.expiresAt?'SOKO validity cutoff: '+new Date(data.expiresAt).toLocaleString():'Permanent mode selected; SOKO will not apply a local expiry cutoff.');
-  document.getElementById('admin-password').value='';
- }catch(error){status.textContent=error.message;}
- finally{button.disabled=false;button.textContent='Save / replace payment link';}
-});
-</script></body></html>`);
-});
-app.get('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:12,keyPrefix:'payment-link-admin-read'}), (req,res) => {
-  const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
-  if (adminPassword.length < 24) return res.status(503).json({ok:false,error:'Admin link manager haijasanidiwa. Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
-  if (!secureTextEqual(req.headers['x-soko-admin-password'], adminPassword)) return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
-  const linkInfo=getSnippeReusableLinkInfo();
-  return res.json({ok:true,paymentLinkUrl:linkInfo?linkInfo.baseUrl:'',expiresAt:linkInfo?linkInfo.expiresAt:null,validityMode:linkInfo?linkInfo.validityMode:'permanent'});
-});
-app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPrefix:'payment-link-admin'}), (req,res) => {
-  const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
-  if (adminPassword.length < 24) return res.status(503).json({ok:false,error:'Admin link manager haijasanidiwa. Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
-  if (!secureTextEqual(req.headers['x-soko-admin-password'], adminPassword)) return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
-  let paymentLinkUrl;
-  try { paymentLinkUrl = normalizeReusableSnippeLink(req.body && req.body.paymentLinkUrl); }
-  catch (error) { return res.status(400).json({ok:false,error:error.message}); }
-  const validityMode = String(req.body && req.body.validityMode || 'permanent');
-  if (!['permanent','weekly'].includes(validityMode)) return res.status(400).json({ok:false,error:'Chagua aina sahihi ya muda wa kiungo.'});
-  const expiresAt = validityMode === 'weekly' ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : '';
-  const save = db.prepare('INSERT INTO soko_app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP');
+app.post('/admin/api/payment-links',rateLimit({windowMs:15*60*1000,max:5,keyPrefix:'payment-links-admin'}),(req,res)=>{
+  const adminPassword=String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD||'');
+  if(adminPassword.length<24)return res.status(503).json({ok:false,error:'Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
+  if(!secureTextEqual(req.headers['x-soko-admin-password'],adminPassword))return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
+  const rawLinks=req.body&&req.body.links||{};
+  const cleanLinks={};
+  try {
+    for(const packageId of Object.keys(AD_SUBSCRIPTION_PACKAGES)){
+      cleanLinks[packageId]=normalizeReusableSnippeLink(rawLinks[packageId]);
+    }
+  } catch(error) {
+    return res.status(400).json({ok:false,error:'Kiungo kimoja au zaidi si sahihi. '+error.message});
+  }
+  const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
+  const save=db.prepare('INSERT INTO soko_app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value,updated_at=CURRENT_TIMESTAMP');
   db.exec('BEGIN IMMEDIATE');
   try {
-    save.run('SNIPPE_PAYMENT_LINK_URL', paymentLinkUrl);
-    save.run('SNIPPE_PAYMENT_LINK_EXPIRES_AT', expiresAt);
+    for(const packageId of Object.keys(AD_SUBSCRIPTION_PACKAGES)){
+      save.run('SNIPPE_LINK_'+packageId+'_URL',cleanLinks[packageId]);
+      save.run('SNIPPE_LINK_'+packageId+'_EXPIRES_AT',expiresAt);
+    }
     db.exec('COMMIT');
-  } catch (error) {
+  } catch(error) {
     db.exec('ROLLBACK');
-    console.error('Snippe payment-link update failed:',error.message);
-    return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi kiungo. Jaribu tena.'});
+    console.error('Snippe subscription link update failed:',error.message);
+    return res.status(500).json({ok:false,error:'Imeshindikana kuhifadhi viungo vya malipo.'});
   }
-  return res.json({ok:true,expiresAt:expiresAt||null,validityMode,message:'Snippe reusable payment link updated.'});
+  return res.json({ok:true,expiresAt,message:'All Snippe subscription links updated.'});
 });
+
 function verifySnippeWebhook(req) {
   const secret = String(process.env.SNIPPE_WEBHOOK_SECRET || '');
   if (!secret) throw new Error('SNIPPE_WEBHOOK_SECRET_NOT_CONFIGURED');
