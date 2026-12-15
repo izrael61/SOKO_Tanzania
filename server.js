@@ -6,8 +6,13 @@ const crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
-const SERVER_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+if (process.env.NODE_ENV === 'production' && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32)) {
+  throw new Error('SESSION_SECRET must be configured with at least 32 random characters in production.');
+}
+const SERVER_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
 
 // ==================== 1. STRICT HTTP SECURITY HEADERS ====================
 app.disable('x-powered-by');
@@ -39,37 +44,35 @@ app.use((req, res, next) => {
   next();
 });
 
-// ==================== 2. IN-MEMORY RATE LIMITER ====================
-const rateBuckets = new Map();
+// ==================== 2. SQLITE-BACKED RATE LIMITER ====================
 function rateLimit({ windowMs, max, keyPrefix }) {
   return (req, res, next) => {
-    const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown').toString().split(',')[0].trim();
-    const key = `${keyPrefix}:${ip}`;
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown').slice(0, 80);
+    const key = keyPrefix + ':' + ip;
     const now = Date.now();
-    const entry = rateBuckets.get(key);
-    if (!entry || now > entry.resetAt) {
-      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+    try {
+      const row = db.prepare('SELECT count, reset_at FROM rate_limit_buckets WHERE bucket_key = ?').get(key);
+      if (!row || now > row.reset_at) {
+        db.prepare('INSERT INTO rate_limit_buckets (bucket_key,count,reset_at) VALUES (?,1,?) ON CONFLICT(bucket_key) DO UPDATE SET count=1,reset_at=excluded.reset_at').run(key, now + windowMs);
+        return next();
+      }
+      if (row.count >= max) {
+        const retry = Math.max(1, Math.ceil((row.reset_at - now) / 1000));
+        res.setHeader('Retry-After', String(retry));
+        return res.status(429).json({ ok:false, error:'Maombi mengi. Subiri sekunde ' + retry + ' kabla ya kujaribu tena.' });
+      }
+      db.prepare('UPDATE rate_limit_buckets SET count=count+1 WHERE bucket_key=?').run(key);
       return next();
+    } catch (error) {
+      console.error('Rate limiter unavailable:', error.message);
+      return res.status(503).json({ ok:false, error:'Huduma ya usalama haipatikani kwa sasa.' });
     }
-    entry.count += 1;
-    if (entry.count > max) {
-      const retrySec = Math.ceil((entry.resetAt - now) / 1000);
-      res.setHeader('Retry-After', String(retrySec));
-      return res.status(429).json({
-        ok: false,
-        error: `Maombi mengi mno. Tafadhali subiri sekunde ${retrySec} kabla ya kujaribu tena.`
-      });
-    }
-    next();
   };
 }
-
 setInterval(() => {
   const now = Date.now();
-  for (const [k, v] of rateBuckets.entries()) {
-    if (now > v.resetAt) rateBuckets.delete(k);
-  }
-}, 60 * 1000).unref();
+  db.prepare('DELETE FROM rate_limit_buckets WHERE reset_at < ?').run(now);
+}, 60 * 60 * 1000).unref();
 
 // ==================== 3. SQLITE DATABASE & SECURITY TABLES ====================
 const db = new DatabaseSync(path.join(__dirname, 'soko_tanzania.db'));
@@ -388,6 +391,19 @@ app.post('/api/auth/login',rateLimit({windowMs:15*60*1000,max:10,keyPrefix:'logi
   db.prepare('UPDATE traders SET failed_logins=0,locked_until=0 WHERE id=?').run(trader.id);issueSessionCookie(res,trader.id);
   return res.json({ok:true,trader:{id:trader.id,name:trader.name,handle:trader.handle,email:trader.login_method==='email'?trader.login_identifier:'',loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,country:trader.country,city:trader.city,industry:trader.industry,whatsapp:trader.whatsapp,logoUrl:trader.logo_url,verified:Boolean(trader.verified),adAccessPaid:Boolean(trader.ad_access_paid),adPlanName:trader.ad_plan_name||'',followers:trader.followers}});
  }catch(err){console.error('Login error:',err.message);return res.status(500).json({ok:false,error:'Hitilafu ya seva wakati wa kuingia.'});}
+});
+app.get('/api/auth/session',(req,res)=>{
+  const trader=getSessionTrader(req);
+  if(!trader)return res.status(401).json({ok:false,error:'Hujaingia.'});
+  return res.json({ok:true,trader:{
+    id:trader.id,name:trader.name,handle:trader.handle,
+    email:trader.login_method==='email'?trader.login_identifier:'',
+    loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,
+    country:trader.country,city:trader.city,industry:trader.industry,
+    whatsapp:trader.whatsapp||'',logoUrl:trader.logo_url||'',
+    verified:Boolean(trader.verified),adAccessPaid:Boolean(trader.ad_access_paid),
+    adPlanName:trader.ad_plan_name||'',followers:trader.followers||0
+  }});
 });
 app.post('/api/auth/logout',(req,res)=>{const t=getSessionTrader(req);if(t){const c=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));if(c){const p=c.slice(13).split('.')[0];try{const d=JSON.parse(Buffer.from(p,'base64url').toString());db.prepare('UPDATE soko_sessions SET revoked_at=? WHERE session_id=?').run(Date.now(),d.sid);}catch{}}}res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(process.env.NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});});
 
