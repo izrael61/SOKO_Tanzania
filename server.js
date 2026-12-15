@@ -32,7 +32,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: '1mb', verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
+app.use(express.json({ limit: '16mb', verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
 // Block sensitive server/database files from public access
@@ -203,6 +203,9 @@ ensureColumn('soko_payments', 'provider_payment_reference', 'TEXT');
 ensureColumn('soko_payments', 'payment_link_url', 'TEXT');
 ensureColumn('soko_payments', 'checkout_url', 'TEXT');
 ensureColumn('soko_payments', 'payment_session_expires_at', 'TEXT');
+ensureColumn('soko_payments', 'package_id', 'TEXT');
+ensureColumn('posts', 'subscription_item_id', 'TEXT');
+ensureColumn('posts', 'expires_at', 'TEXT');
 ensureColumn('traders', 'ad_expires_at', 'TEXT');
 db.exec(`
   CREATE TABLE IF NOT EXISTS snippe_webhook_events (
@@ -212,6 +215,34 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
   CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
+  CREATE TABLE IF NOT EXISTS ad_subscriptions (
+    subscription_id TEXT PRIMARY KEY,
+    payment_ref TEXT NOT NULL UNIQUE,
+    trader_id TEXT NOT NULL,
+    package_id TEXT NOT NULL CHECK (package_id IN ('IMAGE_MONTHLY','VIDEO_MONTHLY','COMBO_MONTHLY')),
+    amount_tzs INTEGER NOT NULL,
+    starts_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','EXPIRED','CANCELLED')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code),
+    FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS ad_subscription_items (
+    item_id TEXT PRIMARY KEY,
+    subscription_id TEXT NOT NULL,
+    trader_id TEXT NOT NULL,
+    media_type TEXT NOT NULL CHECK (media_type IN ('image','video')),
+    status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE','ASSIGNED','EXPIRED','CANCELLED')),
+    post_id TEXT UNIQUE,
+    starts_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (subscription_id) REFERENCES ad_subscriptions(subscription_id) ON DELETE CASCADE,
+    FOREIGN KEY (trader_id) REFERENCES traders(id) ON DELETE CASCADE
+  );
+  CREATE INDEX IF NOT EXISTS idx_ad_subscriptions_trader_expiry ON ad_subscriptions(trader_id,status,expires_at);
+  CREATE INDEX IF NOT EXISTS idx_ad_subscription_items_available ON ad_subscription_items(trader_id,media_type,status,expires_at);
   CREATE TABLE IF NOT EXISTS soko_app_settings (
     setting_key TEXT PRIMARY KEY,
     setting_value TEXT NOT NULL,
@@ -227,6 +258,25 @@ db.exec(`
     FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code)
   );
 `);
+
+
+const AD_SUBSCRIPTION_PACKAGES = Object.freeze({
+  IMAGE_MONTHLY: { amountTzs:5000, imageCount:1, videoCount:0, videoMinutes:0, name:'Usajili wa Picha 1' },
+  VIDEO_MONTHLY: { amountTzs:30000, imageCount:0, videoCount:1, videoMinutes:1, name:'Usajili wa Video 1 (Dakika 1)' },
+  COMBO_MONTHLY: { amountTzs:35000, imageCount:1, videoCount:1, videoMinutes:1, name:'Usajili wa Picha 1 + Video 1 (Dakika 1)' }
+});
+const DEFAULT_SNIPPE_SUBSCRIPTION_LINKS = Object.freeze({
+  IMAGE_MONTHLY: 'https://snippe.me/p/EhD5wlWZjl',
+  VIDEO_MONTHLY: 'https://snippe.me/p/SxE0fEWWfR',
+  COMBO_MONTHLY: 'https://snippe.me/p/5u9pTEweS7'
+});
+const settingWrite = db.prepare('INSERT INTO soko_app_settings(setting_key,setting_value,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(setting_key) DO NOTHING');
+for (const [packageId, link] of Object.entries(DEFAULT_SNIPPE_SUBSCRIPTION_LINKS)) {
+  const urlKey = 'SNIPPE_LINK_' + packageId + '_URL';
+  const expiryKey = 'SNIPPE_LINK_' + packageId + '_EXPIRES_AT';
+  settingWrite.run(urlKey,link);
+  settingWrite.run(expiryKey,new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());
+}
 
 const legacyPayments = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='azampesa_payments'").get();
 if (legacyPayments && !db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='legacy_payment_records_unverified'").get()) {
