@@ -1,13 +1,17 @@
 {
-"name": "soko-tanzania",
-"version": "1.0.0",
-"description": "SOKO Tanzania Marketplace, Trader Studio & AzamPesa Auto-Pay Server",
-"main": "server.js",
-"scripts": {
-"start": "node server.js"
-},
-"dependencies": {
-"dotenv": "^16.4.7",
-"express": "^4.21.2"
-}
+  "name": "soko-tanzania",
+  "version": "1.1.0",
+  "description": "SOKO Tanzania Marketplace, Trader Studio and Snippe hosted payment sessions",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node scripts/check-inline.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
 }
