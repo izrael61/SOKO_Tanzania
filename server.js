@@ -438,14 +438,7 @@ app.get('/api/auth/session',(req,res)=>{
 });
 app.post('/api/auth/logout',(req,res)=>{const t=getSessionTrader(req);if(t){const c=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));if(c){const p=c.slice(13).split('.')[0];try{const d=JSON.parse(Buffer.from(p,'base64url').toString());db.prepare('UPDATE soko_sessions SET revoked_at=? WHERE session_id=?').run(Date.now(),d.sid);}catch{}}}res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(process.env.NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});});
 
-// Snippe hosted payment sessions. The session is priced by SOKO and returns a
-// unique payment_link_url. A static dashboard link is not used for variable campaign totals.
-function getSokoPublicBaseUrl() {
-  const raw = String(process.env.APP_BASE_URL || 'https://soko-tanzania.onrender.com').trim();
-  const url = new URL(raw);
-  if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') throw new Error('APP_BASE_URL must use HTTPS in production.');
-  return url.origin;
-}
+// Snippe reusable custom-amount payment link helpers. SOKO does not create Snippe sessions through the API.
 function isSnippeHostedUrl(value) {
   try {
     const url = new URL(String(value || ''));
@@ -511,11 +504,23 @@ button:disabled{opacity:.6;cursor:wait}.hint{background:#f0f7f3;padding:12px;bor
 <input id="admin-password" type="password" autocomplete="current-password" required>
 <label for="payment-link">Snippe custom-amount payment link</label>
 <input id="payment-link" type="url" inputmode="url" placeholder="https://snippe.me/p/your-link" required>
+<button id="load-button" type="button">Load current payment link</button>
 <button id="save-button" type="submit">Save / replace payment link</button>
 </form><div id="status" class="status" role="status" aria-live="polite"></div>
 <p>Only use a reusable custom-amount link. Fixed-amount links will not work for variable SOKO campaign totals.</p>
 </main><script>
 const form=document.getElementById('link-form'),status=document.getElementById('status'),button=document.getElementById('save-button');
+document.getElementById('load-button').addEventListener('click',async()=>{
+ const password=document.getElementById('admin-password').value;
+ if(!password){status.textContent='Enter the administrator password first.';return;}
+ try{
+  const response=await fetch('/admin/api/payment-link',{headers:{'X-SOKO-ADMIN-PASSWORD':password}});
+  const data=await response.json();
+  if(!response.ok||!data.ok)throw new Error(data.error||'Could not load the current payment link.');
+  document.getElementById('payment-link').value=data.paymentLinkUrl||'';
+  status.textContent=data.expiresAt?'Current link expiry: '+new Date(data.expiresAt).toLocaleString():'No saved link is currently configured.';
+ }catch(error){status.textContent=error.message;}
+});
 form.addEventListener('submit',async event=>{
  event.preventDefault();button.disabled=true;button.textContent='Saving...';status.textContent='';
  try{
@@ -528,6 +533,13 @@ form.addEventListener('submit',async event=>{
  finally{button.disabled=false;button.textContent='Save / replace payment link';}
 });
 </script></body></html>`);
+});
+app.get('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:12,keyPrefix:'payment-link-admin-read'}), (req,res) => {
+  const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
+  if (adminPassword.length < 24) return res.status(503).json({ok:false,error:'Admin link manager haijasanidiwa. Weka SOKO_PAYMENT_LINK_ADMIN_PASSWORD (angalau herufi 24) kwenye Render.'});
+  if (!secureTextEqual(req.headers['x-soko-admin-password'], adminPassword)) return res.status(401).json({ok:false,error:'Nenosiri la msimamizi si sahihi.'});
+  const linkInfo=getSnippeReusableLinkInfo();
+  return res.json({ok:true,paymentLinkUrl:linkInfo?linkInfo.baseUrl:'',expiresAt:linkInfo?linkInfo.expiresAt:null});
 });
 app.post('/admin/api/payment-link', rateLimit({windowMs:15*60*1000,max:6,keyPrefix:'payment-link-admin'}), (req,res) => {
   const adminPassword = String(process.env.SOKO_PAYMENT_LINK_ADMIN_PASSWORD || '');
