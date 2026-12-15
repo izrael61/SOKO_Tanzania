@@ -2353,7 +2353,7 @@
         <div><label class="block text-xs font-extrabold mb-1">Dakika kwa kila video</label><input id="azam-video-minutes" type="number" min="1" max="120" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>
         <div><label class="block text-xs font-extrabold mb-1">Namba ya simu ya malipo (Tanzania)</label><input name="traderSnippePhone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX" class="w-full px-3 py-2 rounded-xl border"/></div>
         <div id="azam-ad-push-status" class="hidden p-3 rounded-xl bg-slate-900 text-white text-xs"></div>
-        <button id="azam-ad-pay-btn" type="submit" class="w-full py-3 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Endelea na Snippe — API bado haijaunganishwa</button></form>`;
+        <button id="azam-ad-pay-btn" type="submit" class="w-full py-3 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Tengeneza kiungo cha malipo cha Snippe</button></form>`;
       modal.classList.remove('hidden');
     }
     function getAzamPaymentQuantities(packageId){
@@ -2369,23 +2369,86 @@
       const total=computeAzamMonthlyTotal(packageId),display=document.getElementById('azam-ad-total-display');
       if(display)display.textContent=formatTzs(total);
     }
+    async function refreshTraderFromServer() {
+      try {
+        const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!data.ok || !data.trader) return;
+        const updated = { ...data.trader, logoUrl: data.trader.logoUrl || BRAND_AVATAR_FALLBACK };
+        const index = state.traders.findIndex(item => item.id === updated.id);
+        if (index >= 0) state.traders[index] = { ...state.traders[index], ...updated };
+        else state.traders.unshift(updated);
+        state.loggedInTraderId = updated.id;
+        persistState();
+        renderTradersPortal();
+      } catch (error) {
+        console.warn('Trader refresh after Snippe payment failed:', error.message);
+      }
+    }
+
+    async function watchSnippePayment(refCode, statusBox) {
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        try {
+          const response = await fetch('/api/payments/' + encodeURIComponent(refCode), { credentials: 'same-origin' });
+          if (!response.ok) continue;
+          const result = await response.json();
+          const paymentStatus = result.payment?.status;
+          if (paymentStatus === 'SUCCESS') {
+            if (statusBox) statusBox.textContent = 'Malipo yamethibitishwa na Snippe. Matangazo yako yamewezeshwa kwa siku 30.';
+            await refreshTraderFromServer();
+            showToast('Malipo yamethibitishwa. Matangazo yako yamewezeshwa!');
+            return;
+          }
+          if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED') {
+            if (statusBox) statusBox.textContent = 'Malipo hayajakamilika (' + paymentStatus + '). Unaweza kuanzisha ombi jipya.';
+            return;
+          }
+        } catch (error) {
+          console.warn('Snippe status check failed:', error.message);
+        }
+      }
+      if (statusBox) statusBox.appendChild(document.createTextNode(' Ukaguzi unaendelea kwenye seva; unaweza kufunga ukurasa huu na kurudi baadaye.'));
+    }
+
     async function submitAzamAdFeePayment(e,packageId){
       e.preventDefault();
       const quantities=getAzamPaymentQuantities(packageId),phone=(e.target.elements.traderSnippePhone?.value||'').trim();
       const status=document.getElementById('azam-ad-push-status'),button=document.getElementById('azam-ad-pay-btn');
-      if(!/^(0[67]\d{8}|\+?255[67]\d{8})$/.test(phone.replace(/[\s()-]/g,''))){showToast('Namba ya Tanzania si sahihi.',true);return;}
+      if(!/^(0[67]\\d{8}|\\+?255[67]\\d{8})$/.test(phone.replace(/[\\s()-]/g,''))){showToast('Namba ya Tanzania si sahihi.',true);return;}
       if(!quantities.total||(!quantities.images&&!quantities.videos)){showToast('Weka idadi ya picha au video.',true);return;}
-      if(status){status.classList.remove('hidden');status.textContent='Inaandaa ombi la malipo. Snippe API bado haijaunganishwa; hakuna malipo yatakayotumwa.';}
-      if(button){button.disabled=true;button.textContent='Inahifadhi ombi...';}
+      if(status){status.classList.remove('hidden');status.textContent='Inaomba kiungo cha malipo cha Snippe kwa kiasi hiki...';}
+      if(button){button.disabled=true;button.textContent='Inaandaa kiungo cha Snippe...';}
       try{
         const response=await fetch('/api/payments/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageCount:quantities.images,videoCount:quantities.videos,videoMinutes:quantities.minutes,paymentPhone:phone})});
-        const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kuhifadhi ombi.');
-        if(status)status.textContent='Ombi '+data.refCode+' limehifadhiwa kama PENDING kwa '+formatTzs(data.amountTzs)+'. Snippe API haijaunganishwa bado. Hakuna tangazo lililowashwa.';
-        showToast('Ombi limehifadhiwa kama PENDING. Malipo hayajathibitishwa.');
-      }catch(err){if(status)status.textContent=err.message;showToast(err.message,true);}
-      finally{if(button){button.disabled=false;button.textContent='Endelea na Snippe — API bado haijaunganishwa';}}
+        const data=await response.json();
+        if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutengeneza kiungo cha malipo.');
+        if(status){
+          status.textContent='Ombi '+data.refCode+' la '+formatTzs(data.amountTzs)+' limeundwa. Hali ya sasa: PENDING. Tangazo halijawashwa bado. ';
+          const link=document.createElement('a');
+          link.href=data.paymentLinkUrl;
+          link.target='_blank';
+          link.rel='noopener noreferrer';
+          link.textContent='Fungua kiungo salama cha malipo cha Snippe →';
+          link.className='inline-flex mt-2 px-3 py-2 rounded-lg bg-white text-emerald-900 font-extrabold underline';
+          status.appendChild(link);
+          if(data.expiresAt){
+            const expiry=document.createElement('p');
+            expiry.className='mt-2 text-[11px] text-white/80';
+            expiry.textContent='Kiungo kinaisha: '+new Date(data.expiresAt).toLocaleString();
+            status.appendChild(expiry);
+          }
+        }
+        showToast('Kiungo cha Snippe kimeundwa. Fungua na ukamilishe malipo.');
+        watchSnippePayment(data.refCode,status);
+      }catch(err){
+        if(status)status.textContent=err.message;
+        showToast(err.message,true);
+      }finally{
+        if(button){button.disabled=false;button.textContent='Tengeneza kiungo cha malipo cha Snippe';}
+      }
     }
-
 
     // ==================== BOOST EXISTING AD VIA Snippe ====================
     function openBoostModal(postId) {
