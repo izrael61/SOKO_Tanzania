@@ -1179,8 +1179,7 @@
       orders: [],
       adPayments: [],
       snippeConfig: {
-        platformLipaNamba: '5511990',
-        merchantAccountName: 'SOKO TANZANIA DIGITAL'
+        integrationReady: false
       }
     };
 
@@ -1891,28 +1890,11 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label for="reg-country" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>
-                      <select id="reg-country" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold">
-                        <option value="Dar es Salaam">Dar es Salaam</option>
-                        <option value="Dodoma">Dodoma</option>
-                        <option value="Arusha">Arusha</option>
-                        <option value="Mwanza">Mwanza</option>
-                        <option value="Mbeya">Mbeya</option>
-                        <option value="Zanzibar">Zanzibar</option>
-                        <option value="Morogoro">Morogoro</option>
-                        <option value="Kilimanjaro">Kilimanjaro</option>
-                        <option value="Tanga">Tanga</option>
-                      </select>
+                      <select id="reg-country" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold"><option value="Dar es Salaam">Dar es Salaam</option><option value="Dodoma">Dodoma</option><option value="Arusha">Arusha</option><option value="Mwanza">Mwanza</option><option value="Mbeya">Mbeya</option><option value="Zanzibar">Zanzibar</option><option value="Morogoro">Morogoro</option><option value="Kilimanjaro">Kilimanjaro</option><option value="Tanga">Tanga</option><option value="Iringa">Iringa</option><option value="Kagera">Kagera</option><option value="Geita">Geita</option><option value="Kigoma">Kigoma</option><option value="Lindi">Lindi</option><option value="Manyara">Manyara</option><option value="Mara">Mara</option><option value="Mtwara">Mtwara</option><option value="Njombe">Njombe</option><option value="Pwani">Pwani</option><option value="Rukwa">Rukwa</option><option value="Ruvuma">Ruvuma</option><option value="Shinyanga">Shinyanga</option><option value="Simiyu">Simiyu</option><option value="Singida">Singida</option><option value="Songwe">Songwe</option><option value="Tabora">Tabora</option></select>
                     </div>
                     <div>
                       <label for="reg-industry" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya Biashara</label>
-                      <select id="reg-industry" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold">
-                        <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
-                        <option value="Phones & Electronics">Phones &amp; Electronics</option>
-                        <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
-                        <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
-                        <option value="Home & Living">Home &amp; Living</option>
-                        <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
-                      </select>
+                      <select id="reg-industry" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold"><option value="Phones &amp; Electronics">Phones &amp; Electronics</option><option value="Fashion &amp; Footwear">Fashion &amp; Footwear</option><option value="Vehicles &amp; Motors">Vehicles &amp; Motors</option><option value="Food &amp; Agribusiness">Food &amp; Agribusiness</option><option value="Home &amp; Living">Home &amp; Living</option><option value="Beauty &amp; Cosmetics">Beauty &amp; Cosmetics</option><option value="Education &amp; Books">Education &amp; Books</option><option value="Health &amp; Medical">Health &amp; Medical</option><option value="Construction &amp; Hardware">Construction &amp; Hardware</option><option value="Services &amp; Real Estate">Services &amp; Real Estate</option><option value="Sports &amp; Kids">Sports &amp; Kids</option></select>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1921,8 +1903,8 @@
                       <input id="reg-whatsapp" type="tel" required placeholder="255712000000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
                     </div>
                     <div>
-                      <label for="reg-lipa" class="block text-xs font-extrabold text-soko-azam mb-1">Namba ya Snippe Lipa Hapa (Au Acha Chaguo-Msingi)</label>
-                      <input id="reg-lipa" type="text" placeholder="mfano: 5511990" class="w-full px-3.5 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm font-bold" />
+                      <label for="reg-lipa" class="block text-xs font-extrabold text-soko-azam mb-1">Snippe API (itaunganishwa baadaye)</label>
+                      <input id="reg-lipa" type="text" placeholder="Snippe API bado haijaunganishwa" disabled class="w-full px-3.5 py-2.5 rounded-2xl bg-blue-50/60 border border-blue-200 text-sm font-bold" />
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2004,13 +1986,13 @@
                     : 'Lipia Ada ya Matangazo kwa Snippe (Usajili wa Kila Mwezi)'}
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Viwango vya matangazo ya kila mwezi (Monthly Subscription): <strong>Video 1 (Dakika 1) = TZS 1,000/=</strong> na <strong>Picha 1 = TZS 500/=</strong>. Malipo yanafanyika moja kwa moja kwenda Snippe Lipa Hapa (<strong>${escapeHtml(state.snippeConfig.platformLipaNamba)}</strong>). <em>Kumbuka: Mabadiliko ya viwango au masharti yanaweza kutokea kabla mwezi haujaisha.</em>
+                  Bei za mwezi: <strong>Picha 1 = TZS 5,000</strong> na <strong>Video 1 kwa dakika 1 = TZS 30,000</strong>. Snippe API bado inasubiri taarifa rasmi; kwa sasa hakuna malipo yanayotumwa wala matangazo yanayoamilishwa.
                 </p>
               </div>
               <div class="shrink-0 bg-white px-4 py-3 rounded-2xl border border-blue-200 text-right">
-                <p class="text-[10px] font-extrabold uppercase text-slate-500">Snippe Lipa Hapa (Platform)</p>
-                <p class="text-lg font-black text-soko-azam">${escapeHtml(state.snippeConfig.platformLipaNamba)}</p>
-                <p class="text-[11px] font-bold text-soko-emeraldDeep">${escapeHtml(state.azamConfig.merchantAccountName)}</p>
+                <p class="text-[10px] font-extrabold uppercase text-slate-500">Hali ya Muunganisho</p>
+                <p class="text-lg font-black text-soko-emerald">Inasubiri API</p>
+                <p class="text-[11px] font-bold text-slate-500">Snippe credentials hazijawekwa</p>
               </div>
             </div>
 
@@ -2022,7 +2004,7 @@
                     <h3 class="text-base font-extrabold text-soko-emeraldDeep">${escapeHtml(pkg.name)}</h3>
                     <p class="text-2xl font-black text-soko-emeraldDeep">${formatTzs(pkg.feeTzs)} <span class="text-xs font-bold text-slate-500">/ mwezi</span></p>
                     <p class="text-xs text-slate-600 pt-1">✓ ${escapeHtml(pkg.mediaAccess)}</p>
-                    <p class="text-[11px] text-slate-500">• Muda: Mwezi 1 (Siku 30) — mabadiliko yanaweza kutokea kabla mwezi kuisha.</p>
+                    <p class="text-[11px] text-slate-500">• Muda: Mwezi 1 (Siku 30).</p>
                   </div>
                   <button type="button" onclick="openAzamAdFeeModal('${escapeHtml(pkg.id)}')" class="w-full py-2.5 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
                     ${hasAdAccess ? 'Ongeza / Lipia Mwezi Mwingine' : 'Lipia Sasa kwa Snippe'}
@@ -2162,7 +2144,7 @@
         return;
       }
       if (trader) trader.snippePaymentPhone = val;
-      state.azamConfig.platformLipaNamba = val;
+      state.snippeConfig.integrationReady = false;
       persistState();
       renderHomeDashboard();
       renderShopView();
