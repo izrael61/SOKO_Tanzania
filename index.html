@@ -2189,63 +2189,85 @@
       showToast('Umetoka kwenye Trader Studio.');
     }
 
-    function handleTraderCreateProduct(e) {
+    async function handleTraderCreateProduct(e) {
       e.preventDefault();
-      const trader = getLoggedInTrader();
-      if (!trader) return;
+      const trader=getLoggedInTrader();
+      if(!trader)return;
 
-      if (!trader.adAccessPaid) {
-        showToast('Tafadhali lipia ada ya matangazo kwanza.', true);
-        openAzamAdFeeModal('IMAGE_MONTHLY');
+      const productTitle=(document.getElementById('tp-title')?.value||'').trim();
+      const caption=(document.getElementById('tp-caption')?.value||'').trim();
+      const priceTzs=Math.max(500,Math.round(parseFloat(document.getElementById('tp-price')?.value||'0')));
+      const category=document.getElementById('tp-category')?.value||'Fashion & Footwear';
+      const mediaType=document.getElementById('tp-media-type')?.value||'image';
+      const rawUrl=(document.getElementById('tp-image')?.value||'').trim();
+      const fileInput=document.getElementById('tp-media-file');
+      const file=fileInput?.files?.[0];
+      const imgs=CATEGORY_IMAGES[category]||CATEGORY_IMAGES['Fashion & Footwear'];
+      const expectedSlot=(trader.adSlots||[]).find(slot=>slot.mediaType===mediaType&&slot.status==='AVAILABLE'&&Date.parse(slot.expiresAt)>Date.now());
+      if(!expectedSlot){
+        showToast(mediaType==='image'?'Huna usajili wa picha uliobaki. Chagua Picha 1 au Combo.':'Huna usajili wa video uliobaki. Chagua Video 1 au Combo.',true);
+        openAzamAdFeeModal(mediaType==='image'?'IMAGE_MONTHLY':'VIDEO_MONTHLY');
         return;
       }
+      if(file){
+        const allowed=mediaType==='image'?['image/jpeg','image/png','image/webp','image/gif']:['video/mp4','video/webm','video/quicktime'];
+        const limit=mediaType==='image'?8*1024*1024:10*1024*1024;
+        if(!allowed.includes(file.type)){showToast(mediaType==='image'?'Picha lazima iwe JPG, PNG, WebP au GIF.':'Video lazima iwe MP4, WebM au MOV.',true);return;}
+        if(file.size>limit){showToast('Faili limezidi ukubwa unaoruhusiwa.',true);return;}
+      }
+      if(mediaType==='video'&&!file&&!/^https:\/\//i.test(rawUrl)){
+        showToast('Pakia video ya dakika 1 au weka kiungo salama cha video.',true);return;
+      }
+      if(mediaType==='image'&&!file&&!rawUrl){
+        // Use the existing catalogue image as a fallback if the trader has no upload/link.
+      }
 
-      const productTitle = (document.getElementById('tp-title')?.value || '').trim();
-      const caption = (document.getElementById('tp-caption')?.value || '').trim();
-      const priceTzs = Math.max(500, Math.round(parseFloat(document.getElementById('tp-price')?.value || '10000')));
-      const category = document.getElementById('tp-category')?.value || 'Fashion & Footwear';
-      const mediaType = document.getElementById('tp-media-type')?.value || 'image';
-      const rawUrl = (document.getElementById('tp-image')?.value || '').trim();
-      const fileInput = document.getElementById('tp-media-file');
-      const file = fileInput?.files?.[0];
-      const imgs = CATEGORY_IMAGES[category] || CATEGORY_IMAGES['Fashion & Footwear'];
-
-      const finalizePublish = (uploadedDataUrl) => {
-        const isVideo = mediaType === 'video' || (file && file.type.startsWith('video/'));
-        const finalMedia = uploadedDataUrl || sanitizeMediaUrl(rawUrl, imgs.primary);
-
-        state.posts.unshift({
-          id: 'POST-' + Math.floor(1000 + Math.random() * 9000),
-          businessId: trader.id,
-          timestamp: 'Sasa hivi',
-          sponsored: true,
-          mediaType: isVideo ? 'video' : 'image',
-          videoUrl: isVideo ? finalMedia : '',
-          caption,
-          productTitle,
-          category,
-          priceTzs,
-          unit: 'Kipande 1 / Huduma',
-          imageUrl: isVideo ? imgs.primary : finalMedia,
-          likes: 1,
-          liked: false,
-          impressions: 1200,
-          comments: []
-        });
-
-        e.target.reset();
-        persistState();
-        renderShopView();
-        renderTradersPortal();
-        showToast(isVideo ? 'Tangazo lako la Video limechapishwa hewani!' : 'Tangazo lako la Picha limechapishwa hewani!');
+      const publish=async uploadedDataUrl=>{
+        const mediaUrl=uploadedDataUrl||sanitizeMediaUrl(rawUrl,mediaType==='image'?imgs.primary:'');
+        if(!mediaUrl){showToast('Pakia faili au weka link ya matangazo.',true);return;}
+        const submitButton=e.target.querySelector('button[type="submit"]');
+        if(submitButton){submitButton.disabled=true;submitButton.textContent='Inachapisha tangazo...';}
+        try{
+          const response=await fetch('/api/posts',{
+            method:'POST',credentials:'same-origin',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+              productTitle,caption,priceTzs,category,mediaType,mediaUrl,
+              posterUrl:imgs.primary,unit:'Kipande 1 / Huduma'
+            })
+          });
+          const data=await response.json();
+          if(!response.ok||!data.ok){
+            if(response.status===402){
+              showToast(data.error||'Usajili wa aina hii ya tangazo umeisha au umetumika.',true);
+              openAzamAdFeeModal(mediaType==='image'?'IMAGE_MONTHLY':'VIDEO_MONTHLY');
+            }else showToast(data.error||'Imeshindikana kuchapisha tangazo.',true);
+            return;
+          }
+          const post={...data.post,serverManaged:true,timestamp:'Sasa hivi'};
+          state.posts=state.posts.filter(item=>item.id!==post.id);
+          state.posts.unshift(post);
+          e.target.reset();
+          persistState();
+          await refreshTraderFromServer();
+          renderShopView();
+          renderTradersPortal();
+          scheduleShopExpiryRefresh();
+          showToast(mediaType==='video'?'Video yako ya dakika 1 imechapishwa.':'Picha yako imechapishwa.');
+        }catch(error){
+          console.error('Server post publish failed:',error.message);
+          showToast('Imeshindikana kuwasiliana na seva. Jaribu tena.',true);
+        }finally{
+          if(submitButton){submitButton.disabled=false;submitButton.textContent='Chapisha Tangazo Hewani →';}
+        }
       };
-
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = ev => finalizePublish(typeof ev.target?.result === 'string' ? ev.target.result : '');
+      if(file){
+        const reader=new FileReader();
+        reader.onload=ev=>{if(typeof ev.target?.result==='string')publish(ev.target.result);else showToast('Imeshindikana kusoma faili.',true);};
+        reader.onerror=()=>showToast('Imeshindikana kusoma faili.',true);
         reader.readAsDataURL(file);
-      } else {
-        finalizePublish('');
+      }else{
+        publish('');
       }
     }
 
