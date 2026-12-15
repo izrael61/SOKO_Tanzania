@@ -2389,10 +2389,11 @@
 
     async function watchSnippePayment(refCode, statusBox, button, expiresAt) {
       let terminal = false;
-      const parsedExpiry = Number.isFinite(Number(expiresAt)) && String(expiresAt).trim() !== ''
+      const hasNumericExpiry = expiresAt !== null && expiresAt !== undefined && String(expiresAt).trim() !== '' && Number.isFinite(Number(expiresAt));
+      const parsedExpiry = hasNumericExpiry
         ? (Number(expiresAt) < 1e12 ? Number(expiresAt) * 1000 : Number(expiresAt))
         : Date.parse(expiresAt || '');
-      const expiryMs = Number.isFinite(parsedExpiry) ? parsedExpiry : Date.now() + 60 * 60 * 1000;
+      const expiryMs = Number.isFinite(parsedExpiry) && parsedExpiry > Date.now() ? parsedExpiry : Date.now() + 60 * 60 * 1000;
       const clearExpiryTimer = () => { if (expiryTimer) clearTimeout(expiryTimer); };
       const showRetry = (message) => {
         terminal = true;
