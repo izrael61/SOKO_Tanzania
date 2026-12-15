@@ -649,7 +649,7 @@ function grantMonthlyAdvertisingAccess(traderId,payment,completedAt) {
   db.prepare('UPDATE traders SET ad_access_paid=?,ad_plan_name=?,ad_expires_at=? WHERE id=?')
     .run(summary.adAccessPaid?1:0,summary.adPlanName,expiresAt,traderId);
 }
-function applySnippeWebhook(event, rawBody) {function applySnippeWebhook(event, rawBody) {
+function applySnippeWebhook(event, rawBody) {
   const eventId = String(event.id || crypto.createHash('sha256').update(rawBody).digest('hex'));
   const eventType = String(event.type || '');
   const data = event.data || {};
@@ -739,7 +739,7 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
     return res.status(500).json({ok:false,error:'Imeshindikana kuandaa malipo. Jaribu tena.'});
   }
 });
-app.post('/webhooks/snippe'app.post('/webhooks/snippe',(req,res)=>{
+app.post('/webhooks/snippe',(req,res)=>{
   try{
     const event=verifySnippeWebhook(req);
     const result=applySnippeWebhook(event,req.rawBody.toString('utf8'));
