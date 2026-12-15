@@ -513,20 +513,24 @@ app.post('/api/auth/login',rateLimit({windowMs:15*60*1000,max:10,keyPrefix:'logi
   if(trader.locked_until&&Date.now()<trader.locked_until)return res.status(423).json({ok:false,error:'Akaunti imefungwa kwa muda kwa usalama.'});
   if(!verifyPassword(password,trader.password_hash)){const n=(trader.failed_logins||0)+1;db.prepare('UPDATE traders SET failed_logins=?,locked_until=? WHERE id=?').run(n,n>=5?Date.now()+900000:0,trader.id);return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});}
   db.prepare('UPDATE traders SET failed_logins=0,locked_until=0 WHERE id=?').run(trader.id);issueSessionCookie(res,trader.id);
-  return res.json({ok:true,trader:{id:trader.id,name:trader.name,handle:trader.handle,email:trader.login_method==='email'?trader.login_identifier:'',loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,country:trader.country,city:trader.city,industry:trader.industry,whatsapp:trader.whatsapp,logoUrl:trader.logo_url,verified:Boolean(trader.verified),adAccessPaid:hasActiveAdvertising(trader),adPlanName:trader.ad_plan_name||'',followers:trader.followers}});
+  const adSummary=getTraderAdSummary(trader.id);
+  return res.json({ok:true,trader:{id:trader.id,name:trader.name,handle:trader.handle,email:trader.login_method==='email'?trader.login_identifier:'',loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,country:trader.country,city:trader.city,industry:trader.industry,whatsapp:trader.whatsapp,logoUrl:trader.logo_url,verified:Boolean(trader.verified),adAccessPaid:adSummary.adAccessPaid,adPlanName:adSummary.adPlanName,adSubscriptions:adSummary.subscriptions,adSlots:adSummary.slots,availableImageSlots:adSummary.availableImageSlots,availableVideoSlots:adSummary.availableVideoSlots,followers:trader.followers}});
  }catch(err){console.error('Login error:',err.message);return res.status(500).json({ok:false,error:'Hitilafu ya seva wakati wa kuingia.'});}
 });
 app.get('/api/auth/session',(req,res)=>{
   const trader=getSessionTrader(req);
   if(!trader)return res.status(401).json({ok:false,error:'Hujaingia.'});
+  const adSummary=getTraderAdSummary(trader.id);
   return res.json({ok:true,trader:{
     id:trader.id,name:trader.name,handle:trader.handle,
     email:trader.login_method==='email'?trader.login_identifier:'',
     loginMethod:trader.login_method,loginIdentifier:trader.login_identifier,
     country:trader.country,city:trader.city,industry:trader.industry,
     whatsapp:trader.whatsapp||'',logoUrl:trader.logo_url||'',
-    verified:Boolean(trader.verified),adAccessPaid:Boolean(trader.ad_access_paid),
-    adPlanName:trader.ad_plan_name||'',followers:trader.followers||0
+    verified:Boolean(trader.verified),adAccessPaid:adSummary.adAccessPaid,
+    adPlanName:adSummary.adPlanName,adSubscriptions:adSummary.subscriptions,
+    adSlots:adSummary.slots,availableImageSlots:adSummary.availableImageSlots,
+    availableVideoSlots:adSummary.availableVideoSlots,followers:trader.followers||0
   }});
 });
 app.post('/api/auth/logout',(req,res)=>{const t=getSessionTrader(req);if(t){const c=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));if(c){const p=c.slice(13).split('.')[0];try{const d=JSON.parse(Buffer.from(p,'base64url').toString());db.prepare('UPDATE soko_sessions SET revoked_at=? WHERE session_id=?').run(Date.now(),d.sid);}catch{}}}res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+(process.env.NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});});
