@@ -120,6 +120,21 @@ CREATE TABLE IF NOT EXISTS snippe_webhook_events (
 
 CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON soko_payments(provider_reference);
 CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON soko_payments(provider_payment_reference);
+CREATE TABLE IF NOT EXISTS soko_app_settings (
+  setting_key TEXT PRIMARY KEY,
+  setting_value TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS snippe_payment_exceptions (
+  event_id TEXT PRIMARY KEY,
+  payment_ref TEXT NOT NULL,
+  expected_amount_tzs INTEGER NOT NULL,
+  received_amount_tzs INTEGER,
+  received_currency TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (payment_ref) REFERENCES soko_payments(ref_code)
+);
 
 CREATE TABLE IF NOT EXISTS soko_sessions (
   session_id TEXT PRIMARY KEY,
