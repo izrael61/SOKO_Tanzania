@@ -107,7 +107,7 @@ The owner-only link manager is available at:
 
 `https://soko-tanzania.onrender.com/admin/payment-link`
 
-Enter the administrator password and use **Load current payment link** to see the saved URL/expiry, or paste a replacement Snippe **reusable custom-amount** link and save it. SOKO stores it in SQLite and starts a seven-day validity window. A replacement link becomes active immediately, without changing code, committing to GitHub, or redeploying. SOKO stops issuing a link when its seven-day window expires, which avoids sending traders to an old URL if the weekly replacement was missed.
+Enter the administrator password and use **Load current payment link** to see the saved URL and validity mode, or paste a replacement Snippe **reusable custom-amount** link and save it. Choose **Permanent / reusable** if Snippe confirms that the link does not expire; SOKO will not apply a local expiry cutoff. Choose **Weekly refresh** if the provider link expires after seven days; SOKO then stops issuing it after seven days and requires a fresh link. In either mode, a replacement becomes active immediately, without changing code, committing to GitHub, or redeploying.
 
 The link manager accepts HTTPS Snippe reusable links in the `https://snippe.me/p/...` or `https://snippe.me/pay/...` format. When saved, any existing `meta` query parameter is removed; SOKO adds a unique transaction reference for each trader.
 
@@ -116,7 +116,6 @@ The link manager accepts HTTPS Snippe reusable links in the `https://snippe.me/p
 Add these environment variables in Render:
 
 ```env
-SNIPPE_WEBHOOK_URL=https://soko-tanzania.onrender.com/webhooks/snippe
 SNIPPE_WEBHOOK_SECRET=your_snippe_webhook_signing_secret
 SOKO_PAYMENT_LINK_ADMIN_PASSWORD=a_unique_random_password_at_least_24_characters
 ```
