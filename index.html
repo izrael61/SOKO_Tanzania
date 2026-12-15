@@ -1221,6 +1221,13 @@
         .replace(/'/g, '&#39;');
     }
 
+    function normalizeTzPhoneClient(value) {
+      const digits = String(value || '').trim().replace(/\D/g, '');
+      if (/^255[67]\d{8}$/.test(digits)) return digits;
+      if (/^0[67]\d{8}$/.test(digits)) return '255' + digits.slice(1);
+      return '';
+    }
+
     function formatTzs(amount) {
       const num = Math.round(Number(amount) || 0);
       return 'TZS ' + num.toLocaleString('en-US');
@@ -1900,7 +1907,7 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label for="reg-whatsapp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp</label>
-                      <input id="reg-whatsapp" type="tel" required placeholder="255712000000" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
+                      <input id="reg-whatsapp" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
                     </div>
 
                   </div>
@@ -2283,7 +2290,7 @@
             </div>
             <div>
               <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya Simu</label>
-              <input name="phone" type="tel" required placeholder="07XX XXX XXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
+              <input name="phone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
             </div>
           </div>
 
@@ -2308,7 +2315,9 @@
       const qty = Math.max(1, parseInt(e.target.elements.qty.value || '1', 10));
       const dest = (e.target.elements.dest.value || '').trim();
       const buyer = (e.target.elements.buyer.value || '').trim();
-      const phone = (e.target.elements.phone.value || '').trim();
+      const rawPhone = (e.target.elements.phone.value || '').trim();
+      const phone = normalizeTzPhoneClient(rawPhone);
+      if (!phone) { showToast('Namba ya simu lazima iwe namba sahihi ya Tanzania ya 06 au 07.', true); return; }
       const totalTzs = post.priceTzs * qty;
 
       const order = {
@@ -2342,7 +2351,7 @@
         <form onsubmit="submitAzamAdFeePayment(event,'${escapeHtml(pkg.id)}')" class="mt-4 space-y-3">
         ${combo?`<div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-extrabold mb-1">Idadi ya picha (5,000 kila moja)</label><input id="snippe-img-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div><div><label class="block text-xs font-extrabold mb-1">Idadi ya video (30,000 kwa dakika)</label><input id="snippe-vid-qty" type="number" min="0" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div></div>`: `<div><label class="block text-xs font-extrabold mb-1">${pkg.mediaType==='video'?'Idadi ya video':'Idadi ya picha'}</label><input id="snippe-single-qty" type="number" min="1" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>`}
         <div><label class="block text-xs font-extrabold mb-1">Dakika kwa kila video</label><input id="azam-video-minutes" type="number" min="1" max="120" value="1" oninput="recalcAzamMonthlyTotal('${pkg.id}')" class="w-full px-3 py-2 rounded-xl border"/></div>
-        <div><label class="block text-xs font-extrabold mb-1">Namba ya simu ya malipo (Tanzania)</label><input name="traderAzamPhone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX" class="w-full px-3 py-2 rounded-xl border"/></div>
+        <div><label class="block text-xs font-extrabold mb-1">Namba ya simu ya malipo (Tanzania)</label><input name="traderSnippePhone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX" class="w-full px-3 py-2 rounded-xl border"/></div>
         <div id="azam-ad-push-status" class="hidden p-3 rounded-xl bg-slate-900 text-white text-xs"></div>
         <button id="azam-ad-pay-btn" type="submit" class="w-full py-3 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Endelea na Snippe — API bado haijaunganishwa</button></form>`;
       modal.classList.remove('hidden');
@@ -2362,7 +2371,7 @@
     }
     async function submitAzamAdFeePayment(e,packageId){
       e.preventDefault();
-      const quantities=getAzamPaymentQuantities(packageId),phone=(e.target.elements.traderAzamPhone?.value||'').trim();
+      const quantities=getAzamPaymentQuantities(packageId),phone=(e.target.elements.traderSnippePhone?.value||'').trim();
       const status=document.getElementById('azam-ad-push-status'),button=document.getElementById('azam-ad-pay-btn');
       if(!/^(0[67]\d{8}|\+?255[67]\d{8})$/.test(phone.replace(/[\s()-]/g,''))){showToast('Namba ya Tanzania si sahihi.',true);return;}
       if(!quantities.total||(!quantities.images&&!quantities.videos)){showToast('Weka idadi ya picha au video.',true);return;}
