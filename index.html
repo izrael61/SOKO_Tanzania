@@ -2393,7 +2393,7 @@
       const parsedExpiry = hasNumericExpiry
         ? (Number(expiresAt) < 1e12 ? Number(expiresAt) * 1000 : Number(expiresAt))
         : Date.parse(expiresAt || '');
-      const expiryMs = Number.isFinite(parsedExpiry) && parsedExpiry > Date.now() ? parsedExpiry : Date.now() + 60 * 60 * 1000;
+      const expiryMs = Number.isFinite(parsedExpiry) ? parsedExpiry : null;
       const previousExpiryTimer = button && button.dataset.snippeExpiryTimer;
       if (previousExpiryTimer) clearTimeout(Number(previousExpiryTimer));
       let expiryTimer = null;
@@ -2412,18 +2412,20 @@
           button.textContent = 'Omba kiungo kipya cha malipo';
         }
       };
-      expiryTimer = setTimeout(() => {
-        if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
-        if (terminal) return;
-        if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
-        if (button) {
-          button.onclick = null;
-          button.type = 'submit';
-          button.disabled = false;
-          button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
-        }
-      }, Math.max(0, expiryMs - Date.now()));
-      if (button) button.dataset.snippeExpiryTimer = String(expiryTimer);
+      if (expiryMs !== null) {
+        expiryTimer = setTimeout(() => {
+          if (button && button.dataset.snippeExpiryTimer === String(expiryTimer)) delete button.dataset.snippeExpiryTimer;
+          if (terminal) return;
+          if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
+          if (button) {
+            button.onclick = null;
+            button.type = 'submit';
+            button.disabled = false;
+            button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
+          }
+        }, Math.max(0, expiryMs - Date.now()));
+      }
+      if (button && expiryTimer) button.dataset.snippeExpiryTimer = String(expiryTimer);
 
       for (let attempt = 0; attempt < 40; attempt += 1) {
         await new Promise(resolve => setTimeout(resolve, 3000));
@@ -2464,7 +2466,7 @@
       if (statusBox && !terminal) {
         statusBox.appendChild(document.createTextNode(' Malipo bado yanasubiri uthibitisho. Unaweza kuangalia hali tena; usitengeneze ombi jingine wakati hili bado linasubiri.'));
       }
-      if (button && !terminal && Date.now() < expiryMs) {
+      if (button && !terminal && (expiryMs === null || Date.now() < expiryMs)) {
         button.type = 'button';
         button.disabled = false;
         button.textContent = 'Angalia hali ya malipo';
