@@ -2132,23 +2132,6 @@
         </div>`;
     }
 
-    function handleUpdateAzamLipaNamba(e) {
-      e.preventDefault();
-      const trader = getLoggedInTrader();
-      const val = (document.getElementById('azam-lipa-input')?.value || '').trim().replace(/\s+/g, '');
-      if (!val || val.length < 5) {
-        showToast('Tafadhali weka namba sahihi ya Snippe API.', true);
-        return;
-      }
-      if (trader) trader.snippePaymentPhone = val;
-      state.snippeConfig.integrationReady = false;
-      persistState();
-      renderHomeDashboard();
-      renderShopView();
-      renderTradersPortal();
-      showToast('Snippe API bado haijaunganishwa.');
-    }
-
     async function handleTraderLogin(e) {
       e.preventDefault();
       const identifier=(document.getElementById('login-identifier')?.value||'').trim();
