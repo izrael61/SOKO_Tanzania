@@ -534,7 +534,7 @@ form.addEventListener('submit',async event=>{
   const response=await fetch('/admin/api/payment-link',{method:'POST',headers:{'Content-Type':'application/json','X-SOKO-ADMIN-PASSWORD':document.getElementById('admin-password').value},body:JSON.stringify({paymentLinkUrl:document.getElementById('payment-link').value,validityMode:document.getElementById('validity-mode').value})});
   const data=await response.json();
   if(!response.ok||!data.ok)throw new Error(data.error||'Could not save the payment link.');
-  status.textContent='Payment link saved. SOKO will use it immediately.\nLocal expiry: '+new Date(data.expiresAt).toLocaleString();
+  status.textContent='Payment link saved. SOKO will use it immediately.\\n'+(data.expiresAt?'SOKO validity cutoff: '+new Date(data.expiresAt).toLocaleString():'Permanent mode selected; SOKO will not apply a local expiry cutoff.');
   document.getElementById('admin-password').value='';
  }catch(error){status.textContent=error.message;}
  finally{button.disabled=false;button.textContent='Save / replace payment link';}
