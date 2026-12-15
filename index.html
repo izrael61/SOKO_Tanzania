@@ -2387,7 +2387,31 @@
       }
     }
 
-    async function watchSnippePayment(refCode, statusBox) {
+    async function watchSnippePayment(refCode, statusBox, button, expiresAt) {
+      let terminal = false;
+      const parsedExpiry = Number.isFinite(Number(expiresAt)) && String(expiresAt).trim() !== ''
+        ? (Number(expiresAt) < 1e12 ? Number(expiresAt) * 1000 : Number(expiresAt))
+        : Date.parse(expiresAt || '');
+      const expiryMs = Number.isFinite(parsedExpiry) ? parsedExpiry : Date.now() + 60 * 60 * 1000;
+      const clearExpiryTimer = () => { if (expiryTimer) clearTimeout(expiryTimer); };
+      const showRetry = (message) => {
+        terminal = true;
+        clearExpiryTimer();
+        if (statusBox) statusBox.textContent = message;
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'Tengeneza kiungo kipya cha malipo';
+        }
+      };
+      let expiryTimer = setTimeout(() => {
+        if (terminal) return;
+        if (statusBox) statusBox.appendChild(document.createTextNode(' Kiungo hiki kimefikia muda wake wa mwisho. Unaweza kutengeneza kiungo kipya cha malipo sasa.'));
+        if (button) {
+          button.disabled = false;
+          button.textContent = 'Kiungo kimeisha muda — tengeneza kipya';
+        }
+      }, Math.max(0, expiryMs - Date.now()));
+
       for (let attempt = 0; attempt < 40; attempt += 1) {
         await new Promise(resolve => setTimeout(resolve, 3000));
         try {
@@ -2396,20 +2420,28 @@
           const result = await response.json();
           const paymentStatus = result.payment?.status;
           if (paymentStatus === 'SUCCESS') {
+            terminal = true;
+            clearExpiryTimer();
             if (statusBox) statusBox.textContent = 'Malipo yamethibitishwa na Snippe. Matangazo yako yamewezeshwa kwa siku 30.';
+            if (button) {
+              button.disabled = true;
+              button.textContent = 'Malipo yamethibitishwa';
+            }
             await refreshTraderFromServer();
             showToast('Malipo yamethibitishwa. Matangazo yako yamewezeshwa!');
             return;
           }
           if (paymentStatus === 'FAILED' || paymentStatus === 'CANCELLED') {
-            if (statusBox) statusBox.textContent = 'Malipo hayajakamilika (' + paymentStatus + '). Unaweza kuanzisha ombi jipya.';
+            showRetry('Malipo hayajakamilika (' + paymentStatus + '). Unaweza kuomba kiungo kipya cha malipo.');
             return;
           }
         } catch (error) {
           console.warn('Snippe status check failed:', error.message);
         }
       }
-      if (statusBox) statusBox.appendChild(document.createTextNode(' Ukaguzi unaendelea kwenye seva; unaweza kufunga ukurasa huu na kurudi baadaye.'));
+      if (statusBox && !terminal) {
+        statusBox.appendChild(document.createTextNode(' Malipo bado yanasubiri uthibitisho. Kitufe cha kuomba kiungo kipya kitapatikana kikao hiki kikisha muda au Snippe ikiripoti kuwa malipo yameshindwa.'));
+      }
     }
 
     async function submitAzamAdFeePayment(e,packageId){
@@ -2418,12 +2450,15 @@
       const status=document.getElementById('azam-ad-push-status'),button=document.getElementById('azam-ad-pay-btn');
       if(!/^(0[67]\\d{8}|\\+?255[67]\\d{8})$/.test(phone.replace(/[\\s()-]/g,''))){showToast('Namba ya Tanzania si sahihi.',true);return;}
       if(!quantities.total||(!quantities.images&&!quantities.videos)){showToast('Weka idadi ya picha au video.',true);return;}
-      if(status){status.classList.remove('hidden');status.textContent='Inaomba kiungo cha malipo cha Snippe kwa kiasi hiki...';}
+      if(status){status.classList.remove('hidden');status.textContent='Inaomba kiungo kipya cha malipo cha Snippe kwa kiasi hiki...';}
       if(button){button.disabled=true;button.textContent='Inaandaa kiungo cha Snippe...';}
+      let sessionCreated = false;
       try{
         const response=await fetch('/api/payments/initiate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageCount:quantities.images,videoCount:quantities.videos,videoMinutes:quantities.minutes,paymentPhone:phone})});
         const data=await response.json();
         if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutengeneza kiungo cha malipo.');
+        sessionCreated = true;
+        if(button){button.disabled=true;button.textContent='Malipo yanasubiri uthibitisho...';}
         if(status){
           status.textContent='Ombi '+data.refCode+' la '+formatTzs(data.amountTzs)+' limeundwa. Hali ya sasa: PENDING. Tangazo halijawashwa bado. ';
           const link=document.createElement('a');
@@ -2441,12 +2476,15 @@
           }
         }
         showToast('Kiungo cha Snippe kimeundwa. Fungua na ukamilishe malipo.');
-        watchSnippePayment(data.refCode,status);
+        watchSnippePayment(data.refCode,status,button,data.expiresAt);
       }catch(err){
         if(status)status.textContent=err.message;
         showToast(err.message,true);
       }finally{
-        if(button){button.disabled=false;button.textContent='Tengeneza kiungo cha malipo cha Snippe';}
+        if(button && !sessionCreated){
+          button.disabled=false;
+          button.textContent='Tengeneza kiungo cha malipo cha Snippe';
+        }
       }
     }
 
