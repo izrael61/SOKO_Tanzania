@@ -334,7 +334,7 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
             </div>
             <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Snippe Auto-Pay (Trader Ads)</h2>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara hulipia vifurushi vya matangazo kupitia AzamPesa Lipa Hapa ndani ya Trader Studio na kufungua matangazo mara moja.</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Wafanyabiashara wataweza kulipia matangazo kupitia Snippe baada ya kuunganishwa kwa API rasmi.</p>
           </div>
         </div>
       </div>
@@ -773,13 +773,18 @@
             <div class="lg:col-span-3">
               <label for="shop-category" class="sr-only">Chuja kwa Sekta</label>
               <select id="shop-category" onchange="renderShopView()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-bold text-soko-emeraldDeep">
-                <option value="ALL">Sekta Zote za Biashara</option>
-                <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
+                                <option value="ALL">Sekta Zote za Biashara</option>
                 <option value="Phones & Electronics">Phones &amp; Electronics</option>
+                <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
                 <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
                 <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
                 <option value="Home & Living">Home &amp; Living</option>
                 <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
+                <option value="Education & Books">Education &amp; Books</option>
+                <option value="Health & Medical">Health &amp; Medical</option>
+                <option value="Construction & Hardware">Construction &amp; Hardware</option>
+                <option value="Services & Real Estate">Services &amp; Real Estate</option>
+                <option value="Sports & Kids">Sports &amp; Kids</option>
               </select>
             </div>
 
@@ -1838,7 +1843,7 @@
               <div class="space-y-2 pt-3 border-t border-white/15 text-xs text-emerald-100/90">
                 <p class="font-extrabold text-soko-tangerineGlow uppercase tracking-wider">Hatua za Kuanza Kutangaza</p>
                 <p>1. Sajili duka lako rasmi au ingia na akaunti yako.</p>
-                <p>2. Lipia kifurushi cha matangazo kwa AzamPesa Lipa Hapa.</p>
+                <p>2. Lipia kifurushi cha matangazo kwa Snippe.</p>
                 <p>3. Pakia matangazo ya Picha na Video mikoani kote.</p>
               </div>
             </div>
@@ -1856,8 +1861,8 @@
               ${isLogin ? `
                 <form onsubmit="handleTraderLogin(event)" class="space-y-4">
                   <div>
-                    <label for="login-identifier" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle au Email</label>
-                    <input id="login-identifier" type="text" required placeholder="mfano: @kampuni au info@kampuni.co.tz" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
+                    <label for="login-identifier" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Email au namba ya simu</label>
+                    <input id="login-identifier" type="text" required placeholder="email@kampuni.co.tz au 07XXXXXXXX" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
                   </div>
                   <div>
                     <label for="login-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
@@ -1995,7 +2000,7 @@
                     : 'Lipia Ada ya Matangazo kwa AzamPesa (Usajili wa Kila Mwezi)'}
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Viwango vya matangazo ya kila mwezi (Monthly Subscription): <strong>Video 1 (Dakika 1) = TZS 1,000/=</strong> na <strong>Picha 1 = TZS 500/=</strong>. Malipo yanafanyika moja kwa moja kwenda AzamPesa Lipa Hapa (<strong>${escapeHtml(state.azamConfig.platformLipaNamba)}</strong>). <em>Kumbuka: Mabadiliko ya viwango au masharti yanaweza kutokea kabla mwezi haujaisha.</em>
+                  Viwango vya matangazo ya kila mwezi (Monthly Subscription): <strong>Video 1 (Dakika 1) = TZS 1,000/=</strong> na <strong>Picha 1 = TZS 500/=</strong>. Malipo yanafanyika moja kwa moja kwenda AzamPesa Lipa Hapa (<strong>${escapeHtml(state.snippeConfig.platformLipaNamba)}</strong>). <em>Kumbuka: Mabadiliko ya viwango au masharti yanaweza kutokea kabla mwezi haujaisha.</em>
                 </p>
               </div>
               <div class="shrink-0 bg-white px-4 py-3 rounded-2xl border border-blue-200 text-right">
@@ -2266,7 +2271,7 @@
       }
     }
 
-    // ==================== BUYER ORDER MODAL (NO AZAMPESA HERE — DIRECT TO TRADER) ====================
+    // ==================== BUYER ORDER MODAL (NO SNIPPE HERE — DIRECT TO TRADER) ====================
     function openOrderModal(postId) {
       const post = state.posts.find(p => p.id === postId);
       const body = document.getElementById('order-modal-body');
@@ -2524,8 +2529,24 @@
       document.getElementById('cookie-banner')?.classList.add('hidden');
     }
 
+    async function restoreServerSession() {
+      try {
+        const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
+        if (!response.ok) { state.loggedInTraderId = null; persistState(); updateNavTraderStudioLink(); return; }
+        const data = await response.json();
+        if (data.ok && data.trader) {
+          const trader = { ...data.trader, logoUrl: data.trader.logoUrl || BRAND_AVATAR_FALLBACK };
+          const i = state.traders.findIndex(t => t.id === trader.id);
+          if (i >= 0) state.traders[i] = { ...state.traders[i], ...trader }; else state.traders.unshift(trader);
+          state.loggedInTraderId = trader.id; persistState(); updateNavTraderStudioLink();
+          if (state.activeTab === 'traders') renderTradersPortal();
+        }
+      } catch (error) { console.warn('Session restore unavailable:', error.message); }
+    }
+
     function initApp() {
       loadPersistedState();
+      restoreServerSession();
       updateOrdersBadge();
       updateNavTraderStudioLink();
       checkCookieBanner();
