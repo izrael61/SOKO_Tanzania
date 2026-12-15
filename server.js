@@ -408,11 +408,54 @@ function getSessionTrader(req) {
   const session=db.prepare('SELECT * FROM soko_sessions WHERE session_id=? AND trader_id=? AND revoked_at IS NULL AND expires_at>?').get(data.sid,data.tid,Date.now());
   return session?db.prepare('SELECT * FROM traders WHERE id=?').get(data.tid):null;
 }
+function addOneCalendarMonth(startValue) {
+  const start = new Date(startValue);
+  if (!Number.isFinite(start.getTime())) throw new Error('INVALID_SUBSCRIPTION_START_DATE');
+  const year = start.getUTCFullYear();
+  const month = start.getUTCMonth() + 1;
+  const day = start.getUTCDate();
+  const maxDay = new Date(Date.UTC(year,month+1,0)).getUTCDate();
+  return new Date(Date.UTC(
+    year,month,Math.min(day,maxDay),
+    start.getUTCHours(),start.getUTCMinutes(),start.getUTCSeconds(),start.getUTCMilliseconds()
+  )).toISOString();
+}
+function expireAdSubscriptions() {
+  const now = new Date().toISOString();
+  db.prepare("UPDATE ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=?").run(now);
+  db.prepare("UPDATE ad_subscription_items SET status='EXPIRED' WHERE status IN ('AVAILABLE','ASSIGNED') AND expires_at<=?").run(now);
+}
+function getTraderAdSummary(traderId) {
+  expireAdSubscriptions();
+  const now = new Date().toISOString();
+  const subscriptions = db.prepare(
+    "SELECT subscription_id,payment_ref,package_id,amount_tzs,starts_at,expires_at,status FROM ad_subscriptions WHERE trader_id=? AND status='ACTIVE' AND expires_at>? ORDER BY starts_at DESC"
+  ).all(traderId,now);
+  const items = db.prepare(
+    "SELECT item_id,subscription_id,media_type,status,post_id,starts_at,expires_at FROM ad_subscription_items WHERE trader_id=? AND status IN ('AVAILABLE','ASSIGNED') AND expires_at>? ORDER BY expires_at ASC"
+  ).all(traderId,now);
+  const availableImageSlots = items.filter(item=>item.media_type==='image'&&item.status==='AVAILABLE').length;
+  const availableVideoSlots = items.filter(item=>item.media_type==='video'&&item.status==='AVAILABLE').length;
+  const hasActive = items.length>0;
+  const latest = subscriptions[0];
+  return {
+    subscriptions:subscriptions.map(item=>({
+      id:item.subscription_id,refCode:item.payment_ref,packageId:item.package_id,
+      name:AD_SUBSCRIPTION_PACKAGES[item.package_id]?.name||item.package_id,
+      amountTzs:item.amount_tzs,startsAt:item.starts_at,expiresAt:item.expires_at,status:item.status
+    })),
+    slots:items.map(item=>({
+      id:item.item_id,subscriptionId:item.subscription_id,mediaType:item.media_type,
+      status:item.status,postId:item.post_id,startsAt:item.starts_at,expiresAt:item.expires_at
+    })),
+    availableImageSlots,availableVideoSlots,
+    adAccessPaid:hasActive,
+    adPlanName:latest?(AD_SUBSCRIPTION_PACKAGES[latest.package_id]?.name||latest.package_id):''
+  };
+}
 function hasActiveAdvertising(trader) {
-  if (!trader || !trader.ad_access_paid) return false;
-  if (!trader.ad_expires_at) return true;
-  const expiry = Date.parse(trader.ad_expires_at);
-  return Number.isFinite(expiry) && expiry > Date.now();
+  if (!trader) return false;
+  return getTraderAdSummary(trader.id).adAccessPaid;
 }
 
 // ==================== 5. SINGLE-IDENTIFIER OTP AUTHENTICATION ====================
@@ -586,17 +629,23 @@ function verifySnippeWebhook(req) {
       !crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) throw new Error('INVALID_WEBHOOK_SIGNATURE');
   return JSON.parse(req.rawBody.toString('utf8'));
 }
-function grantMonthlyAdvertisingAccess(traderId, payment) {
-  const trader = db.prepare('SELECT ad_expires_at FROM traders WHERE id=?').get(traderId);
-  if (!trader) throw new Error('PAYMENT_TRADER_NOT_FOUND');
-  const now = Date.now();
-  const currentExpiry = trader.ad_expires_at ? Date.parse(trader.ad_expires_at) : NaN;
-  const startAt = Number.isFinite(currentExpiry) && currentExpiry > now ? currentExpiry : now;
-  const expiresAt = new Date(startAt + 30 * 86400000).toISOString();
-  const plan = 'Matangazo ya mwezi: picha ' + payment.image_count + ', video ' + payment.video_count + ' × dakika ' + payment.video_minutes;
-  db.prepare('UPDATE traders SET ad_access_paid=1,ad_plan_name=?,ad_expires_at=? WHERE id=?').run(plan, expiresAt, traderId);
+function grantMonthlyAdvertisingAccess(traderId,payment,completedAt) {
+  const packageInfo=AD_SUBSCRIPTION_PACKAGES[payment.package_id];
+  if(!packageInfo)throw new Error('PAYMENT_SUBSCRIPTION_PACKAGE_NOT_FOUND');
+  const parsedCompletedAt=completedAt?Date.parse(completedAt):NaN;
+  const startsAt=new Date(Number.isFinite(parsedCompletedAt)?parsedCompletedAt:Date.now()).toISOString();
+  const expiresAt=addOneCalendarMonth(startsAt);
+  const subscriptionId='SUB-'+crypto.randomBytes(12).toString('hex').toUpperCase();
+  db.prepare('INSERT INTO ad_subscriptions(subscription_id,payment_ref,trader_id,package_id,amount_tzs,starts_at,expires_at,status) VALUES(?,?,?,?,?,?,?,?)')
+    .run(subscriptionId,payment.ref_code,traderId,payment.package_id,packageInfo.amountTzs,startsAt,expiresAt,'ACTIVE');
+  const insertItem=db.prepare('INSERT INTO ad_subscription_items(item_id,subscription_id,trader_id,media_type,status,starts_at,expires_at) VALUES(?,?,?,?,?,?,?)');
+  if(packageInfo.imageCount===1)insertItem.run('SLOT-'+crypto.randomBytes(10).toString('hex').toUpperCase(),subscriptionId,traderId,'image','AVAILABLE',startsAt,expiresAt);
+  if(packageInfo.videoCount===1)insertItem.run('SLOT-'+crypto.randomBytes(10).toString('hex').toUpperCase(),subscriptionId,traderId,'video','AVAILABLE',startsAt,expiresAt);
+  const summary=getTraderAdSummary(traderId);
+  db.prepare('UPDATE traders SET ad_access_paid=?,ad_plan_name=?,ad_expires_at=? WHERE id=?')
+    .run(summary.adAccessPaid?1:0,summary.adPlanName,expiresAt,traderId);
 }
-function applySnippeWebhook(event, rawBody) {
+function applySnippeWebhook(event, rawBody) {function applySnippeWebhook(event, rawBody) {
   const eventId = String(event.id || crypto.createHash('sha256').update(rawBody).digest('hex'));
   const eventType = String(event.type || '');
   const data = event.data || {};
@@ -638,7 +687,7 @@ function applySnippeWebhook(event, rawBody) {
       if (current.status !== 'SUCCESS') {
         db.prepare('UPDATE soko_payments SET status=?,provider_payment_reference=?,confirmed_at=CURRENT_TIMESTAMP WHERE ref_code=?')
           .run('SUCCESS',providerPaymentRef || null,payment.ref_code);
-        grantMonthlyAdvertisingAccess(current.trader_id,current);
+        grantMonthlyAdvertisingAccess(current.trader_id,current,data.completed_at||event.created_at||null);
       } else if (providerPaymentRef) {
         db.prepare('UPDATE soko_payments SET provider_payment_reference=COALESCE(provider_payment_reference,?) WHERE ref_code=?')
           .run(providerPaymentRef,payment.ref_code);
