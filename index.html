@@ -973,9 +973,9 @@
     };
 
     const AD_PACKAGES = [
-      { id: 'IMAGE_MONTHLY', name: 'Tangazo la Picha (kwa kila picha / mwezi)', mediaType: 'image', unitRateTzs: 5000, feeTzs: 5000, durationDays: 30, mediaAccess: 'TZS 5,000 kwa kila picha kwa mwezi', reachEstimate: 'Mwezi 1 (siku 30)' },
-      { id: 'VIDEO_MONTHLY', name: 'Tangazo la Video (kwa dakika / mwezi)', mediaType: 'video', unitRateTzs: 30000, feeTzs: 30000, durationDays: 30, mediaAccess: 'TZS 30,000 kwa kila video kwa dakika 1 kwa mwezi', reachEstimate: 'Mwezi 1 (siku 30)' },
-      { id: 'COMBO_MONTHLY', name: 'Kifurushi Mchanganyiko (Picha + Video)', mediaType: 'combo', unitRateTzs: 35000, feeTzs: 35000, durationDays: 30, mediaAccess: 'Picha: TZS 5,000 kila moja • Video: TZS 30,000 kwa dakika', reachEstimate: 'Mwezi 1 (siku 30)' }
+      { id: 'IMAGE_MONTHLY', name: 'Usajili wa Picha 1', mediaType: 'image', feeTzs: 5000, imageCount: 1, videoCount: 0, videoMinutes: 0, mediaAccess: 'Picha 1 ya bidhaa au huduma', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
+      { id: 'VIDEO_MONTHLY', name: 'Usajili wa Video 1 (Dakika 1)', mediaType: 'video', feeTzs: 30000, imageCount: 0, videoCount: 1, videoMinutes: 1, mediaAccess: 'Video 1 yenye urefu wa dakika 1 tu', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' },
+      { id: 'COMBO_MONTHLY', name: 'Combo: Picha 1 + Video 1', mediaType: 'combo', feeTzs: 35000, imageCount: 1, videoCount: 1, videoMinutes: 1, mediaAccess: 'Picha 1 pamoja na video 1 ya dakika 1', reachEstimate: 'Mwezi 1 kuanzia malipo kuthibitishwa' }
     ];
 
     const DEFAULT_TRADERS = [
@@ -1941,9 +1941,14 @@
         return;
       }
 
-      const myPosts = state.posts.filter(p => p.businessId === trader.id);
+      const nowMs = Date.now();
+      const myPosts = state.posts.filter(p => p.businessId === trader.id && (!p.expiresAt || Date.parse(p.expiresAt) > nowMs));
       const totalReach = myPosts.reduce((sum, p) => sum + Number(p.impressions || 0), 0);
-      const hasAdAccess = Boolean(trader.adAccessPaid);
+      const activeSubscriptions = (trader.adSubscriptions || []).filter(item => item.status === 'ACTIVE' && Date.parse(item.expiresAt) > nowMs);
+      const adSlots = (trader.adSlots || []).filter(item => ['AVAILABLE','ASSIGNED'].includes(item.status) && Date.parse(item.expiresAt) > nowMs);
+      const availableImageSlots = adSlots.filter(item => item.mediaType === 'image' && item.status === 'AVAILABLE').length;
+      const availableVideoSlots = adSlots.filter(item => item.mediaType === 'video' && item.status === 'AVAILABLE').length;
+      const hasAdAccess = activeSubscriptions.length > 0 || myPosts.some(post => post.serverManaged);
 
       box.innerHTML = `
         <div class="space-y-6">
@@ -1990,13 +1995,13 @@
                     : 'Lipia Ada ya Matangazo kwa Snippe (Usajili wa Kila Mwezi)'}
                 </h2>
                 <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Bei za mwezi: <strong>Picha 1 = TZS 5,000</strong> na <strong>Video 1 kwa dakika 1 = TZS 30,000</strong>. Snippe API bado inasubiri taarifa rasmi; kwa sasa hakuna malipo yanayotumwa wala matangazo yanayoamilishwa.
+                  Chagua kifurushi kimoja kwa kila tangazo: <strong>Picha 1</strong>, <strong>Video 1 ya dakika 1</strong>, au <strong>Combo ya picha 1 + video 1 ya dakika 1</strong>. Kila usajili huisha baada ya mwezi mmoja kutoka malipo kuthibitishwa.
                 </p>
               </div>
               <div class="shrink-0 bg-white px-4 py-3 rounded-2xl border border-blue-200 text-right">
                 <p class="text-[10px] font-extrabold uppercase text-slate-500">Hali ya Muunganisho</p>
-                <p class="text-lg font-black text-soko-emerald">Inasubiri API</p>
-                <p class="text-[11px] font-bold text-slate-500">Snippe credentials hazijawekwa</p>
+                <p class="text-lg font-black text-soko-emerald">Viungo vimewekwa</p>
+                <p class="text-[11px] font-bold text-slate-500">Link tofauti kwa kila kifurushi</p>
               </div>
             </div>
 
@@ -2008,10 +2013,10 @@
                     <h3 class="text-base font-extrabold text-soko-emeraldDeep">${escapeHtml(pkg.name)}</h3>
                     <p class="text-2xl font-black text-soko-emeraldDeep">${formatTzs(pkg.feeTzs)} <span class="text-xs font-bold text-slate-500">/ mwezi</span></p>
                     <p class="text-xs text-slate-600 pt-1">✓ ${escapeHtml(pkg.mediaAccess)}</p>
-                    <p class="text-[11px] text-slate-500">• Muda: Mwezi 1 (Siku 30).</p>
+                    <p class="text-[11px] text-slate-500">• Muda: mwezi 1 kuanzia malipo kuthibitishwa.</p>
                   </div>
                   <button type="button" onclick="openAzamAdFeeModal('${escapeHtml(pkg.id)}')" class="w-full py-2.5 px-4 rounded-xl azam-cta text-white text-xs font-extrabold">
-                    ${hasAdAccess ? 'Ongeza / Lipia Mwezi Mwingine' : 'Lipia Sasa kwa Snippe'}
+                    'Chagua na Jisajili'
                   </button>
                 </div>
               `).join('')}
