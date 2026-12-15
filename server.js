@@ -713,35 +713,33 @@ app.post('/api/payments/initiate',rateLimit({windowMs:5*60*1000,max:8,keyPrefix:
   let refCode='';
   try {
     const trader=getSessionTrader(req);
-    if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kuomba malipo.'});
+    if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kujiunga.'});
     if(!String(process.env.SNIPPE_WEBHOOK_SECRET||'').trim())return res.status(503).json({ok:false,error:'Uthibitisho wa malipo haujasanidiwa. Weka SNIPPE_WEBHOOK_SECRET kwenye Render.'});
-    const linkInfo=getSnippeReusableLinkInfo();
-    if(!linkInfo)return res.status(503).json({ok:false,error:'Kiungo cha Snippe hakijawekwa. Msimamizi aweke custom-amount link kwenye /admin/payment-link.'});
-    if(linkInfo.expiresAt && Date.parse(linkInfo.expiresAt)<=Date.now())return res.status(410).json({ok:false,error:'Kiungo cha Snippe kimeisha muda. Msimamizi anahitaji kuweka kiungo kipya kwenye /admin/payment-link.'});
-
-    const imageCount=Number(req.body.imageCount),videoCount=Number(req.body.videoCount),videoMinutes=Number(req.body.videoMinutes);
-    if(![imageCount,videoCount,videoMinutes].every(Number.isSafeInteger)||imageCount<0||imageCount>1000||videoCount<0||videoCount>100||videoMinutes<0||videoMinutes>120||(videoCount>0&&videoMinutes<1)||(imageCount===0&&videoCount===0))
-      return res.status(400).json({ok:false,error:'Idadi ya picha, video au dakika si sahihi.'});
-    const amountTzs=imageCount*5000+videoCount*videoMinutes*30000;
-    if(!Number.isSafeInteger(amountTzs)||amountTzs<5000||amountTzs>500000000)return res.status(400).json({ok:false,error:'Kiasi cha malipo hakikubaliki.'});
+    const packageId=String(req.body.packageId||'');
+    const packageInfo=AD_SUBSCRIPTION_PACKAGES[packageId];
+    if(!packageInfo)return res.status(400).json({ok:false,error:'Chagua kifurushi kimoja kati ya Picha, Video ya dakika 1, au Combo.'});
+    const linkInfo=getSnippeSubscriptionLinkInfo(packageId);
+    if(!linkInfo)return res.status(503).json({ok:false,error:'Kiungo cha Snippe cha kifurushi hiki hakijawekwa. Msimamizi atumie /admin/payment-link.'});
+    if(!linkInfo.expiresAt||Date.parse(linkInfo.expiresAt)<=Date.now())return res.status(410).json({ok:false,error:'Kiungo cha Snippe cha kifurushi hiki kimeisha muda. Msimamizi anahitaji kukibadilisha kwenye /admin/payment-link.'});
 
     refCode='SOKO-'+crypto.randomBytes(10).toString('hex').toUpperCase();
     const idempotencyKey='soko_'+crypto.randomBytes(10).toString('hex');
-    const paymentLinkUrl=buildSnippeReusablePaymentUrl(linkInfo.baseUrl,refCode);
-    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,payment_link_url,payment_session_expires_at,idempotency_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-      .run(refCode,trader.id,imageCount,videoCount,videoMinutes,amountTzs,'','snippe','PENDING',paymentLinkUrl,linkInfo.expiresAt,idempotencyKey);
+    const paymentLinkUrl=buildSnippeSubscriptionPaymentUrl(linkInfo.baseUrl,refCode,packageId);
+    db.prepare('INSERT INTO soko_payments(ref_code,trader_id,image_count,video_count,video_minutes,amount_tzs,payment_phone,provider,status,payment_link_url,payment_session_expires_at,idempotency_key,package_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(refCode,trader.id,packageInfo.imageCount,packageInfo.videoCount,packageInfo.videoMinutes,packageInfo.amountTzs,'','snippe','PENDING',paymentLinkUrl,linkInfo.expiresAt,idempotencyKey,packageId);
     return res.status(201).json({
-      ok:true,refCode,amountTzs,currency:'TZS',status:'PENDING',provider:'Snippe',
-      paymentLinkUrl,expiresAt:linkInfo.expiresAt,
-      message:'Tumia kiungo hiki cha Snippe na uweke kiasi kamili kilichoonyeshwa na SOKO.'
+      ok:true,refCode,packageId,packageName:packageInfo.name,
+      amountTzs:packageInfo.amountTzs,currency:'TZS',status:'PENDING',
+      provider:'Snippe',paymentLinkUrl,linkExpiresAt:linkInfo.expiresAt,
+      message:'Fungua kiungo cha kifurushi hiki na ukamilishe malipo. Muda wa usajili utaanza pale Snippe itakapothibitisha malipo.'
     });
   } catch(error) {
     if(refCode)db.prepare('UPDATE soko_payments SET status=? WHERE ref_code=? AND status=?').run('FAILED',refCode,'PENDING');
-    console.error('Snippe reusable payment link error:',error.message);
-    return res.status(500).json({ok:false,error:'Imeshindikana kuandaa ombi la malipo. Jaribu tena.'});
+    console.error('Snippe subscription payment error:',error.message);
+    return res.status(500).json({ok:false,error:'Imeshindikana kuandaa malipo. Jaribu tena.'});
   }
 });
-app.post('/webhooks/snippe',(req,res)=>{
+app.post('/webhooks/snippe'app.post('/webhooks/snippe',(req,res)=>{
   try{
     const event=verifySnippeWebhook(req);
     const result=applySnippeWebhook(event,req.rawBody.toString('utf8'));
@@ -759,11 +757,108 @@ app.get('/api/payments/:refCode',(req,res)=>{
   const payment=db.prepare('SELECT ref_code,amount_tzs,currency,status,provider,payment_link_url,checkout_url,payment_session_expires_at,created_at,confirmed_at FROM soko_payments WHERE ref_code=? AND trader_id=?').get(String(req.params.refCode),trader.id);
   if(!payment)return res.status(404).json({ok:false,error:'Malipo hayajapatikana.'});
   const exception=db.prepare('SELECT expected_amount_tzs,received_amount_tzs,received_currency,created_at FROM snippe_payment_exceptions WHERE payment_ref=? ORDER BY created_at DESC LIMIT 1').get(payment.ref_code);
+  const subscription=db.prepare('SELECT subscription_id,package_id,starts_at,expires_at,status FROM ad_subscriptions WHERE payment_ref=?').get(payment.ref_code);
   return res.json({ok:true,payment:{
     ...payment,status:exception?'AMOUNT_MISMATCH':payment.status,
     paymentLinkUrl:payment.payment_link_url,checkoutUrl:payment.checkout_url,
-    amountMismatch:exception||null
+    amountMismatch:exception||null,
+    subscription:subscription?{id:subscription.subscription_id,packageId:subscription.package_id,startsAt:subscription.starts_at,expiresAt:subscription.expires_at,status:subscription.status}:null
   }});
+});
+
+function validatePostMedia(mediaUrl,mediaType) {
+  const value=String(mediaUrl||'').trim();
+  if(!value)return '';
+  if(/^https:\/\//i.test(value))return value;
+  const match=value.match(/^data:(image\/(?:jpeg|png|webp|gif)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/i);
+  if(!match)throw new Error('Faili la picha/video halina aina inayokubalika. Tumia JPG, PNG, WebP, MP4 au WebM.');
+  const mime=match[1].toLowerCase();
+  if(mediaType==='image'&&!mime.startsWith('image/'))throw new Error('Chagua faili la picha kwa usajili wa picha.');
+  if(mediaType==='video'&&!mime.startsWith('video/'))throw new Error('Chagua faili la video kwa usajili wa video.');
+  const byteLength=Buffer.from(match[2],'base64').length;
+  const limit=mediaType==='image'?8*1024*1024:10*1024*1024;
+  if(byteLength>limit)throw new Error('Faili limezidi ukubwa unaoruhusiwa ('+(mediaType==='image'?'8MB kwa picha':'10MB kwa video')+').');
+  return value;
+}
+app.get('/api/posts/public',(req,res)=>{
+  expireAdSubscriptions();
+  const now=new Date().toISOString();
+  const rows=db.prepare(`
+    SELECT p.id,p.business_id,p.product_title,p.category,p.price_tzs,p.caption,p.unit,p.media_type,
+           p.image_url,p.video_url,p.likes,p.impressions,p.created_at,p.expires_at,
+           t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,
+           t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,
+           t.whatsapp AS trader_whatsapp
+    FROM posts p
+    INNER JOIN ad_subscription_items i ON i.item_id=p.subscription_item_id
+    INNER JOIN traders t ON t.id=p.business_id
+    WHERE p.expires_at>? AND i.expires_at>? AND i.status='ASSIGNED'
+    ORDER BY p.created_at DESC LIMIT 500
+  `).all(now,now);
+  return res.json({ok:true,posts:rows.map(row=>({
+    id:row.id,businessId:row.business_id,productTitle:row.product_title,
+    category:row.category,priceTzs:row.price_tzs,caption:row.caption,unit:row.unit,
+    mediaType:row.media_type,imageUrl:row.image_url||'',videoUrl:row.video_url||'',
+    likes:row.likes||0,impressions:row.impressions||0,createdAt:row.created_at,
+    expiresAt:row.expires_at,sponsored:true,liked:false,comments:[],
+    business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,
+      country:row.trader_country,city:row.trader_city,industry:row.trader_industry,
+      logoUrl:row.trader_logo||'',whatsapp:row.trader_whatsapp||''}
+  }))});
+});
+app.post('/api/posts',rateLimit({windowMs:5*60*1000,max:12,keyPrefix:'trader-post'}),(req,res)=>{
+  const trader=getSessionTrader(req);
+  if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza kabla ya kuchapisha tangazo.'});
+  const body=req.body||{};
+  const productTitle=String(body.productTitle||'').trim().slice(0,120);
+  const caption=String(body.caption||'').trim().slice(0,2000);
+  const category=String(body.category||'');
+  const priceTzs=Number(body.priceTzs);
+  const mediaType=String(body.mediaType||'image');
+  if(!productTitle||!caption||!Number.isSafeInteger(priceTzs)||priceTzs<500||priceTzs>1000000000)
+    return res.status(400).json({ok:false,error:'Jaza jina, maelezo na bei sahihi ya bidhaa.'});
+  if(!['image','video'].includes(mediaType))return res.status(400).json({ok:false,error:'Aina ya tangazo si sahihi.'});
+  if(!VALID_INDUSTRIES.has(category))return res.status(400).json({ok:false,error:'Chagua sekta sahihi ya biashara.'});
+  let mediaUrl;
+  try { mediaUrl=validatePostMedia(body.mediaUrl,mediaType); }
+  catch(error){return res.status(400).json({ok:false,error:error.message});}
+  if(!mediaUrl)return res.status(400).json({ok:false,error:'Pakia au weka link ya picha/video.'});
+
+  expireAdSubscriptions();
+  const now=new Date().toISOString();
+  const item=db.prepare("SELECT * FROM ad_subscription_items WHERE trader_id=? AND media_type=? AND status='AVAILABLE' AND expires_at>? ORDER BY expires_at ASC,created_at ASC LIMIT 1")
+    .get(trader.id,mediaType,now);
+  if(!item)return res.status(402).json({ok:false,error:mediaType==='image'?'Huna usajili wa picha uliobaki. Lipia Picha 1 au Combo.':'Huna usajili wa video uliobaki. Lipia Video ya dakika 1 au Combo.'});
+
+  const postId='POST-'+crypto.randomBytes(10).toString('hex').toUpperCase();
+  const fallbackPoster=String(body.posterUrl||'').trim();
+  const imageUrl=mediaType==='image'?mediaUrl:(/^https:\/\//i.test(fallbackPoster)?fallbackPoster:'');
+  const videoUrl=mediaType==='video'?mediaUrl:'';
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const available=db.prepare("SELECT item_id FROM ad_subscription_items WHERE item_id=? AND trader_id=? AND status='AVAILABLE' AND expires_at>?").get(item.item_id,trader.id,now);
+    if(!available){db.exec('ROLLBACK');return res.status(409).json({ok:false,error:'Nafasi hii ya usajili imeshatumika. Jaribu tena.'});}
+    db.prepare('INSERT INTO posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,likes,impressions,subscription_item_id,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(postId,trader.id,productTitle,category,priceTzs,caption,String(body.unit||'Kipande 1 / Huduma').slice(0,60),mediaType,imageUrl,videoUrl,1,0,0,item.item_id,item.expires_at);
+    db.prepare("UPDATE ad_subscription_items SET status='ASSIGNED',post_id=? WHERE item_id=?").run(postId,item.item_id);
+    db.exec('COMMIT');
+  } catch(error) {
+    db.exec('ROLLBACK');
+    console.error('Trader post creation failed:',error.message);
+    return res.status(500).json({ok:false,error:'Imeshindikana kuchapisha tangazo.'});
+  }
+  return res.status(201).json({ok:true,post:{
+    id:postId,businessId:trader.id,productTitle,category,priceTzs,caption,
+    unit:String(body.unit||'Kipande 1 / Huduma'),mediaType,imageUrl,videoUrl,
+    sponsored:true,likes:0,liked:false,impressions:0,comments:[],
+    createdAt:new Date().toISOString(),expiresAt:item.expires_at,
+    subscriptionItemId:item.item_id
+  }});
+});
+app.get('/api/advertising/subscriptions',(req,res)=>{
+  const trader=getSessionTrader(req);
+  if(!trader)return res.status(401).json({ok:false,error:'Ingia kwanza.'});
+  return res.json({ok:true,...getTraderAdSummary(trader.id)});
 });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'soko-tanzania', paymentProvider: 'snippe-reusable-custom-amount-link' }));
