@@ -8,6 +8,7 @@ const { query, transaction, pool } = require('./lib/db');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { registerStudioRoutes } = require('./lib/studio');
+const {resolveGatewayChatModel,formatGatewayCompletionFailure}=require('./lib/ai-gateway');
 
 const app = express();
 app.disable('x-powered-by');
@@ -420,9 +421,12 @@ registerStudioRoutes(app,{auth,query,transaction,rateLimit});
 app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai'}),asyncHandler(async(req,res)=>{
   const prompt=String(req.body.prompt||'').trim().slice(0,6000);if(!prompt)return res.status(400).json({ok:false,error:'Andika swali la msaidizi.'});
   const token=process.env.NEON_AI_GATEWAY_TOKEN,base=process.env.NEON_AI_GATEWAY_BASE_URL;if(!token||!base)return res.status(503).json({ok:false,error:'Neon AI Gateway haijasanidiwa.'});
-  const r=await fetch(base.replace(/\/+$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-5-4-mini',messages:[{role:'system',content:'You are SOKO Tanzania business assistant. Help Tanzanian traders organize inquiries, orders, inventory and simple business records. Reply in the user language. Do not claim to execute payments or actions.'},{role:'user',content:prompt}],max_tokens:800})});
-  const data=await r.json().catch(()=>null);if(!r.ok)return res.status(r.status===403?503:502).json({ok:false,error:'Neon AI haipatikani kwa sasa. Hakiki AI Gateway credits na model access.'});
-  return res.json({ok:true,reply:data?.choices?.[0]?.message?.content||''});
+  const gatewayModel=await resolveGatewayChatModel(base,token);
+  if(!gatewayModel.ok){console.warn('[SOKO AI] Gateway model discovery failed:',gatewayModel.code);return res.status(gatewayModel.status||503).json({ok:false,error:gatewayModel.message,code:gatewayModel.code,recoveryUrl:gatewayModel.recoveryUrl||undefined});}
+  const r=await fetch(base.replace(/\/+$/,'')+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({model:gatewayModel.model,messages:[{role:'system',content:'You are SOKO Tanzania business assistant. Help Tanzanian traders organize inquiries, orders, inventory and simple business records. Reply in the user language. Do not claim to execute payments or actions.'},{role:'user',content:prompt}],max_tokens:800})});
+  const data=await r.json().catch(()=>null);
+  if(!r.ok){const failure=formatGatewayCompletionFailure(r.status,data);console.warn('[SOKO AI] Completion rejected:',JSON.stringify({status:r.status,code:failure.code,model:gatewayModel.model}));return res.status(failure.status).json({ok:false,error:failure.error,code:failure.code,recoveryUrl:failure.recoveryUrl||undefined});}
+  return res.json({ok:true,model:gatewayModel.model,reply:data?.choices?.[0]?.message?.content||''});
 }));
 app.get('/health',asyncHandler(async(_req,res)=>{
   const r=await query('SELECT current_database() database_name,current_user database_role,now() checked_at');
