@@ -129,7 +129,7 @@ async function adSummary(id){
     adPlanName:latest?(PACKAGES[latest.package_id]?.name||latest.package_id):''};
 }
 function traderDto(t,s){return {id:t.id,name:t.name,handle:t.handle,email:(t.email&&!String(t.email).endsWith('@phone.soko.invalid'))?t.email:(t.login_method==='email'?t.login_identifier:''),loginMethod:t.login_method,
-  loginIdentifier:t.login_identifier,phone:t.phone||t.whatsapp||'',country:t.country,city:t.city,industry:t.industry,whatsapp:t.whatsapp||'',logoUrl:t.logo_url||'',
+  loginIdentifier:t.login_identifier,phone:t.phone||'',country:t.country,city:t.city,industry:t.industry,logoUrl:t.logo_url||'',
   verified:Boolean(t.verified),adAccessPaid:s.adAccessPaid,adPlanName:s.adPlanName,adSubscriptions:s.subscriptions,adSlots:s.slots,
   availableImageSlots:s.availableImageSlots,availableVideoSlots:s.availableVideoSlots,followers:Number(t.followers||0),accountType:t.account_type||'retailer'};}
 
@@ -186,7 +186,7 @@ app.post('/api/auth/verify-register',rateLimit({windowMs:600000,max:8,keyPrefix:
 app.post('/api/auth/login',rateLimit({windowMs:900000,max:10,keyPrefix:'login'}),asyncHandler(async(req,res)=>{
   const raw=String(req.body.identifier||'').trim(),email=raw.includes('@')?raw.toLowerCase():'',phone=email?'':normalizePhone(raw),password=String(req.body.password||'');
   if((!email&&!phone)||password.length<8)return res.status(400).json({ok:false,error:'Weka barua pepe au namba sahihi ya simu pamoja na nywila.'});
-  const t=email?(await query('SELECT * FROM public.traders WHERE lower(email)=$1 OR login_identifier=$1 LIMIT 1',[email])).rows[0]:(await query('SELECT * FROM public.traders WHERE phone=$1 OR whatsapp=$1 OR login_identifier=$1 LIMIT 1',[phone])).rows[0];
+  const t=email?(await query('SELECT * FROM public.traders WHERE lower(email)=$1 OR login_identifier=$1 LIMIT 1',[email])).rows[0]:(await query('SELECT * FROM public.traders WHERE phone=$1 OR login_identifier=$1 LIMIT 1',[phone])).rows[0];
   if(!t||t.account_status!=='active')return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});
   if(t.locked_until&&Date.now()<Number(t.locked_until))return res.status(423).json({ok:false,error:'Akaunti imefungwa kwa muda kwa usalama.'});
   if(!verifyPassword(password,t.password_hash)){const n=Number(t.failed_logins||0)+1;await query('UPDATE public.traders SET failed_logins=$1,locked_until=$2 WHERE id=$3',[n,n>=5?Date.now()+900000:0,t.id]);return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});}
@@ -289,12 +289,12 @@ async function toPost(row){
   const [image,video]=await Promise.all([resolveMedia(row.image_url),resolveMedia(row.video_url)]);
   return {id:row.id,businessId:row.business_id,productTitle:row.product_title,category:row.category,priceTzs:Number(row.price_tzs),caption:row.caption,unit:row.unit,mediaType:row.media_type,imageUrl:image,videoUrl:video,
     likes:Number(row.likes||0),impressions:Number(row.impressions||0),createdAt:row.created_at,expiresAt:row.expires_at,sponsored:Boolean(row.sponsored),liked:Boolean(row.liked),comments:[],
-    business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',phone:row.trader_phone||row.trader_whatsapp||'',whatsapp:row.trader_whatsapp||''}};
+    business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',phone:row.trader_phone||''}};
 }
 app.get('/api/posts/public',asyncHandler(async(_req,res)=>{
   const now=new Date().toISOString();
   await query("UPDATE public.ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=$1::timestamptz",[now]);
-  const rows=await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone,t.whatsapp AS trader_whatsapp,COALESCE(l.cnt,0)::int AS likes,FALSE AS liked FROM public.posts p JOIN public.traders t ON t.id=p.business_id JOIN public.ad_subscription_items i ON i.item_id=p.subscription_item_id LEFT JOIN (SELECT post_id,count(*) cnt FROM public.post_likes GROUP BY post_id) l ON l.post_id=p.id WHERE p.expires_at::timestamptz>$1::timestamptz AND i.expires_at>$1::timestamptz AND i.status='ASSIGNED' AND t.account_status='active' ORDER BY p.created_at DESC LIMIT 500",[now]);
+  const rows=await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone,COALESCE(l.cnt,0)::int AS likes,FALSE AS liked FROM public.posts p JOIN public.traders t ON t.id=p.business_id JOIN public.ad_subscription_items i ON i.item_id=p.subscription_item_id LEFT JOIN (SELECT post_id,count(*) cnt FROM public.post_likes GROUP BY post_id) l ON l.post_id=p.id WHERE p.expires_at::timestamptz>$1::timestamptz AND i.expires_at>$1::timestamptz AND i.status='ASSIGNED' AND t.account_status='active' ORDER BY p.created_at DESC LIMIT 500",[now]);
   return res.json({ok:true,posts:await Promise.all(rows.rows.map(toPost))});
 }));
 app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-post'}),asyncHandler(async(req,res)=>{
@@ -311,13 +311,13 @@ app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-p
     await c.query('INSERT INTO public.posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,subscription_item_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,$11,$12)',[id,req.trader.id,title,category,price,caption,String(b.unit||'Kipande 1 / Huduma').slice(0,60),type,image,video,item.item_id,item.expires_at]);
     await c.query("UPDATE public.ad_subscription_items SET status='ASSIGNED',post_id=$1 WHERE item_id=$2",[id,item.item_id]);
   });}catch(e){if(media.startsWith('s3://')){const key=media.slice(('s3://'+BUCKET+'/').length);await s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(()=>{});}if(e.message==='AD_SLOT_ALREADY_USED')return res.status(409).json({ok:false,error:'Nafasi hii ya usajili imeshatumika. Jaribu tena.'});throw e;}
-  const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone,t.whatsapp AS trader_whatsapp FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
+  const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
   return res.status(201).json({ok:true,post:await toPost(row)});
 }));
 app.get('/api/advertising/subscriptions',auth,asyncHandler(async(req,res)=>res.json({ok:true,...await adSummary(req.trader.id)})));
 
 app.post('/api/orders',auth,rateLimit({windowMs:300000,max:10,keyPrefix:'orders'}),asyncHandler(async(req,res)=>{
-  const b=req.body||{},qty=Math.floor(Number(b.qty||1)),destination=String(b.destination||'').trim().slice(0,300),buyerName=String(b.buyerName||req.trader.name).trim().slice(0,100),buyerPhone=normalizePhone(b.buyerPhone||req.trader.phone||req.trader.whatsapp);
+  const b=req.body||{},qty=Math.floor(Number(b.qty||1)),destination=String(b.destination||'').trim().slice(0,300),buyerName=String(b.buyerName||req.trader.name).trim().slice(0,100),buyerPhone=normalizePhone(b.buyerPhone||req.trader.phone);
   if(!b.postId||!Number.isSafeInteger(qty)||qty<1||qty>10000||!destination||!buyerName||!buyerPhone)return res.status(400).json({ok:false,error:'Jaza bidhaa, kiasi, jina, simu na mahali pa kupokea oda.'});
   const post=(await query("SELECT p.*,t.name shop_name FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1 AND p.expires_at::timestamptz>now()",[String(b.postId)])).rows[0];
   if(!post)return res.status(404).json({ok:false,error:'Bidhaa haipatikani tena.'});
@@ -379,7 +379,7 @@ app.get('/api/business/profile',auth,asyncHandler(async(req,res)=>{
 app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   const o=(await query("SELECT o.id FROM public.organization_members m JOIN public.organizations o ON o.id=m.organization_id WHERE m.user_id=$1 AND m.member_role IN ('owner','admin') ORDER BY o.created_at LIMIT 1",[req.trader.id])).rows[0];
   if(!o)return res.status(404).json({ok:false,error:'Wasifu wa biashara haujapatikana.'});
-  const name=String(req.body.businessName||req.trader.name).trim().slice(0,100),description=String(req.body.description||'').trim().slice(0,2000),phone=normalizePhone(req.body.contactPhone||req.trader.phone||req.trader.whatsapp),region=String(req.body.region||req.trader.country||'').slice(0,80),district=String(req.body.district||'').slice(0,80);
+  const name=String(req.body.businessName||req.trader.name).trim().slice(0,100),description=String(req.body.description||'').trim().slice(0,2000),phone=normalizePhone(req.body.contactPhone||req.trader.phone),region=String(req.body.region||req.trader.country||'').slice(0,80),district=String(req.body.district||'').slice(0,80);
   const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,region,district) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
   return res.json({ok:true,profile:row});
 }));
