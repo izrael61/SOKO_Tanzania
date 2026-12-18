@@ -382,6 +382,7 @@ app.get('/health',asyncHandler(async(_req,res)=>{
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
 app.get('/',(_req,res)=>{const p=path.join(__dirname,'index.html');if(fs.existsSync(p))return res.sendFile(p);return res.status(404).send('SOKO Tanzania website files are missing.');});
+app.get('/googleb34c66d679a0ac18.html',(_req,res)=>res.type('html').sendFile(path.join(__dirname,'googleb34c66d679a0ac18.html')));
 app.use((err,req,res,next)=>{console.error('SOKO request failed:',err&&err.message?err.message:err);if(res.headersSent)return next(err);return res.status(500).json({ok:false,error:'Hitilafu ya seva. Jaribu tena baadaye.'});});
 app.use((req,res)=>res.status(404).json({ok:false,error:'Endpoint haijapatikana.'}));
 const server=app.listen(PORT,()=>console.log('SOKO Tanzania PostgreSQL API running on port '+PORT));
