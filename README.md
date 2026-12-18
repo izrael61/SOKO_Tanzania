@@ -52,16 +52,16 @@ No SQLite database file was available in the repository workspace for a data imp
 
 ## Authentication and account security
 
-SOKO currently keeps its compatible phone-or-email registration, password verification, OTP challenges and signed HttpOnly session cookie in the application backend. Passwords use Node.js scrypt; session signatures use `SESSION_SECRET`; session and OTP state is stored in Neon PostgreSQL.
+SOKO registration requires a business name, unique business email, Tanzanian phone number and password. The business handle is generated automatically from the business name. Email is used for the signup OTP; traders can sign in later using either their email address or phone number. Passwords use Node.js scrypt; session signatures use `SESSION_SECRET`; session and OTP state is stored in Neon PostgreSQL.
 
-Neon Managed Better Auth is provisioned and its production origin is trusted, but the current website's login forms have not yet been switched to the Managed Auth SDK. This avoids silently invalidating existing SOKO passwords or changing the phone-first registration flow. A separate identity migration is required before cutting over.
+Neon Managed Better Auth is provisioned and its production origin is trusted, but the current website's login forms have not yet been switched to the Managed Auth SDK. This avoids silently invalidating existing SOKO passwords while the current email-and-phone account flow remains in use. A separate identity migration is required before cutting over.
 
-The SMS/email sender is provider-adaptable but requires real provider endpoint and API credentials. No provider secrets are committed. In production, OTP registration correctly returns an unavailable-service response until the selected delivery channel is configured.
+Signup OTP delivery uses the email provider configured by `EMAIL_API_URL`, `EMAIL_API_KEY`, and optionally `EMAIL_FROM` in Render. The provider must accept the API key; HTTP 401/403 responses are returned as a clear configuration message instead of an unexplained server error. No provider secrets are committed.
 
 ## Marketplace API
 
 The Express API includes:
-- Register by one verified identifier (email or Tanzanian phone), login, session restore and logout.
+- Register using both a unique business email and Tanzanian phone number; verify signup by email OTP; sign in using email or phone.
 - Public marketplace feed and trader post publishing.
 - Image/video subscription checks and one-month subscription expiry.
 - Customer order creation and status updates for the involved customer/trader.
