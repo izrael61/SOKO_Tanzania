@@ -341,7 +341,7 @@
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
             </div>
             <h2 class="text-lg font-extrabold text-soko-emeraldDeep">Maduka Yenye Nembo &amp; Uhakika</h2>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Kila mfanyabiashara huweka nembo ya kampuni yake, mkoa alipo, na mawasiliano ya moja kwa moja ya WhatsApp na oda.</p>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">Kila mfanyabiashara huweka nembo ya kampuni yake, mkoa alipo, na mawasiliano ya moja kwa moja kwa simu na oda.</p>
           </div>
 
           <div class="platform-card rounded-3xl p-7 space-y-3">
@@ -443,7 +443,7 @@
             <div class="p-6 space-y-2 flex-1">
               <span class="px-2.5 py-1 rounded-md bg-soko-surface text-soko-emerald text-[11px] font-extrabold">3. Uza Rejareja &amp; Jumla</span>
               <h3 class="text-lg font-extrabold text-soko-emeraldDeep">Pokea Oda za Wateja Moja kwa Moja</h3>
-              <p class="text-xs text-slate-600 leading-relaxed">Wateja wanapoona tangazo lako huwasiliana nawe moja kwa moja kwa WhatsApp au kuweka oda dukani.</p>
+              <p class="text-xs text-slate-600 leading-relaxed">Wateja wanapoona tangazo lako wanaweza kukupigia simu moja kwa moja au kuweka oda dukani.</p>
             </div>
           </article>
         </div>
@@ -645,7 +645,7 @@
               <span class="text-soko-tangerine font-black">+</span>
             </summary>
             <p class="text-xs sm:text-sm text-slate-600 mt-2.5 leading-relaxed">
-              Bofya <strong>Agiza / Wasiliana</strong> kwenye bidhaa yoyote dukani ili kutuma oda yako au kuwasiliana moja kwa moja na duka husika kupitia WhatsApp kwa TZS.
+              Bofya <strong>Agiza / Wasiliana</strong> kwenye bidhaa yoyote dukani ili kutuma oda yako au kupiga simu moja kwa moja kwa duka husika.
             </p>
           </details>
 
@@ -1375,7 +1375,7 @@
       const industries=['Phones & Electronics','Fashion & Footwear','Vehicles & Motors','Food & Agribusiness','Home & Living','Beauty & Cosmetics','Education & Books','Health & Medical','Construction & Hardware','Services & Real Estate','Sports & Kids'];
       const options=list=>list.map(value=>'<option value="' + escapeHtml(value) + '">' + escapeHtml(value) + '</option>').join('');
       const field='w-full min-w-0 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine';
-      return '<form onsubmit="handleTraderRegister(event,\'' + prefix + '\')" class="space-y-3.5">' +
+      return '<form onsubmit="handleTraderRegisterForm(event,\'' + prefix + '\')" class="space-y-3.5">' +
         '<div><label for="' + prefix + '-name" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Biashara</label>' +
         '<input id="' + prefix + '-name" type="text" required minlength="3" maxlength="80" autocomplete="organization" placeholder="mfano: Dodoma Electronics Hub" class="' + field + '" /></div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
@@ -1496,7 +1496,9 @@
     async function handleModalTraderLogin(e){return submitTraderLogin(e,'modal-login',true);}
     async function handleTraderLogin(e){return submitTraderLogin(e,'login',false);}
 
-    async function handleTraderRegister(e,prefix){
+    async function handleTraderRegisterWithDefaultPrefix(e){return handleTraderRegisterForm(e,'reg');}
+
+    async function handleTraderRegisterForm(e,prefix){
       e.preventDefault();prefix=prefix||'reg';
       const value=id=>document.getElementById(prefix+'-'+id)?.value||'';
       const payload={name:value('name').trim(),email:value('email').trim().toLowerCase(),phone:value('phone').trim(),country:value('country')||'',industry:value('industry')||'',accountType:value('account-type')||'retailer',password:value('password'),logoUrl:value('logo').trim()};
@@ -1706,7 +1708,7 @@
                     ${renderBrandAvatar(trader, 'w-8 h-8')}
                     <div class="min-w-0">
                       <p class="text-xs font-extrabold text-soko-emeraldDeep truncate">${escapeHtml(trader.name)}</p>
-                      <p class="text-[10px] text-slate-500 truncate">${escapeHtml(trader.country)} • @${escapeHtml(trader.handle)}</p>
+                      <p class="text-[10px] text-slate-500 truncate">${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
                     </div>
                   </div>
                   <h3 class="text-sm font-extrabold text-soko-emeraldDeep line-clamp-2">${escapeHtml(post.productTitle)}</h3>
@@ -1759,7 +1761,7 @@
                       ${post.liked ? 'Imependwa' : 'Penda'} (${post.likes})
                     </button>
                     <button type="button" onclick="openOrderModal('${escapeHtml(post.id)}')" class="px-4 py-2 rounded-xl tangerine-cta text-white text-xs font-extrabold">
-                      Agiza / WhatsApp
+                      Agiza Dukani
                     </button>
                   </div>
                 </div>
@@ -1827,7 +1829,7 @@
                     : `<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">Ad Access Imefungwa (Lipia Ada Kuanza Kutangaza)</span>`
                   }
                 </div>
-                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">@${escapeHtml(trader.handle)} • ${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -2013,24 +2015,9 @@
         </div>`;
     }
 
-    async function handleTraderLogin(e) {
-      e.preventDefault();
-      const identifier=(document.getElementById('login-identifier')?.value||'').trim();
-      const password=document.getElementById('login-password')?.value||'';
-      try{
-        const r=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,password})});
-        const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Imeshindikana kuingia.');
-        const trader={...d.trader,logoUrl:d.trader.logoUrl||BRAND_AVATAR_FALLBACK};
-        const i=state.traders.findIndex(t=>t.id===trader.id);if(i>=0)state.traders[i]={...state.traders[i],...trader};else state.traders.unshift(trader);
-        state.loggedInTraderId=trader.id;persistState();updateNavTraderStudioLink();renderTradersPortal();
-      }catch(err){showToast(err.message,true);}
-    }
-    async function handleTraderRegister(e) {
-      e.preventDefault();
-      openTraderAuthModal('register');
-      showToast('Tafadhali tumia fomu ya usajili iliyoboreshwa ili kuchagua njia moja ya kuingia.');
-    }
+    async function handleTraderLogin(e) { return submitTraderLogin(e,'login',false); }
 
+    async function handleTraderRegister(e) { return handleTraderRegisterWithDefaultPrefix(e); }
 
     function updateActiveTraderLogo(input) {
       const trader = getLoggedInTrader();
