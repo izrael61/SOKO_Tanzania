@@ -1008,7 +1008,7 @@
         country: 'Dar es Salaam',
         city: 'Dar es Salaam',
         industry: 'Phones & Electronics',
-        whatsapp: '255784700984',
+        phone: '255784700984',
         logoUrl: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -1025,7 +1025,7 @@
         country: 'Dodoma',
         city: 'Dodoma',
         industry: 'Fashion & Footwear',
-        whatsapp: '255759840867',
+        phone: '255759840867',
         logoUrl: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -1042,7 +1042,7 @@
         country: 'Arusha',
         city: 'Arusha',
         industry: 'Vehicles & Motors',
-        whatsapp: '255712505141',
+        phone: '255712505141',
         logoUrl: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -1059,7 +1059,7 @@
         country: 'Kilimanjaro',
         city: 'Moshi',
         industry: 'Food & Agribusiness',
-        whatsapp: '255784700984',
+        phone: '255784700984',
         logoUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -1076,7 +1076,7 @@
         country: 'Mwanza',
         city: 'Mwanza',
         industry: 'Home & Living',
-        whatsapp: '255759840867',
+        phone: '255759840867',
         logoUrl: 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -1093,7 +1093,7 @@
         country: 'Zanzibar',
         city: 'Stone Town',
         industry: 'Beauty & Cosmetics',
-        whatsapp: '255712505141',
+        phone: '255712505141',
         logoUrl: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=240&q=80',
         verified: true,
         adAccessPaid: true,
@@ -2182,7 +2182,7 @@
       if (!post || !body || !modal) return;
 
       const trader = post.business || state.traders.find(item => item.id === post.businessId) || { name: 'Duka', phone: '' };
-      const phoneDigits = String(trader.phone || trader.whatsapp || '').replace(/\D/g, '');
+      const phoneDigits = String(trader.phone || '').replace(/\D/g, '');
       const contactAction = phoneDigits ? '<a href="tel:+' + phoneDigits + '" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">Piga Simu ya Duka</a>' : '<span class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-semibold text-center">Namba ya simu haijawekwa</span>';
 
 
@@ -2477,7 +2477,7 @@
           if(!business)continue;
           const mapped={id:business.id,name:business.name,handle:business.handle,
             country:business.country,city:business.city,industry:business.industry,
-            logoUrl:business.logoUrl||BRAND_AVATAR_FALLBACK,whatsapp:business.whatsapp||'',
+            logoUrl:business.logoUrl||BRAND_AVATAR_FALLBACK,phone:business.phone||'',
             verified:true,followers:0,adAccessPaid:false};
           const idx=state.traders.findIndex(item=>item.id===mapped.id);
           if(idx>=0)state.traders[idx]={...state.traders[idx],...mapped};
