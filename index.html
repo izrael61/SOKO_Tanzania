@@ -916,6 +916,34 @@
     </div>
   </div>
 
+  <!-- Trader profile photo setup: shown after successful registration, and reusable from Trader Studio -->
+  <div id="profile-photo-modal" class="hidden fixed inset-0 z-[90] bg-emerald-950/70 backdrop-blur-xs flex items-start sm:items-center justify-center p-2 sm:p-4 overflow-y-auto overscroll-contain">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-7 shadow-2xl border border-slate-200 relative my-2 sm:my-4">
+      <button type="button" onclick="skipProfilePhotoSetup()" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
+      <div class="pr-10">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">SOKO Tanzania • Trader Profile</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-soko-emeraldDeep mt-1">Weka Picha ya Wasifu wa Biashara</h2>
+        <p id="profile-photo-note" class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">Pakia picha ya biashara yako.</p>
+      </div>
+      <div class="flex justify-center py-4">
+        <img id="profile-photo-preview" src="https://placehold.co/160x160/e8f3ee/145344?text=SOKO" alt="Muonekano wa picha ya wasifu" class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl object-cover border-4 border-emerald-50 shadow-md bg-slate-100" />
+      </div>
+      <div id="profile-photo-dropzone" class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/60 p-5 sm:p-6 text-center space-y-2 transition-colors" ondragover="handleProfilePhotoDragOver(event)" ondragleave="handleProfilePhotoDragLeave(event)" ondrop="handleProfilePhotoDrop(event)" onkeydown="handleProfilePhotoZoneKeydown(event)" tabindex="0" role="button" aria-label="Buruta na udondoshe picha hapa">
+        <svg class="w-9 h-9 mx-auto text-soko-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+        <p class="text-sm font-extrabold text-soko-emeraldDeep">Buruta picha na uiache hapa</p>
+        <p class="text-xs text-slate-500">Au chagua picha kutoka kwenye kifaa chako.</p>
+        <input id="profile-photo-input" type="file" accept="image/jpeg,image/png,image/webp" onchange="handleProfilePhotoInput(this)" class="hidden" />
+        <button type="button" onclick="document.getElementById('profile-photo-input').click()" class="mt-2 inline-flex items-center justify-center rounded-xl bg-white border border-emerald-200 px-4 py-2.5 text-xs font-extrabold text-soko-emeraldDeep hover:bg-emerald-100">Chagua Faili (Choose File)</button>
+        <p class="text-[11px] text-slate-500">JPG, PNG au WEBP • hadi 8 MB. Picha itapunguzwa kiotomatiki.</p>
+      </div>
+      <p id="profile-photo-feedback" role="status" aria-live="polite" class="hidden mt-3 rounded-xl px-3 py-2 text-xs font-semibold"></p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-5">
+        <button id="profile-photo-save" type="button" onclick="uploadProfilePhoto()" disabled class="py-3 rounded-xl tangerine-cta text-white text-sm font-extrabold disabled:opacity-50 disabled:cursor-not-allowed">Hifadhi picha ya wasifu</button>
+        <button id="profile-photo-skip" type="button" onclick="skipProfilePhotoSetup()" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">Fanya baadaye</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 2. Buyer Direct Order Modal -->
   <div id="order-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 relative my-8">
@@ -1392,13 +1420,11 @@
         '<select id="' + prefix + '-industry" required class="' + field + '"><option value="">Chagua sekta</option>' + options(industries) + '</select></div></div>' +
         '<div><label for="' + prefix + '-account-type" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Aina ya mfanyabiashara</label>' +
         '<select id="' + prefix + '-account-type" required class="' + field + '"><option value="retailer">Retailer (Muuzaji wa rejareja)</option><option value="wholesaler">Wholesaler (Muuzaji wa jumla)</option></select></div>' +
-        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+        '<div>' +
         '<div><label for="' + prefix + '-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>' +
         '<div class="relative"><input id="' + prefix + '-password" type="password" minlength="8" required autocomplete="new-password" placeholder="Herufi 8+, kubwa, ndogo na namba" class="' + field + ' pr-12" />' +
         '<button type="button" onclick="togglePasswordVisibility(\'' + prefix + '-password\',this)" aria-label="Onyesha nywila" aria-pressed="false" title="Onyesha nywila" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-slate-500 hover:text-soko-emeraldDeep hover:bg-slate-100 flex items-center justify-center">' + passwordEyeIcon(false) + '</button></div>' +
-        '<p class="text-[11px] text-slate-500 mt-1">Tumia herufi kubwa, ndogo na namba.</p></div>' +
-        '<div><label for="' + prefix + '-logo" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">URL ya nembo ya biashara (hiari)</label>' +
-        '<input id="' + prefix + '-logo" type="url" placeholder="https://..." class="' + field + '" /></div></div>' +
+        '<p class="text-[11px] text-slate-500 mt-1">Tumia herufi kubwa, ndogo na namba.</p></div></div>' +
         '<div id="' + prefix + '-otp-wrap" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3">' +
         '<label for="' + prefix + '-otp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">OTP ya barua pepe</label>' +
         '<input id="' + prefix + '-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Ingiza OTP ya tarakimu 6" class="' + field + '" />' +
@@ -1503,7 +1529,7 @@
     async function handleTraderRegisterForm(e,prefix){
       e.preventDefault();prefix=prefix||'reg';
       const value=id=>document.getElementById(prefix+'-'+id)?.value||'';
-      const payload={name:value('name').trim(),email:value('email').trim().toLowerCase(),phone:value('phone').trim(),country:value('country')||'',industry:value('industry')||'',accountType:value('account-type')||'retailer',password:value('password'),logoUrl:value('logo').trim()};
+      const payload={name:value('name').trim(),email:value('email').trim().toLowerCase(),phone:value('phone').trim(),country:value('country')||'',industry:value('industry')||'',accountType:value('account-type')||'retailer',password:value('password')};
       const otp=value('otp').trim(),button=document.getElementById(prefix+'-submit');
       try{
         if(button){button.disabled=true;button.textContent=pendingRegistrationChallenge?'Inathibitisha OTP...':'Inatuma OTP...';}
@@ -1521,7 +1547,7 @@
         pendingRegistrationChallenge=null;
         const trader={...data.trader,logoUrl:data.trader.logoUrl||BRAND_AVATAR_FALLBACK};
         state.traders.unshift(trader);state.loggedInTraderId=trader.id;persistState();
-        if(prefix==='modal-reg')launchTraderStudioNewTab();else{updateNavTraderStudioLink();renderTradersPortal();showToast('Akaunti ya '+trader.name+' imefunguliwa.');}
+        if(prefix==='modal-reg'){launchTraderStudioNewTab();openProfilePhotoModal(true);}else{updateNavTraderStudioLink();renderTradersPortal();showToast('Akaunti ya '+trader.name+' imefunguliwa.');openProfilePhotoModal(true);}
       }catch(err){showAuthFeedback(prefix,err.message||'Hitilafu ya usajili.',true);}
       finally{if(button){button.disabled=false;button.textContent=pendingRegistrationChallenge?'Thibitisha OTP na Fungua Akaunti →':'Tuma OTP kwa barua pepe →';}}
     }
@@ -1838,10 +1864,7 @@
               <a href="#shop" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-soko-emeraldDeep text-xs font-extrabold border border-slate-200">
                 Tazama Duka (Tab Mpya) ↗
               </a>
-              <label class="px-4 py-2.5 rounded-xl bg-soko-surface hover:bg-emerald-100 text-soko-emeraldDeep text-xs font-extrabold border border-emerald-200 cursor-pointer">
-                Badili Nembo (Upload Logo)
-                <input type="file" accept="image/*" onchange="updateActiveTraderLogo(this)" class="hidden" />
-              </label>
+              <button type="button" onclick="openProfilePhotoModal(false)" class="px-4 py-2.5 rounded-xl bg-soko-surface hover:bg-emerald-100 text-soko-emeraldDeep text-xs font-extrabold border border-emerald-200">Badili Picha ya Wasifu</button>
               <button type="button" onclick="logoutTraderAccount()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep text-xs font-extrabold">
                 Toka (Sign Out)
               </button>
@@ -2020,6 +2043,154 @@
     async function handleTraderLogin(e) { return submitTraderLogin(e,'login',false); }
 
     async function handleTraderRegister(e) { return handleTraderRegisterWithDefaultPrefix(e); }
+
+    let pendingProfilePhotoFile = null;
+    let profilePhotoPreviewUrl = '';
+    let profilePhotoFirstSetup = false;
+
+    function openProfilePhotoModal(firstSetup){
+      const trader=getLoggedInTrader(),modal=document.getElementById('profile-photo-modal');
+      if(!trader||!modal)return;
+      profilePhotoFirstSetup=Boolean(firstSetup);
+      pendingProfilePhotoFile=null;
+      if(profilePhotoPreviewUrl){URL.revokeObjectURL(profilePhotoPreviewUrl);profilePhotoPreviewUrl='';}
+      const preview=document.getElementById('profile-photo-preview');
+      const upload=document.getElementById('profile-photo-save');
+      const note=document.getElementById('profile-photo-note');
+      const skip=document.getElementById('profile-photo-skip');
+      const feedback=document.getElementById('profile-photo-feedback');
+      if(preview)preview.src=trader.logoUrl||BRAND_AVATAR_FALLBACK;
+      if(upload){upload.disabled=true;upload.textContent='Hifadhi picha ya wasifu';}
+      if(note)note.textContent=profilePhotoFirstSetup
+        ?'Akaunti yako imefunguliwa. Weka picha ya wasifu ili wateja waweze kuitambua biashara yako. Unaweza kufanya hivi baadaye.'
+        :'Chagua picha mpya ya wasifu wa biashara yako. Picha itaonekana kwenye ukurasa wa biashara na matangazo yako.';
+      if(skip)skip.textContent=profilePhotoFirstSetup?'Fanya baadaye':'Funga';
+      if(feedback){feedback.textContent='';feedback.className='hidden rounded-xl px-3 py-2 text-xs font-semibold';}
+      document.getElementById('profile-photo-input').value='';
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function setPendingProfilePhoto(file){
+      if(!file)return;
+      const allowed=['image/jpeg','image/png','image/webp'];
+      const feedback=document.getElementById('profile-photo-feedback');
+      if(!allowed.includes(file.type)){
+        if(feedback){feedback.textContent='Tumia picha ya JPG, PNG au WEBP.';feedback.className='rounded-xl px-3 py-2 text-xs font-semibold bg-red-50 text-red-800 border border-red-200';}
+        return;
+      }
+      if(file.size>8*1024*1024){
+        if(feedback){feedback.textContent='Picha imezidi 8 MB. Chagua picha ndogo zaidi.';feedback.className='rounded-xl px-3 py-2 text-xs font-semibold bg-red-50 text-red-800 border border-red-200';}
+        return;
+      }
+      if(profilePhotoPreviewUrl)URL.revokeObjectURL(profilePhotoPreviewUrl);
+      pendingProfilePhotoFile=file;
+      profilePhotoPreviewUrl=URL.createObjectURL(file);
+      const preview=document.getElementById('profile-photo-preview');
+      const upload=document.getElementById('profile-photo-save');
+      if(preview)preview.src=profilePhotoPreviewUrl;
+      if(upload)upload.disabled=false;
+      if(feedback){feedback.textContent='Picha imechaguliwa. Bonyeza Hifadhi ili kuiweka kwenye wasifu wako.';feedback.className='rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';}
+    }
+
+    function handleProfilePhotoInput(input){
+      setPendingProfilePhoto(input&&input.files?input.files[0]:null);
+      if(input)input.value='';
+    }
+
+    function handleProfilePhotoDragOver(event){
+      event.preventDefault();
+      document.getElementById('profile-photo-dropzone')?.classList.add('border-soko-emerald','bg-emerald-50');
+    }
+
+    function handleProfilePhotoDragLeave(event){
+      event.preventDefault();
+      document.getElementById('profile-photo-dropzone')?.classList.remove('border-soko-emerald','bg-emerald-50');
+    }
+
+    function handleProfilePhotoDrop(event){
+      event.preventDefault();
+      handleProfilePhotoDragLeave(event);
+      const files=event.dataTransfer&&event.dataTransfer.files;
+      if(files&&files.length)setPendingProfilePhoto(files[0]);
+    }
+
+    function handleProfilePhotoZoneKeydown(event){
+      if(event.key==='Enter'||event.key===' '){
+        event.preventDefault();
+        document.getElementById('profile-photo-input')?.click();
+      }
+    }
+
+    async function makeProfilePhotoJpeg(file){
+      const bitmap=await createImageBitmap(file);
+      try{
+        if(!bitmap.width||!bitmap.height||bitmap.width>10000||bitmap.height>10000)throw new Error('Picha ina vipimo vikubwa sana. Chagua picha nyingine.');
+        const maxSide=640,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        const context=canvas.getContext('2d');
+        if(!context)throw new Error('Kivinjari hiki hakiwezi kuandaa picha. Jaribu kivinjari kingine.');
+        context.fillStyle='#ffffff';
+        context.fillRect(0,0,canvas.width,canvas.height);
+        context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.84));
+        if(!blob||blob.size>1800000)throw new Error('Picha bado ni kubwa baada ya kupunguzwa. Chagua picha rahisi zaidi.');
+        return await new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Imeshindikana kusoma picha.'));
+          reader.onerror=()=>reject(new Error('Imeshindikana kusoma picha.'));
+          reader.readAsDataURL(blob);
+        });
+      }finally{bitmap.close();}
+    }
+
+    async function uploadProfilePhoto(){
+      const trader=getLoggedInTrader(),button=document.getElementById('profile-photo-save'),feedback=document.getElementById('profile-photo-feedback');
+      if(!trader||!pendingProfilePhotoFile)return;
+      try{
+        if(button){button.disabled=true;button.textContent='Inaandaa na kuhifadhi picha...';}
+        const imageData=await makeProfilePhotoJpeg(pendingProfilePhotoFile);
+        const response=await fetch('/api/profile/avatar',{
+          method:'POST',credentials:'same-origin',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({imageData})
+        });
+        const result=await response.json();
+        if(!response.ok||!result.ok)throw new Error(result.error||'Imeshindikana kuhifadhi picha.');
+        const index=state.traders.findIndex(item=>item.id===trader.id);
+        if(index>=0)state.traders[index]={...state.traders[index],logoUrl:result.logoUrl};
+        else state.traders.unshift({...trader,logoUrl:result.logoUrl});
+        for(const post of state.posts){
+          if(post.businessId===trader.id&&post.business)post.business.logoUrl=result.logoUrl;
+        }
+        persistState();
+        pendingProfilePhotoFile=null;
+        closeModal('profile-photo-modal');
+        renderHomeDashboard();
+        renderShopView();
+        renderTradersPortal();
+        showToast('Picha ya wasifu imehifadhiwa kikamilifu.');
+      }catch(error){
+        if(feedback){feedback.textContent=error.message||'Hitilafu wakati wa kuhifadhi picha.';feedback.className='rounded-xl px-3 py-2 text-xs font-semibold bg-red-50 text-red-800 border border-red-200';}
+      }finally{
+        if(button){button.disabled=!pendingProfilePhotoFile;button.textContent='Hifadhi picha ya wasifu';}
+      }
+    }
+
+    function skipProfilePhotoSetup(){
+      pendingProfilePhotoFile=null;
+      if(profilePhotoPreviewUrl){URL.revokeObjectURL(profilePhotoPreviewUrl);profilePhotoPreviewUrl='';}
+      closeModal('profile-photo-modal');
+      if(profilePhotoFirstSetup)showToast('Unaweza kuongeza picha ya wasifu baadaye kupitia Trader Studio.');
+    }
+
+    function updateActiveTraderLogo(input){
+      const file=input&&input.files?input.files[0]:null;
+      openProfilePhotoModal(false);
+      if(file)setPendingProfilePhoto(file);
+    }
 
     function updateActiveTraderLogo(input) {
       const trader = getLoggedInTrader();
@@ -2428,7 +2599,7 @@
 
     function closeModal(id) {
       document.getElementById(id)?.classList.add('hidden');
-      if(id==='trader-auth-modal')document.body.classList.remove('overflow-hidden');
+      if(id==='trader-auth-modal'||id==='profile-photo-modal')document.body.classList.remove('overflow-hidden');
     }
 
     function checkCookieBanner() {
