@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check lib/db.js && node --check neon/functions/health/index.mjs && node scripts/check-inline.js",
+    "check": "node --check server.js && node --check lib/db.js && node --check lib/studio.js && node --check neon/functions/health/index.mjs && node scripts/check-inline.js",
     "build": "npm run check",
     "test:db": "node scripts/smoke-db.js"
   },
