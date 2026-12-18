@@ -1812,8 +1812,8 @@
       renderTradersPortal();
     }
 
-    function renderTradersPortal() {
-      const box = document.getElementById('traders-portal-container');
+    function renderLegacyTraderPortal(targetId = 'traders-portal-container') {
+      const box = document.getElementById(targetId);
       if (!box) return;
       const trader = getLoggedInTrader();
 
@@ -2700,5 +2700,6 @@
 
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
+  <script src="/studio.js"></script>
 </body>
 </html>
