@@ -125,6 +125,25 @@
         0 0 18px rgba(251, 146, 60, 0.35),
         inset 0 1px 1px rgba(255, 255, 255, 0.38);
     }
+    html, body { width:100%; min-width:320px; }
+    *, *::before, *::after { box-sizing:border-box; }
+    img, video, canvas, svg { max-width:100%; }
+    main, section, article, .platform-card, .hero-mesh-stage, .grid, .flex { min-width:0; }
+    input, select, textarea { min-width:0; max-width:100%; }
+    #trader-auth-modal { z-index:80; }
+    #trader-auth-modal > div { -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+    #toast-container { z-index:100 !important; width:min(24rem,calc(100vw - 1.5rem)); }
+    @media (max-width:640px) {
+      #trader-auth-modal { padding-top:max(.5rem,env(safe-area-inset-top)); padding-bottom:max(.5rem,env(safe-area-inset-bottom)); }
+      #trader-auth-modal > div { max-height:calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius:1.25rem; }
+      #toast-container { top:calc(env(safe-area-inset-top) + .75rem); left:.75rem; right:.75rem; width:auto; max-width:none; }
+      .view-section, .platform-card, .hero-mesh-stage { min-width:0; }
+      button, a, input, select { max-width:100%; }
+      pre, code { overflow-wrap:anywhere; }
+    }
+    @media (min-width:641px) and (max-width:1024px) {
+      #trader-auth-modal > div { width:min(42rem,calc(100vw - 2rem)); }
+    }
   </style>
 </head>
 
@@ -209,7 +228,7 @@
   </header>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" role="status" aria-live="polite" class="fixed top-28 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" role="status" aria-live="polite" class="fixed top-28 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
   <!-- ==================== MAIN WORKSPACE ==================== -->
   <main id="main-content" class="min-h-[82vh]">
@@ -888,8 +907,8 @@
   </footer>
 
   <!-- 1. Trader Registration / Login Pop-Out Modal -->
-  <div id="trader-auth-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative my-8">
+  <div id="trader-auth-modal" class="hidden fixed inset-0 z-[80] flex items-start sm:items-center overscroll-contain bg-emerald-950/65 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-8 shadow-2xl border border-slate-200 relative my-8">
       <button type="button" onclick="closeModal('trader-auth-modal')" aria-label="Funga" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-soko-emeraldDeep font-black flex items-center justify-center">✕</button>
       <div id="trader-auth-modal-body"></div>
     </div>
@@ -1340,142 +1359,100 @@
       openTraderAuthModal('register');
     }
 
-    function openTraderAuthModal(mode = 'register') {
-      const modal = document.getElementById('trader-auth-modal');
-      const body = document.getElementById('trader-auth-modal-body');
-      if (!modal || !body) return;
-      const isRegister = mode === 'register';
-      if (isRegister) pendingRegistrationChallenge = null;
-
-      body.innerHTML = `
-        <div class="flex items-center gap-3 mb-4 pr-8">
-          <span class="w-11 h-11 rounded-2xl soko-mark-shell flex items-center justify-center shrink-0">
-            <svg width="28" height="28" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="sokoModalJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FFFFFF" />
-                  <stop offset="46%" stop-color="#E2E8F0" />
-                  <stop offset="56%" stop-color="#FB923C" />
-                  <stop offset="100%" stop-color="#EA580C" />
-                </linearGradient>
-              </defs>
-              <path d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z" fill="url(#sokoModalJoinedS)" />
-            </svg>
-          </span>
-          <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">SOKO Tanzania • Trader Studio</span>
-            <h2 class="text-xl font-extrabold text-soko-emeraldDeep">${isRegister ? 'Sajili Duka Lako Jipya' : 'Ingia Kwenye Trader Studio'}</h2>
-          </div>
-        </div>
-        ${isRegister ? `
-          <form onsubmit="handleModalTraderRegister(event)" class="space-y-3.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Kampuni / Duka</label>
-                <input id="modal-reg-name" type="text" required placeholder="mfano: Dodoma Smart Hub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle</label>
-                <input id="modal-reg-handle" type="text" required placeholder="mfano: dodomahub" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>
-                <select id="modal-reg-country" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
-                  <option value="Dar es Salaam">Dar es Salaam</option>
-                  <option value="Dodoma">Dodoma</option>
-                  <option value="Arusha">Arusha</option>
-                  <option value="Mwanza">Mwanza</option>
-                  <option value="Mbeya">Mbeya</option>
-                  <option value="Zanzibar">Zanzibar</option>
-                  <option value="Morogoro">Morogoro</option>
-                  <option value="Kilimanjaro">Kilimanjaro</option>
-                  <option value="Tanga">Tanga</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya Biashara</label>
-                <select id="modal-reg-industry" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
-                  <option value="Fashion & Footwear">Fashion &amp; Footwear</option>
-                  <option value="Phones & Electronics">Phones &amp; Electronics</option>
-                  <option value="Vehicles & Motors">Vehicles &amp; Motors</option>
-                  <option value="Food & Agribusiness">Food &amp; Agribusiness</option>
-                  <option value="Home & Living">Home &amp; Living</option>
-                  <option value="Beauty & Cosmetics">Beauty &amp; Cosmetics</option>
-                  <option value="Education & Books">Education &amp; Books</option><option value="Health & Medical">Health &amp; Medical</option><option value="Construction & Hardware">Construction &amp; Hardware</option><option value="Services & Real Estate">Services &amp; Real Estate</option><option value="Sports & Kids">Sports &amp; Kids</option>
-                </select>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Njia MOJA ya kuingia</label>
-                <select id="modal-reg-identifier-type" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" onchange="updateRegistrationIdentifierField()">
-                  <option value="email">Email</option><option value="phone">Namba ya simu</option>
-                </select>
-              </div>
-              <div>
-                <label id="modal-reg-identifier-label" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Email ya kuingia</label>
-                <input id="modal-reg-identifier" type="email" required placeholder="info@kampuni.co.tz" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">WhatsApp ya biashara (hiari)</label>
-              <input id="modal-reg-whatsapp" type="tel" placeholder="07XXXXXXXX au +2557XXXXXXXX" pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
-                <input id="modal-reg-password" type="password" minlength="8" required placeholder="Herufi 8+, herufi kubwa, ndogo na namba" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nembo ya Biashara (Logo URL - Hiari)</label>
-                <input id="modal-reg-logo" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
-              </div>
-            </div>
-            <div id="modal-reg-otp-wrap" class="hidden"><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">OTP ya uthibitisho</label><input id="modal-reg-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Ingiza OTP ya tarakimu 6" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm" /></div>
-            <button id="modal-reg-submit" type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
-              Tuma OTP ya usajili →
-            </button>
-          </form>
-
-          <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-            <p class="text-xs sm:text-sm text-slate-600">
-              Already have an account?
-              <button type="button" onclick="openTraderAuthModal('login')" class="font-extrabold text-soko-emerald hover:text-soko-tangerine underline ml-1">
-                Log in
-              </button>
-            </p>
-          </div>
-        ` : `
-          <form onsubmit="handleModalTraderLogin(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Email au namba ya simu iliyosajiliwa</label>
-              <input id="modal-login-identifier" type="text" required placeholder="email@kampuni.co.tz au 07XXXXXXXX" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
-              <input id="modal-login-password" type="password" required placeholder="Weka nywila ya akaunti yako" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
-            </div>
-            <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
-              Log in &amp; Open Trader Studio →
-            </button>
-          </form>
-
-          <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-            <p class="text-xs sm:text-sm text-slate-600">
-              Huna akaunti bado?
-              <button type="button" onclick="openTraderAuthModal('register')" class="font-extrabold text-soko-tangerine hover:underline ml-1">
-                Sajili Duka Jipya
-              </button>
-            </p>
-          </div>
-        `}
-      `;
-      modal.classList.remove('hidden');
+    function renderTraderLoginForm(prefix,submitHandler){
+      return '<form onsubmit="' + submitHandler + '" class="space-y-4">' +
+        '<div><label for="' + prefix + '-identifier" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Barua pepe au namba ya simu</label>' +
+        '<input id="' + prefix + '-identifier" type="text" required autocomplete="username" placeholder="barua@kampuni.co.tz au 07XXXXXXXX" class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" /></div>' +
+        '<div><label for="' + prefix + '-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>' +
+        '<div class="relative"><input id="' + prefix + '-password" type="password" required minlength="8" autocomplete="current-password" placeholder="Weka nywila ya akaunti yako" class="w-full pr-12 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />' +
+        '<button type="button" onclick="togglePasswordVisibility(\'' + prefix + '-password\',this)" aria-label="Onyesha nywila" aria-pressed="false" title="Onyesha nywila" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-slate-500 hover:text-soko-emeraldDeep hover:bg-slate-100 flex items-center justify-center">' + passwordEyeIcon(false) + '</button></div></div>' +
+        '<p id="' + prefix + '-feedback" role="alert" aria-live="polite" class="hidden rounded-xl border px-3 py-2 text-xs font-semibold"></p>' +
+        '<button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Ingia Kwenye Trader Studio →</button></form>';
     }
 
-    function launchTraderStudioNewTab() {
+    function renderTraderRegistrationForm(prefix){
+      const regions=['Dar es Salaam','Dodoma','Arusha','Mwanza','Mbeya','Zanzibar','Morogoro','Kilimanjaro','Tanga','Iringa','Kagera','Geita','Kigoma','Lindi','Manyara','Mara','Mtwara','Njombe','Pwani','Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora'];
+      const industries=['Phones & Electronics','Fashion & Footwear','Vehicles & Motors','Food & Agribusiness','Home & Living','Beauty & Cosmetics','Education & Books','Health & Medical','Construction & Hardware','Services & Real Estate','Sports & Kids'];
+      const options=list=>list.map(value=>'<option value="' + escapeHtml(value) + '">' + escapeHtml(value) + '</option>').join('');
+      const field='w-full min-w-0 px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine';
+      return '<form onsubmit="handleTraderRegister(event,\'' + prefix + '\')" class="space-y-3.5">' +
+        '<div><label for="' + prefix + '-name" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Biashara</label>' +
+        '<input id="' + prefix + '-name" type="text" required minlength="3" maxlength="80" autocomplete="organization" placeholder="mfano: Dodoma Electronics Hub" class="' + field + '" /></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+        '<div><label for="' + prefix + '-email" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Barua pepe ya biashara</label>' +
+        '<input id="' + prefix + '-email" type="email" required maxlength="254" autocomplete="email" oninput="resetRegistrationChallenge(\'' + prefix + '\')" placeholder="info@kampuni.co.tz" class="' + field + '" /></div>' +
+        '<div><label for="' + prefix + '-phone" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya simu</label>' +
+        '<input id="' + prefix + '-phone" type="tel" required inputmode="tel" autocomplete="tel" pattern="(0[67][0-9]{8}|\\+?255[67][0-9]{8})" oninput="resetRegistrationChallenge(\'' + prefix + '\')" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="' + field + '" /></div></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+        '<div><label for="' + prefix + '-country" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>' +
+        '<select id="' + prefix + '-country" required class="' + field + '"><option value="">Chagua mkoa</option>' + options(regions) + '</select></div>' +
+        '<div><label for="' + prefix + '-industry" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya biashara</label>' +
+        '<select id="' + prefix + '-industry" required class="' + field + '"><option value="">Chagua sekta</option>' + options(industries) + '</select></div></div>' +
+        '<div><label for="' + prefix + '-account-type" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Aina ya mfanyabiashara</label>' +
+        '<select id="' + prefix + '-account-type" required class="' + field + '"><option value="retailer">Retailer (Muuzaji wa rejareja)</option><option value="wholesaler">Wholesaler (Muuzaji wa jumla)</option></select></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+        '<div><label for="' + prefix + '-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>' +
+        '<div class="relative"><input id="' + prefix + '-password" type="password" minlength="8" required autocomplete="new-password" placeholder="Herufi 8+, kubwa, ndogo na namba" class="' + field + ' pr-12" />' +
+        '<button type="button" onclick="togglePasswordVisibility(\'' + prefix + '-password\',this)" aria-label="Onyesha nywila" aria-pressed="false" title="Onyesha nywila" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg text-slate-500 hover:text-soko-emeraldDeep hover:bg-slate-100 flex items-center justify-center">' + passwordEyeIcon(false) + '</button></div>' +
+        '<p class="text-[11px] text-slate-500 mt-1">Tumia herufi kubwa, ndogo na namba.</p></div>' +
+        '<div><label for="' + prefix + '-logo" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">URL ya nembo ya biashara (hiari)</label>' +
+        '<input id="' + prefix + '-logo" type="url" placeholder="https://..." class="' + field + '" /></div></div>' +
+        '<div id="' + prefix + '-otp-wrap" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3">' +
+        '<label for="' + prefix + '-otp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">OTP ya barua pepe</label>' +
+        '<input id="' + prefix + '-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Ingiza OTP ya tarakimu 6" class="' + field + '" />' +
+        '<p class="text-[11px] text-emerald-800 mt-1">Msimbo umetumwa kwenye barua pepe uliyoweka.</p></div>' +
+        '<p id="' + prefix + '-feedback" role="alert" aria-live="polite" class="hidden rounded-xl border px-3 py-2 text-xs font-semibold"></p>' +
+        '<p class="text-[11px] text-slate-500 leading-relaxed">Barua pepe na namba ya simu zote zinahitajika. OTP itatumwa kwa barua pepe; unaweza kuingia baadaye kwa email au simu. Jina la mtumiaji huundwa kiotomatiki kutoka jina la biashara.</p>' +
+        '<button id="' + prefix + '-submit" type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">Tuma OTP kwa barua pepe →</button></form>';
+    }
+
+    function passwordEyeIcon(isVisible){
+      if(isVisible)return '<svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.9 5.2A10.8 10.8 0 0112 5c5 0 9 4 10 7-.4 1.2-1.2 2.3-2.2 3.2M6.2 6.2C4.1 7.3 2.6 9.2 2 12c1 3 5 7 10 7 1 0 2-.2 2.9-.5"/></svg>';
+      return '<svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+    }
+
+    function togglePasswordVisibility(inputId,button){
+      const input=document.getElementById(inputId);
+      if(!input||!button)return;
+      const visible=input.type==='password';
+      input.type=visible?'text':'password';
+      button.innerHTML=passwordEyeIcon(visible);
+      button.setAttribute('aria-label',visible?'Ficha nywila':'Onyesha nywila');
+      button.setAttribute('title',visible?'Ficha nywila':'Onyesha nywila');
+      button.setAttribute('aria-pressed',String(visible));
+    }
+
+    function showAuthFeedback(prefix,message,isError){
+      const box=document.getElementById(prefix+'-feedback');
+      if(!box)return;
+      box.textContent=String(message||'');
+      box.className='rounded-xl border px-3 py-2 text-xs font-semibold '+(isError?'border-red-200 bg-red-50 text-red-800':'border-emerald-200 bg-emerald-50 text-emerald-900');
+    }
+
+    function resetRegistrationChallenge(prefix){
+      if(!pendingRegistrationChallenge)return;
+      pendingRegistrationChallenge=null;
+      const wrap=document.getElementById(prefix+'-otp-wrap'),button=document.getElementById(prefix+'-submit'),otp=document.getElementById(prefix+'-otp');
+      if(wrap)wrap.classList.add('hidden');
+      if(otp)otp.value='';
+      if(button){button.textContent='Tuma OTP kwa barua pepe →';button.disabled=false;}
+      showAuthFeedback(prefix,'Barua pepe au namba imebadilika. Tuma OTP mpya ili kuendelea.',false);
+    }
+
+    function openTraderAuthModal(mode = 'register') {
+      const modal=document.getElementById('trader-auth-modal'),body=document.getElementById('trader-auth-modal-body');
+      if(!modal||!body)return;
+      const isRegister=mode==='register';
+      if(isRegister)pendingRegistrationChallenge=null;
+      body.innerHTML=
+        '<div class="flex items-center gap-3 mb-4 pr-9"><span class="w-11 h-11 rounded-2xl soko-mark-shell flex items-center justify-center shrink-0"><span class="text-2xl font-black text-white">S</span></span>' +
+        '<div><span class="text-[10px] font-extrabold uppercase tracking-wider text-soko-tangerine">SOKO Tanzania • Trader Studio</span><h2 class="text-xl font-extrabold text-soko-emeraldDeep">' + (isRegister?'Sajili Biashara Yako':'Ingia Kwenye Trader Studio') + '</h2></div></div>' +
+        (isRegister?renderTraderRegistrationForm('modal-reg'):renderTraderLoginForm('modal-login','handleModalTraderLogin(event)')) +
+        '<div class="mt-5 pt-4 border-t border-slate-100 text-center"><p class="text-xs sm:text-sm text-slate-600">' + (isRegister?'Already have an account?':'Huna akaunti bado?') +
+        '<button type="button" onclick="openTraderAuthModal(\''+(isRegister?'login':'register')+'\')" class="font-extrabold text-soko-emerald hover:text-soko-tangerine underline ml-1">' + (isRegister?'Log in':'Sajili Biashara') + '</button></p></div>';
+      modal.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }    function launchTraderStudioNewTab() {
       closeModal('trader-auth-modal');
       updateNavTraderStudioLink();
       // Navigate current view to Trader Studio as well so it works reliably even in sandboxed preview iframes,
@@ -1501,63 +1478,48 @@
     }
 
     let pendingRegistrationChallenge = null;
-    function updateRegistrationIdentifierField() {
-      const type=document.getElementById('modal-reg-identifier-type')?.value||'email';
-      const input=document.getElementById('modal-reg-identifier'),label=document.getElementById('modal-reg-identifier-label');
-      if(!input||!label)return;
-      input.type=type==='email'?'email':'tel';input.inputMode=type==='email'?'email':'tel';
-      input.placeholder=type==='email'?'info@kampuni.co.tz':'07XXXXXXXX au +2557XXXXXXXX';
-      label.textContent=type==='email'?'Email ya kuingia':'Namba ya simu ya kuingia';
-    }
-    async function handleModalTraderLogin(e) {
+    async function submitTraderLogin(e,prefix,isModal){
       e.preventDefault();
-      const identifier=(document.getElementById('modal-login-identifier')?.value||'').trim();
-      const password=document.getElementById('modal-login-password')?.value||'';
-      try {
-        const response=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,password})});
-        const data=await response.json();
-        if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kuingia.');
-        const trader=data.trader;
-        const existing=state.traders.findIndex(t=>t.id===trader.id);
-        const mapped={...trader,logoUrl:trader.logoUrl||BRAND_AVATAR_FALLBACK};
-        if(existing>=0)state.traders[existing]={...state.traders[existing],...mapped};else state.traders.unshift(mapped);
-        state.loggedInTraderId=trader.id;persistState();completeTraderLoginAndOpenNewTab(trader.id);
-      } catch(err){showToast(err.message||'Hitilafu ya kuingia.',true);}
-    }
-    async function handleModalTraderRegister(e) {
-      e.preventDefault();
-      const type=document.getElementById('modal-reg-identifier-type')?.value||'email';
-      const identifier=(document.getElementById('modal-reg-identifier')?.value||'').trim();
-      const payload={
-        name:(document.getElementById('modal-reg-name')?.value||'').trim(),
-        handle:(document.getElementById('modal-reg-handle')?.value||'').trim().toLowerCase(),
-        country:document.getElementById('modal-reg-country')?.value||'Dar es Salaam',
-        industry:document.getElementById('modal-reg-industry')?.value||'Fashion & Footwear',
-        identifierType:type,identifier,
-        whatsapp:(document.getElementById('modal-reg-whatsapp')?.value||'').trim(),
-        password:document.getElementById('modal-reg-password')?.value||'',
-        logoUrl:(document.getElementById('modal-reg-logo')?.value||'').trim()
-      };
-      const otp=(document.getElementById('modal-reg-otp')?.value||'').trim();
-      const button=document.getElementById('modal-reg-submit');
+      const identifier=(document.getElementById(prefix+'-identifier')?.value||'').trim(),password=document.getElementById(prefix+'-password')?.value||'';
+      const button=e.target.querySelector('button[type="submit"]');
+      if(button){button.disabled=true;button.textContent='Inaingia...';}
       try{
+        const response=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({identifier,password})});
+        const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kuingia.');
+        const trader=data.trader,existing=state.traders.findIndex(t=>t.id===trader.id),mapped={...trader,logoUrl:trader.logoUrl||BRAND_AVATAR_FALLBACK};
+        if(existing>=0)state.traders[existing]={...state.traders[existing],...mapped};else state.traders.unshift(mapped);
+        state.loggedInTraderId=trader.id;persistState();showAuthFeedback(prefix,'Umeingia kikamilifu. Karibu '+trader.name+'.',false);
+        if(isModal)completeTraderLoginAndOpenNewTab(trader.id);else{updateNavTraderStudioLink();renderTradersPortal();showToast('Karibu '+trader.name+'!');}
+      }catch(err){showAuthFeedback(prefix,err.message||'Hitilafu ya kuingia.',true);}
+      finally{if(button){button.disabled=false;button.textContent='Ingia Kwenye Trader Studio →';}}
+    }
+    async function handleModalTraderLogin(e){return submitTraderLogin(e,'modal-login',true);}
+    async function handleTraderLogin(e){return submitTraderLogin(e,'login',false);}
+
+    async function handleTraderRegister(e,prefix){
+      e.preventDefault();prefix=prefix||'reg';
+      const value=id=>document.getElementById(prefix+'-'+id)?.value||'';
+      const payload={name:value('name').trim(),email:value('email').trim().toLowerCase(),phone:value('phone').trim(),country:value('country')||'',industry:value('industry')||'',accountType:value('account-type')||'retailer',password:value('password'),logoUrl:value('logo').trim()};
+      const otp=value('otp').trim(),button=document.getElementById(prefix+'-submit');
+      try{
+        if(button){button.disabled=true;button.textContent=pendingRegistrationChallenge?'Inathibitisha OTP...':'Inatuma OTP...';}
         if(!pendingRegistrationChallenge){
           const response=await fetch('/api/auth/request-otp',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
           const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kutuma OTP.');
           pendingRegistrationChallenge=data.challengeId;
-          document.getElementById('modal-reg-otp-wrap')?.classList.remove('hidden');
-          if(button)button.textContent='Thibitisha OTP na Fungua Trader Studio →';
-          if(data.devPreviewCode)showToast('Development OTP: '+data.devPreviewCode);
-          else showToast('OTP imetumwa kwenye njia uliyochagua.');
-          return;
+          document.getElementById(prefix+'-otp-wrap')?.classList.remove('hidden');
+          showAuthFeedback(prefix,data.devPreviewCode?'OTP ya majaribio: '+data.devPreviewCode:'OTP imetumwa kwa '+(data.sentTo||payload.email)+'. Fungua barua pepe yako uingize msimbo.',false);
+          document.getElementById(prefix+'-otp')?.focus();return;
         }
-        if(!/^\d{6}$/.test(otp))throw new Error('Ingiza OTP ya tarakimu 6.');
+        if(!/^[0-9]{6}$/.test(otp))throw new Error('Ingiza OTP ya tarakimu 6 iliyotumwa kwa barua pepe.');
         const response=await fetch('/api/auth/verify-register',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,challengeId:pendingRegistrationChallenge,otpCode:otp})});
         const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||'Imeshindikana kuthibitisha usajili.');
         pendingRegistrationChallenge=null;
         const trader={...data.trader,logoUrl:data.trader.logoUrl||BRAND_AVATAR_FALLBACK};
-        state.traders.unshift(trader);state.loggedInTraderId=trader.id;persistState();launchTraderStudioNewTab();
-      }catch(err){showToast(err.message||'Hitilafu ya usajili.',true);}
+        state.traders.unshift(trader);state.loggedInTraderId=trader.id;persistState();
+        if(prefix==='modal-reg')launchTraderStudioNewTab();else{updateNavTraderStudioLink();renderTradersPortal();showToast('Akaunti ya '+trader.name+' imefunguliwa.');}
+      }catch(err){showAuthFeedback(prefix,err.message||'Hitilafu ya usajili.',true);}
+      finally{if(button){button.disabled=false;button.textContent=pendingRegistrationChallenge?'Thibitisha OTP na Fungua Akaunti →':'Tuma OTP kwa barua pepe →';}}
     }
 
 
@@ -1588,7 +1550,7 @@
       const label = document.getElementById('header-trader-label');
       const trader = getLoggedInTrader();
       if (label) {
-        label.textContent = trader ? `@${trader.handle}` : 'Trader Studio';
+        label.textContent = trader ? trader.name : 'Trader Studio';
       }
     }
 
@@ -1816,6 +1778,7 @@
 
     function setAuthTab(tab) {
       state.authTab = tab;
+      if(tab==='register')pendingRegistrationChallenge=null;
       renderTradersPortal();
     }
 
@@ -1825,120 +1788,19 @@
       const trader = getLoggedInTrader();
 
       if (!trader) {
-        const isLogin = state.authTab !== 'register';
-        box.innerHTML = `
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div class="lg:col-span-5 hero-mesh-stage rounded-3xl p-7 sm:p-9 text-white space-y-6 shadow-xl">
-              <div class="flex items-center gap-3">
-                <span class="w-12 h-12 rounded-2xl soko-mark-shell flex items-center justify-center">
-                  <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
-                    <defs>
-                      <linearGradient id="sokoPortalJoinedS" x1="12" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#FFFFFF" />
-                        <stop offset="48%" stop-color="#E2E8F0" />
-                        <stop offset="56%" stop-color="#FB923C" />
-                        <stop offset="100%" stop-color="#EA580C" />
-                      </linearGradient>
-                    </defs>
-                    <path d="M35 14.5C35 10.9101 32.0899 8 28.5 8H18.5C13.8056 8 10 11.8056 10 16.5C10 21.1944 13.8056 25 18.5 25H29.5C31.433 25 33 26.567 33 28.5C33 30.433 31.433 32 29.5 32H13V33.5C13 37.0899 15.9101 40 19.5 40H29.5C34.1944 40 38 36.1944 38 31.5C38 26.8056 34.1944 23 29.5 23H18.5C16.567 23 15 21.433 15 19.5C15 17.567 16.567 16 18.5 16H35V14.5Z" fill="url(#sokoPortalJoinedS)" />
-                  </svg>
-                </span>
-                <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Kwa Wafanyabiashara Tanzania</span>
-                  <h1 class="text-2xl font-extrabold leading-tight">Trader Studio &amp; Matangazo</h1>
-                </div>
-              </div>
-              <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-                Ingia kwenye akaunti ya biashara yako au sajili duka jipya, lipia ada ya matangazo kupitia <strong>kiungo cha malipo cha Snippe</strong>, na upate ruhusa ya kutangaza bidhaa au huduma zako kwa <strong>Picha na Video</strong>.
-              </p>
-              <div class="space-y-2 pt-3 border-t border-white/15 text-xs text-emerald-100/90">
-                <p class="font-extrabold text-soko-tangerineGlow uppercase tracking-wider">Hatua za Kuanza Kutangaza</p>
-                <p>1. Sajili duka lako rasmi au ingia na akaunti yako.</p>
-                <p>2. Lipia kifurushi cha matangazo kwa Snippe.</p>
-                <p>3. Pakia matangazo ya Picha na Video mikoani kote.</p>
-              </div>
-            </div>
-
-            <div class="lg:col-span-7 platform-card rounded-3xl p-6 sm:p-9">
-              <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 mb-6">
-                <button type="button" onclick="setAuthTab('login')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${isLogin ? 'bg-soko-tangerine text-white shadow-xs' : 'text-soko-emeraldDeep'}">
-                  Ingia (Trader Sign In)
-                </button>
-                <button type="button" onclick="setAuthTab('register')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ${!isLogin ? 'bg-soko-tangerine text-white shadow-xs' : 'text-soko-emeraldDeep'}">
-                  Sajili Duka Jipya
-                </button>
-              </div>
-
-              ${isLogin ? `
-                <form onsubmit="handleTraderLogin(event)" class="space-y-4">
-                  <div>
-                    <label for="login-identifier" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Email au namba ya simu</label>
-                    <input id="login-identifier" type="text" required placeholder="email@kampuni.co.tz au 07XXXXXXXX" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
-                  </div>
-                  <div>
-                    <label for="login-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
-                    <input id="login-password" type="password" required placeholder="Weka nywila ya akaunti yako" class="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-soko-tangerine" />
-                  </div>
-                  <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
-                    Ingia Kwenye Trader Studio →
-                  </button>
-                </form>
-              ` : `
-                <form onsubmit="handleTraderRegister(event)" class="space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label for="reg-name" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina la Kampuni / Duka</label>
-                      <input id="reg-name" type="text" required placeholder="mfano: Dodoma Electronics Hub" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                      <label for="reg-handle" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business @Handle</label>
-                      <input id="reg-handle" type="text" required placeholder="mfano: dodomahub" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label for="reg-country" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa</label>
-                      <select id="reg-country" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold"><option value="Dar es Salaam">Dar es Salaam</option><option value="Dodoma">Dodoma</option><option value="Arusha">Arusha</option><option value="Mwanza">Mwanza</option><option value="Mbeya">Mbeya</option><option value="Zanzibar">Zanzibar</option><option value="Morogoro">Morogoro</option><option value="Kilimanjaro">Kilimanjaro</option><option value="Tanga">Tanga</option><option value="Iringa">Iringa</option><option value="Kagera">Kagera</option><option value="Geita">Geita</option><option value="Kigoma">Kigoma</option><option value="Lindi">Lindi</option><option value="Manyara">Manyara</option><option value="Mara">Mara</option><option value="Mtwara">Mtwara</option><option value="Njombe">Njombe</option><option value="Pwani">Pwani</option><option value="Rukwa">Rukwa</option><option value="Ruvuma">Ruvuma</option><option value="Shinyanga">Shinyanga</option><option value="Simiyu">Simiyu</option><option value="Singida">Singida</option><option value="Songwe">Songwe</option><option value="Tabora">Tabora</option></select>
-                    </div>
-                    <div>
-                      <label for="reg-industry" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Sekta ya Biashara</label>
-                      <select id="reg-industry" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-bold"><option value="Phones &amp; Electronics">Phones &amp; Electronics</option><option value="Fashion &amp; Footwear">Fashion &amp; Footwear</option><option value="Vehicles &amp; Motors">Vehicles &amp; Motors</option><option value="Food &amp; Agribusiness">Food &amp; Agribusiness</option><option value="Home &amp; Living">Home &amp; Living</option><option value="Beauty &amp; Cosmetics">Beauty &amp; Cosmetics</option><option value="Education &amp; Books">Education &amp; Books</option><option value="Health &amp; Medical">Health &amp; Medical</option><option value="Construction &amp; Hardware">Construction &amp; Hardware</option><option value="Services &amp; Real Estate">Services &amp; Real Estate</option><option value="Sports &amp; Kids">Sports &amp; Kids</option></select>
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label for="reg-whatsapp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp</label>
-                      <input id="reg-whatsapp" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label for="reg-whatsapp" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba ya WhatsApp ya Duka</label>
-                      <input id="reg-whatsapp" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                      <label for="reg-email" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Business Email</label>
-                      <input id="reg-email" type="email" required placeholder="info@kampuni.co.tz" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label for="reg-password" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Nywila (Password)</label>
-                      <input id="reg-password" type="password" minlength="6" required placeholder="Angalau herufi/namba 6" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                    <div>
-                      <label for="reg-logo-url" class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">URL ya Nembo ya Biashara (Hiari)</label>
-                      <input id="reg-logo-url" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm" />
-                    </div>
-                  </div>
-                  <button type="submit" class="w-full py-3.5 rounded-2xl tangerine-cta text-white text-sm font-extrabold">
-                    Fungua Akaunti ya Biashara →
-                  </button>
-                </form>
-              `}
-            </div>
-          </div>`;
+        const isLogin=state.authTab!=='register';
+        box.innerHTML=
+          '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">' +
+            '<div class="lg:col-span-5 hero-mesh-stage rounded-3xl p-5 sm:p-7 lg:p-9 text-white space-y-5 shadow-xl min-w-0">' +
+              '<div class="flex items-center gap-3 min-w-0"><span class="w-12 h-12 rounded-2xl soko-mark-shell flex items-center justify-center shrink-0"><span class="text-2xl font-black text-white">S</span></span><div class="min-w-0"><span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">Kwa Wafanyabiashara Tanzania</span><h1 class="text-2xl font-extrabold leading-tight">Trader Studio &amp; Matangazo</h1></div></div>' +
+              '<p class="text-sm text-emerald-100 leading-relaxed">Ingia kwenye akaunti ya biashara yako au sajili duka jipya. Dhibiti matangazo, oda na mawasiliano ya biashara yako sehemu moja.</p>' +
+              '<div class="space-y-2 pt-3 border-t border-white/15 text-xs text-emerald-100/90"><p class="font-extrabold text-soko-tangerineGlow uppercase tracking-wider">Hatua za Kuanza Kutangaza</p><p>1. Sajili biashara yako kwa jina, email na namba ya simu.</p><p>2. Lipia kifurushi cha matangazo kwa Snippe.</p><p>3. Pakia matangazo ya picha na video.</p></div>' +
+            '</div>' +
+            '<div class="lg:col-span-7 platform-card rounded-3xl p-4 sm:p-6 lg:p-9 min-w-0">' +
+              '<div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 mb-6">' +
+                '<button type="button" onclick="setAuthTab(\'login\')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ' + (isLogin?'bg-soko-tangerine text-white shadow-xs':'text-soko-emeraldDeep') + '">Ingia</button>' +
+                '<button type="button" onclick="setAuthTab(\'register\')" class="py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all ' + (!isLogin?'bg-soko-tangerine text-white shadow-xs':'text-soko-emeraldDeep') + '">Sajili Biashara</button></div>' +
+              (isLogin?renderTraderLoginForm('login','handleTraderLogin(event)'):renderTraderRegistrationForm('reg')) + '</div></div>';
         return;
       }
 
@@ -2331,15 +2193,16 @@
       if (!post || !body || !modal) return;
 
       const trader = getTrader(post.businessId);
-      const waDigits = String(trader.whatsapp || '255712445566').replace(/\D/g, '');
-      const waMsg = encodeURIComponent(`Habari ${trader.name}, nimeona tangazo la "${post.productTitle}" (${formatTzs(post.priceTzs)}) kwenye SOKO Tanzania na ningependa kuagiza.`);
+      const phoneDigits = String(trader.phone || trader.whatsapp || '').replace(/\D/g, '');
+      const contactAction = phoneDigits ? '<a href="tel:+' + phoneDigits + '" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">Piga Simu ya Duka</a>' : '<span class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-semibold text-center">Namba ya simu haijawekwa</span>';
+
 
       body.innerHTML = `
         <div class="flex items-center gap-3 mb-3 pr-8">
           ${renderBrandAvatar(trader, 'w-12 h-12')}
           <div>
             <p class="text-sm font-extrabold text-soko-emeraldDeep">${escapeHtml(trader.name)}</p>
-            <p class="text-xs text-slate-500">@${escapeHtml(trader.handle)} • ${escapeHtml(trader.country)}</p>
+            <p class="text-xs text-slate-500">${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
           </div>
         </div>
         <h2 class="text-xl font-extrabold text-soko-emeraldDeep">${escapeHtml(post.productTitle)}</h2>
@@ -2377,9 +2240,7 @@
             <button type="submit" class="flex-1 py-3 px-4 rounded-2xl tangerine-cta text-white text-xs sm:text-sm font-extrabold">
               Tuma Oda Dukani (TZS)
             </button>
-            <a href="https://wa.me/${waDigits}?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">
-              Wasiliana na Duka WhatsApp
-            </a>
+            ${contactAction}
           </div>
         </form>`;
       modal.classList.remove('hidden');
@@ -2578,6 +2439,7 @@
 
     function closeModal(id) {
       document.getElementById(id)?.classList.add('hidden');
+      if(id==='trader-auth-modal')document.body.classList.remove('overflow-hidden');
     }
 
     function checkCookieBanner() {
