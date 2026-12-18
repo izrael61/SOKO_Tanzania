@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS public.traders (
   name TEXT NOT NULL,
   handle TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
   login_identifier TEXT UNIQUE,
   login_method TEXT NOT NULL DEFAULT 'email' CHECK (login_method IN ('email','phone')),
   password_hash TEXT NOT NULL DEFAULT '',
@@ -265,6 +266,8 @@ CREATE TABLE IF NOT EXISTS public.order_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier ON public.traders(login_identifier) WHERE login_identifier IS NOT NULL AND login_identifier <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_phone_unique ON public.traders(phone) WHERE phone <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_email_unique ON public.traders(lower(email)) WHERE email <> '';
 CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_ref ON public.soko_payments(provider_reference);
 CREATE INDEX IF NOT EXISTS idx_soko_payment_provider_payment_ref ON public.soko_payments(provider_payment_reference);
 CREATE INDEX IF NOT EXISTS idx_soko_payments_trader ON public.soko_payments(trader_id,created_at);
