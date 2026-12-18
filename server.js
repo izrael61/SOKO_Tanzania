@@ -363,7 +363,7 @@ app.get('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   return res.json({ok:true,profile:row});
 }));
 app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
-  const o=(await query('SELECT o.id FROM public.organization_members m JOIN public.organizations o ON o.id=m.organization_id WHERE m.user_id=$1 AND m.member_role IN (\\'owner\\',\\'admin\\') ORDER BY o.created_at LIMIT 1',[req.trader.id])).rows[0];
+  const o=(await query("SELECT o.id FROM public.organization_members m JOIN public.organizations o ON o.id=m.organization_id WHERE m.user_id=$1 AND m.member_role IN ('owner','admin') ORDER BY o.created_at LIMIT 1",[req.trader.id])).rows[0];
   if(!o)return res.status(404).json({ok:false,error:'Wasifu wa biashara haujapatikana.'});
   const name=String(req.body.businessName||req.trader.name).trim().slice(0,100),description=String(req.body.description||'').trim().slice(0,2000),phone=normalizePhone(req.body.contactPhone||req.trader.whatsapp),region=String(req.body.region||req.trader.country||'').slice(0,80),district=String(req.body.district||'').slice(0,80);
   const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,whatsapp_number,region,district) VALUES($1,$2,$3,$4,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,whatsapp_number=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
