@@ -130,3 +130,7 @@ Optional provider settings:
 - Migrate the remaining browser-localized features to the new API and wire realtime subscriptions into the frontend.
 - Complete the Managed Auth migration only after choosing a safe path for existing accounts and phone sign-in.
 - Add scheduled backup/restore drills, monitoring, and a production privacy/security review.
+
+## Google Search Console
+
+The Google Search Console verification file `googleb34c66d679a0ac18.html` is stored at the repository root and served at `/googleb34c66d679a0ac18.html` by an explicit Express route in `server.js`. Keep the filename and file contents unchanged while this Search Console property is being verified.
