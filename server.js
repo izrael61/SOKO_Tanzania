@@ -17,6 +17,7 @@ if (NODE_ENV === 'production' && SERVER_SECRET.length < 32) throw new Error('SES
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required. Connect SOKO to Neon PostgreSQL before starting the server.');
 const PUBLIC_URL = String(process.env.SOKO_PUBLIC_URL || 'https://soko-tanzania.onrender.com').replace(/\/+$/, '');
 const BUCKET = process.env.S3_BUCKET_NAME || 'uploads';
+const AVATAR_BUCKET = 'profile-avatars';
 const storageReady = Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && process.env.AWS_ENDPOINT_URL_S3 && process.env.AWS_REGION);
 const s3 = storageReady ? new S3Client({ region:process.env.AWS_REGION, endpoint:process.env.AWS_ENDPOINT_URL_S3, forcePathStyle:true,
   credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY} }) : null;
@@ -372,6 +373,35 @@ app.post('/api/posts/:id/comments',auth,rateLimit({windowMs:60000,max:20,keyPref
   const row=(await query("INSERT INTO public.comments(post_id,author,text) SELECT id,$2,$3 FROM public.posts WHERE id=$1 AND expires_at::timestamptz>now() RETURNING *",[req.params.id,req.trader.name,text])).rows[0];
   if(!row)return res.status(404).json({ok:false,error:'Tangazo halipo.'});return res.status(201).json({ok:true,comment:row});
 }));
+app.post('/api/profile/avatar',auth,rateLimit({windowMs:60000,max:6,keyPrefix:'avatar_upload'}),asyncHandler(async(req,res)=>{
+  if(!storageReady||!s3)return res.status(503).json({ok:false,error:'Hifadhi ya picha haipatikani kwa sasa. Jaribu tena baadaye.'});
+  const data=String(req.body&&req.body.imageData||'');
+  const match=data.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match)return res.status(400).json({ok:false,error:'Chagua picha ya JPG, PNG au WEBP inayofunguka vizuri.'});
+  if(match[1].length>2500000)return res.status(413).json({ok:false,error:'Picha imezidi ukubwa unaoruhusiwa. Chagua picha ndogo zaidi.'});
+  const image=Buffer.from(match[1],'base64');
+  if(image.length<100||image.length>1800000||image[0]!==0xff||image[1]!==0xd8||image[2]!==0xff){
+    return res.status(400).json({ok:false,error:'Faili hili si picha halali ya JPG.'});
+  }
+  const key='traders/'+req.trader.id+'/'+crypto.randomUUID()+'.jpg';
+  await s3.send(new PutObjectCommand({
+    Bucket:AVATAR_BUCKET,
+    Key:key,
+    Body:image,
+    ContentType:'image/jpeg',
+    CacheControl:'public, max-age=31536000, immutable',
+    ContentDisposition:'inline; filename="soko-profile.jpg"'
+  }));
+  const base=String(process.env.AWS_ENDPOINT_URL_S3||'').replace(/\/+$/,'');
+  const publicUrl=base+'/'+AVATAR_BUCKET+'/'+key.split('/').map(encodeURIComponent).join('/');
+  const updated=await query('UPDATE public.traders SET logo_url=$1,updated_at=now() WHERE id=$2 RETURNING id',[publicUrl,req.trader.id]);
+  if(!updated.rows.length){
+    await s3.send(new DeleteObjectCommand({Bucket:AVATAR_BUCKET,Key:key})).catch(()=>{});
+    return res.status(404).json({ok:false,error:'Akaunti ya biashara haijapatikana.'});
+  }
+  return res.json({ok:true,logoUrl:publicUrl});
+}));
+
 app.get('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   const row=(await query('SELECT o.id organization_id,o.name,o.slug,o.organization_type,b.* FROM public.organization_members m JOIN public.organizations o ON o.id=m.organization_id LEFT JOIN public.business_profiles b ON b.organization_id=o.id WHERE m.user_id=$1 ORDER BY o.created_at LIMIT 1',[req.trader.id])).rows[0]||null;
   return res.json({ok:true,profile:row});
