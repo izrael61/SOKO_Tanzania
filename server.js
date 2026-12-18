@@ -429,6 +429,7 @@ app.get('/health',asyncHandler(async(_req,res)=>{
   return res.json({ok:true,service:'soko-tanzania',database:'postgresql',databaseName:r.rows[0].database_name,databaseRole:r.rows[0].database_role,
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
+app.get('/studio-extensions.js',(_req,res)=>res.sendFile(path.join(__dirname,'lib','studio-extensions.js')));
 app.get('/studio.js',(_req,res)=>{const p=path.join(__dirname,'studio.js.gz.b64');if(!fs.existsSync(p))return res.status(404).type('text/plain').send('Studio bundle is missing.');try{return res.type('application/javascript').send(zlib.gunzipSync(Buffer.from(fs.readFileSync(p,'utf8').trim(),'base64')).toString('utf8'));}catch(e){console.error('Studio bundle failed to load:',e.message);return res.status(500).type('text/plain').send('Studio bundle could not be loaded.');}});
 app.get('/',(_req,res)=>{const p=path.join(__dirname,'index.html');if(fs.existsSync(p))return res.sendFile(p);return res.status(404).send('SOKO Tanzania website files are missing.');});
 app.get('/googleb34c66d679a0ac18.html',(_req,res)=>res.type('html').sendFile(path.join(__dirname,'googleb34c66d679a0ac18.html')));
