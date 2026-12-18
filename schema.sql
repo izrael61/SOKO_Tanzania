@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS traders (
   name TEXT NOT NULL,
   handle TEXT UNIQUE NOT NULL,
   email TEXT UNIQUE NOT NULL,
+  phone TEXT NOT NULL DEFAULT '',
   login_identifier TEXT UNIQUE,
   login_method TEXT NOT NULL DEFAULT 'email' CHECK (login_method IN ('email','phone')),
   password_hash TEXT NOT NULL,
@@ -187,6 +188,8 @@ CREATE TABLE IF NOT EXISTS rate_limit_buckets (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_login_identifier
   ON traders(login_identifier) WHERE login_identifier IS NOT NULL AND login_identifier <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_phone_unique ON traders(phone) WHERE phone <> '';
+CREATE UNIQUE INDEX IF NOT EXISTS idx_traders_email_unique ON traders(lower(email)) WHERE email <> '';
 CREATE INDEX IF NOT EXISTS idx_soko_payments_trader
   ON soko_payments(trader_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_otp_expiry ON otp_verifications(expires_at);
