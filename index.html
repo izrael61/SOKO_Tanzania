@@ -2179,7 +2179,7 @@
       const modal = document.getElementById('order-modal');
       if (!post || !body || !modal) return;
 
-      const trader = getTrader(post.businessId);
+      const trader = post.business || state.traders.find(item => item.id === post.businessId) || { name: 'Duka', phone: '' };
       const phoneDigits = String(trader.phone || trader.whatsapp || '').replace(/\D/g, '');
       const contactAction = phoneDigits ? '<a href="tel:+' + phoneDigits + '" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">Piga Simu ya Duka</a>' : '<span class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-semibold text-center">Namba ya simu haijawekwa</span>';
 
