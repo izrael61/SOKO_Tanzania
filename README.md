@@ -1,164 +1,132 @@
 # SOKO Tanzania
 
-A Tanzania-focused business marketplace and Trader Studio. This update preserves the existing emerald/orange visual design, joined-S logo, typography, Tailwind styling, and the image URLs already used in the catalogue. No replacement theme or new external product-image library has been introduced.
+SOKO Tanzania is a Tanzania-focused business marketplace and Trader Studio. The production application runs as a Node.js/Express service on Render and uses Neon PostgreSQL as its durable relational database.
 
-## Runtime
+## Stack
 
-- Node.js **22.5.0 or newer** (the server uses the built-in `node:sqlite` module).
-- npm
-- SQLite database file: `soko_tanzania.db` (created automatically beside `server.js`).
+- Node.js 22.5+ and Express 4 (CommonJS).
+- Neon PostgreSQL on the `production` branch in AWS Singapore.
+- `pg` connection pool using the Neon pooled connection string.
+- Neon Object Storage (private `uploads` bucket) for trader media.
+- Neon AI Gateway for the trader assistant API.
+- Neon Managed Better Auth provisioned for a future deliberate authentication cutover.
+- Neon Realtime enabled for the production branch and the SOKO website origin.
+- Neon Function `sokohealth` (Node.js 24) for an authenticated-service-free, non-sensitive function status response.
+- Render hosts the public website and Express API.
 
 ## Run locally
 
-```bash
-npm install
-cp .env.example .env
-```
+1. Install Node.js 22.5 or newer.
+2. Install packages with `npm install`.
+3. Copy `.env.example` to `.env` and configure the values listed below.
+4. Run `npm run build`.
+5. Run `npm start` and open `http://localhost:3000`.
 
-On Windows PowerShell, use `Copy-Item .env.example .env`.
+The server requires `DATABASE_URL` and a `SESSION_SECRET` of at least 32 random characters. Do not commit either value.
 
-Set a strong secret in `.env` (for example, generate one with `openssl rand -hex 48`):
+## Neon services
 
-```env
-NODE_ENV=development
-PORT=3000
-SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters
-SEED_DEMO_ACCOUNTS=false
-```
+The root `neon.ts` declares the services used by SOKO. The production project is:
 
-Run the syntax checks, then start:
+- Project: `nameless-sky-15640910`
+- Organization: `org-silent-haze-26723027`
+- Branch: `production`
+- Region: `aws-ap-southeast-1` (Singapore)
 
-```bash
-npm run check
-npm start
-```
+The production branch has PostgreSQL, Managed Auth, AI Gateway, the private Object Storage bucket `uploads`, Realtime and the `sokohealth` Neon Function. Realtime is enabled with the production Render origin and local development origin.
 
-Open `http://localhost:3000`.
+### Database connection
 
-Never commit `.env`. It is excluded by `.gitignore`; `.env.example` contains placeholders only. The previously committed `.env` file has been removed from this branch. Removing it from the latest branch does not erase earlier Git history; rotate any real credential that was ever committed.
+The Render service must use the pooled connection string for the `soko_app` database role. The role is limited to read/write access to the `public` schema; the application does not use the Neon owner role.
 
-## Authentication changes
+The app uses `lib/db.js` with `pg.Pool` because Render runs a long-lived Node.js process. The pool is configured for a modest connection count. SSL certificate verification is enabled; use `sslmode=verify-full` in the connection string.
 
-- Registration chooses **one** login identifier: email **or** Tanzanian mobile number.
-- Phone identifiers accept national `06XXXXXXXX` / `07XXXXXXXX` and international `+2556XXXXXXXX` / `+2557XXXXXXXX` formats.
-- The chosen identifier receives one OTP; the other identifier is not required for login.
-- Passwords are hashed with Node.js scrypt.
-- Sessions are signed, stored in SQLite, use HttpOnly/SameSite cookies, and can be revoked on logout.
-- Login attempts and OTP endpoints use a SQLite-backed rate limiter.
-- Legacy accounts are migrated to email login identifiers from their existing email address. Existing phone contacts remain business contact details, not an additional login requirement.
+### Database schema
 
-### OTP delivery
+- The repeatable SQL source is `migrations/001_neon_backend.sql`.
+- Core tables include traders, OTP challenges, sessions, marketplace posts, comments, orders, order events, likes, payments, Snippe webhook events, advertising subscriptions, organizations, business profiles, conversations, messages, notifications, audit logs and file assets.
+- The same initial schema has been applied to the Neon production branch.
+- Check the connection using `npm run test:db` where the Neon `DATABASE_URL` and SOKO app role are available.
 
-Configure the email or SMS gateway in `.env.example` / `.env`. The current delivery adapter sends a generic JSON POST request; adapt its request body to the exact API contract of your chosen provider. Production registration returns an error if the chosen channel is not configured. Development mode may return a preview OTP for local testing only.
+No SQLite database file was available in the repository workspace for a data import. The Neon schema has been created; existing SQLite rows should be exported and imported separately if there is a database file containing user records that must be preserved. Do not assume schema creation itself migrates old user data.
 
-Demo accounts are **off by default**. To seed them, set `SEED_DEMO_ACCOUNTS=true` and configure a unique `DEMO_ACCOUNT_PASSWORD` of at least 12 characters. Do not use a shared or public password. Demo accounts are inserted without an OTP challenge; no demo login buttons or credentials are shown in the login interface.
+## Authentication and account security
 
-## Product categories
+SOKO currently keeps its compatible phone-or-email registration, password verification, OTP challenges and signed HttpOnly session cookie in the application backend. Passwords use Node.js scrypt; session signatures use `SESSION_SECRET`; session and OTP state is stored in Neon PostgreSQL.
 
-The shop filter and business-sector selectors cover:
+Neon Managed Better Auth is provisioned and its production origin is trusted, but the current website's login forms have not yet been switched to the Managed Auth SDK. This avoids silently invalidating existing SOKO passwords or changing the phone-first registration flow. A separate identity migration is required before cutting over.
 
-1. Phones & Electronics
-2. Fashion & Footwear
-3. Vehicles & Motors
-4. Food & Agribusiness
-5. Home & Living
-6. Beauty & Cosmetics
-7. Education & Books
-8. Health & Medical
-9. Construction & Hardware
-10. Services & Real Estate
-11. Sports & Kids
+The SMS/email sender is provider-adaptable but requires real provider endpoint and API credentials. No provider secrets are committed. In production, OTP registration correctly returns an unavailable-service response until the selected delivery channel is configured.
 
-Categories remain in the Shop filters and are not displayed as primary navigation links. Existing catalogue image URLs are reused.
+## Marketplace API
 
-## Advertising subscriptions
+The Express API includes:
+- Register by one verified identifier (email or Tanzanian phone), login, session restore and logout.
+- Public marketplace feed and trader post publishing.
+- Image/video subscription checks and one-month subscription expiry.
+- Customer order creation and status updates for the involved customer/trader.
+- Conversation and message endpoints with membership checks.
+- Post likes and comments.
+- Business profile read/update.
+- Payment initiation, payment status and signed Snippe webhooks.
+- AI assistant requests through the Neon AI Gateway.
+- `/health`, which queries PostgreSQL and reports the database role and enabled service configuration.
 
-Each successful payment buys one specific media subscription for **one calendar month from the verified payment completion date**.
+The current HTML/JavaScript still has some browser-side presentation and state features; not every old localStorage feature has been migrated to an API. The backend routes are now available for the next frontend integration pass.
 
-- Image subscription: **TZS 5,000 for one image**.
-- Video subscription: **TZS 30,000 for one video up to 60 seconds (one minute)**.
-- Combo subscription: **TZS 35,000 for one image plus one video up to 60 seconds**.
+## Media storage
 
-Each additional image or video requires another subscription. A combo creates two independent media slots that share that subscription's one-month expiry. The publishing screen checks that uploaded or linked videos do not exceed 60 seconds. Server-side subscription slots determine which media may be published, and public Shop results exclude posts after their slot expiry.
+The `uploads` bucket is private. When a trader submits a supported data-URL image or video, the backend validates MIME type and size, uploads it to Neon Object Storage, and stores only the object key (as `s3://uploads/...`) in PostgreSQL. Media is delivered to the website through short-lived signed GET URLs. External HTTPS media links remain supported.
 
-The expiry is one calendar month, not a link-based period and not a rolling 30-day extension. Replacing a Snippe payment link does not alter existing subscriptions.
+## Advertising subscriptions and Snippe
 
-## Snippe payment sessions
+SOKO's current advertising packages remain:
+- Image: TZS 5,000 for one image per calendar month.
+- Video: TZS 30,000 for one video up to 60 seconds per calendar month.
+- Combo: TZS 35,000 for one image and one video up to 60 seconds per calendar month.
 
-SOKO creates a new hosted Snippe payment session whenever a trader chooses an advertising package. It uses a Snippe **Link Key** (plk_...), not a general-purpose API key. Link Keys support hosted payment links and sessions; they cannot trigger a direct mobile-money USSD push. The customer completes payment on Snippe's hosted checkout page.
+Every payment creates a new hosted Snippe session. The webhook checks the timestamp and HMAC signature, matches the internal payment reference, amount and TZS currency, rejects duplicate events, then grants the one-calendar-month media slots.
 
-### Advertising packages
+Configure these values in Render's Environment page before enabling paid advertising:
+- `SNIPPE_LINK_KEY`: rotated Snippe Link Key beginning with `plk_`.
+- `SNIPPE_WEBHOOK_SECRET`: separate Snippe webhook signing secret.
+- `SOKO_PUBLIC_URL`: `https://soko-tanzania.onrender.com`.
 
-| Package | Quantity included | Amount |
-|---|---|---:|
-| Image | 1 image | TZS 5,000 |
-| Video | 1 video, maximum 60 seconds | TZS 30,000 |
-| Combo | 1 image + 1 video, maximum 60 seconds | TZS 35,000 |
+No live Snippe transaction or provider webhook has been verified in this migration. Do not treat payment initiation as production-verified until a real test payment and signed webhook are received and checked.
 
-Each purchase is for one package. Additional image/video units require another payment. A combo creates two separate media slots with the same subscription start and expiry.
+## Required Render environment variables
 
-### Per-session webhook setup
+The Neon connection and Neon service variables are stored privately in Render. Do not copy credentials into source control.
 
-The server calls POST https://api.snippe.sh/api/v1/sessions with the Link Key in the Authorization: Bearer header. Each session request contains:
+Required application settings:
+- `DATABASE_URL` — pooled Neon URL for `soko_app`, with `sslmode=verify-full`.
+- `SESSION_SECRET` — random secret, at least 32 characters.
+- `NODE_ENV=production`.
+- `SOKO_PUBLIC_URL=https://soko-tanzania.onrender.com`.
 
-- The fixed package amount in TZS and allowed_methods: ["mobile_money"].
-- webhook_url: https://soko-tanzania.onrender.com/webhooks/snippe.
-- A redirect back to SOKO's Trader Studio.
-- Metadata containing the internal SOKO payment reference and package ID.
-- expires_in: 3600 (one hour).
+Neon integration settings:
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `S3_BUCKET_NAME`.
+- `NEON_AI_GATEWAY_TOKEN`, `NEON_AI_GATEWAY_BASE_URL`.
+- `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`.
+- `NEON_AUTH_BASE_URL`, `NEON_AUTH_JWKS_URL`.
 
-Snippe sends payment events to the webhook_url specified on that individual session. You do not need to register a permanent webhook endpoint in a Snippe dashboard menu for this per-session setup. SOKO verifies the X-Webhook-Timestamp and X-Webhook-Signature headers with the separate Snippe webhook signing secret and the original raw request body. The signature is checked before any payment is trusted.
+Optional provider settings:
+- Email: `EMAIL_API_URL`, `EMAIL_API_KEY`, `EMAIL_FROM`.
+- SMS: `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`.
+- Snippe: `SNIPPE_LINK_KEY`, `SNIPPE_WEBHOOK_SECRET`.
 
-### Subscription activation and expiry
+## Checks
 
-A verified payment.completed event must match the SOKO reference, exact package amount, and TZS currency before activation. A failed, voided, expired, duplicate, or amount-mismatched event cannot grant a new subscription.
+- `npm run build` checks server, database helper, Neon Function and inline browser JavaScript syntax.
+- `npm run test:db` performs a real PostgreSQL connection check and verifies the `neondb` database and `soko_app` role.
+- Render `/health` performs a live PostgreSQL query.
+- The Neon Function is deployed separately as `sokohealth`.
 
-- Each successful purchase creates a subscription for **one calendar month from the verified payment completion timestamp**.
-- Image creates one image slot; video creates one video slot; combo creates one image slot and one video slot.
-- Publishing consumes one matching slot. Public Shop results exclude posts whose subscription slots have expired.
-- The session's one-hour expiry is only the payment checkout deadline. It does not shorten or extend the one-month subscription.
-- This is not an automatic recurring debit. A trader initiates another payment when they need another unit or want to renew.
+## Remaining production work
 
-### Configure Render environment variables
-
-Set the real values directly in Render → SOKO service → Environment. Never commit real credentials to GitHub or place them in frontend code.
-
-~~~env
-SNIPPE_LINK_KEY=plk_your_rotated_link_key
-SNIPPE_WEBHOOK_SECRET=whsec_your_rotated_webhook_signing_secret
-SOKO_PUBLIC_URL=https://soko-tanzania.onrender.com
-~~~
-
-- Generate or rotate a Snippe Link Key and set it as SNIPPE_LINK_KEY. The Link Key shared in chat must be rotated before use.
-- Get the separate webhook signing secret from Snippe Settings → Webhook Secret and set it as SNIPPE_WEBHOOK_SECRET. If a real secret has ever been committed in .env.example or another tracked file, rotate it.
-- SOKO_PUBLIC_URL must be the public HTTPS origin of the deployed SOKO website.
-- Keep .env.example as placeholders only. Do not commit a real Link Key, webhook secret, or administrator password.
-
-No production transaction has been verified by this code change. Before enabling subscriptions publicly, create a test session and confirm that Snippe calls the webhook with the expected event signature, SOKO reference, amount, and TZS currency.
-## Database
-
-- New-install schema: `schema.sql`.
-- Existing SQLite databases are migrated additively by `server.js`.
-- Back up `soko_tanzania.db` before deploying the update.
-- Do not manually run the new-install schema over a live database without a backup.
-
-## Search Console and SEO
-
-The page includes standard title/description and Open Graph metadata, plus the Google verification token supplied for the HTML-tag method. This does **not** publish a DNS TXT record. If Search Console is still configured for DNS verification, add the TXT record at your DNS provider; if you select HTML-tag verification, use the HTML-tag method in Search Console and verify the deployed page.
-
-Set the canonical production domain and generate a sitemap after the final domain is confirmed. Do not submit a placeholder sitemap URL.
-
-## Security and production readiness
-
-Implemented in this branch: server-side identifier validation, scrypt password hashing, signed/revocable sessions, secure cookie flag in production, bounded JSON request bodies, security headers, persistent rate limiting, OTP attempt limits, and payment-intent ownership checks.
-
-Still required before a public production launch:
-- Connect and test a real email/SMS OTP provider.
-- Complete Snippe integration only after official documentation and credentials arrive.
-- Add and test role-based permissions for customer, wholesaler, retailer, and administrator workflows if those account roles are enabled.
-- Review all business/order/ledger data persistence and access controls; the current visual marketplace still has client-side state features that need API-backed authorization before multi-user production use.
-- Add upload storage with server-side MIME/size validation and malware scanning before accepting production uploads.
-- Add automated integration/security tests, backups, monitoring, MFA for privileged accounts, and a privacy/legal review under Tanzania's Personal Data Protection Act, 2022.
-- Confirm that the deployment platform runs Node.js 22.5+ and persists the SQLite database across restarts/deploys.
-
-Do not interpret this branch as a completed security certification or a production-ready payment integration.
+- Connect an approved SMS or email delivery provider and run real OTP delivery tests.
+- Add the rotated Snippe credentials and complete a real test payment plus signed webhook verification.
+- Perform an export/import if historical SQLite records exist and need preserving.
+- Migrate the remaining browser-localized features to the new API and wire realtime subscriptions into the frontend.
+- Complete the Managed Auth migration only after choosing a safe path for existing accounts and phone sign-in.
+- Add scheduled backup/restore drills, monitoring, and a production privacy/security review.
