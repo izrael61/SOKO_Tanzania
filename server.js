@@ -66,25 +66,33 @@ function hashOtp(id,code){return crypto.createHmac('sha256',SERVER_SECRET).updat
 function safeCompareHex(a,b){if(!a||!b||a.length!==b.length)return false;try{return crypto.timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));}catch{return false;}}
 function normalizePhone(raw){const d=String(raw||'').replace(/\D/g,'');if(/^255[67]\d{8}$/.test(d))return d;if(/^0[67]\d{8}$/.test(d))return '255'+d.slice(1);return '';}
 function validEmail(v){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v||'').trim());}
+function businessHandleBase(name){
+  const slug=String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,30);
+  return slug.length>=3?slug:'biashara';
+}
+async function uniqueBusinessHandle(client,name){
+  const base=businessHandleBase(name);
+  let candidate=base;
+  for(let attempt=0;attempt<10;attempt++){
+    const found=await client.query('SELECT 1 FROM public.traders WHERE handle=$1 LIMIT 1',[candidate]);
+    if(!found.rows.length)return candidate;
+    candidate=base.slice(0,22)+'_'+crypto.randomBytes(3).toString('hex');
+  }
+  throw new Error('BUSINESS_HANDLE_UNAVAILABLE');
+}
 function validateRegistration(body){
-  const name=String(body.name||'').trim(),handle=String(body.handle||'').trim().toLowerCase().replace(/^@/,'');
-  const type=String(body.identifierType||'').toLowerCase(),raw=String(body.identifier||'').trim();
-  const identifier=type==='email'?raw.toLowerCase():type==='phone'?normalizePhone(raw):'';
-  const email=type==='email'?identifier:identifier+'@phone.soko.invalid';
-  const contact=String(body.whatsapp||body.phone||'').trim(),phone=contact?normalizePhone(contact):(type==='phone'?identifier:'');
+  const name=String(body.name||'').trim(),email=String(body.email||'').trim().toLowerCase(),phone=normalizePhone(body.phone||'');
   const password=String(body.password||''),country=String(body.country||'Dar es Salaam'),industry=String(body.industry||'Fashion & Footwear');
   const accountType=['customer','wholesaler','retailer'].includes(String(body.accountType||'').toLowerCase())?String(body.accountType).toLowerCase():'retailer';
   if(name.length<3||name.length>80)return {ok:false,error:'Jina la biashara lazima liwe na herufi 3 hadi 80.'};
-  if(!/^[a-z0-9_]{3,30}$/.test(handle))return {ok:false,error:'Business @handle lazima iwe na herufi ndogo, namba au underscore (3–30).'};
-  if(!['email','phone'].includes(type))return {ok:false,error:'Chagua njia moja tu ya kuingia: Email au Simu.'};
-  if(type==='email'&&!validEmail(identifier))return {ok:false,error:'Weka email sahihi.'};
-  if(type==='phone'&&!identifier)return {ok:false,error:'Namba ya Tanzania lazima ianze na 06 au 07, au +2556/+2557.'};
-  if(contact&&!phone)return {ok:false,error:'Namba ya WhatsApp si sahihi.'};
+  if(!validEmail(email))return {ok:false,error:'Weka barua pepe sahihi ya biashara.'};
+  if(!phone)return {ok:false,error:'Weka namba sahihi ya simu ya Tanzania inayoanza 06, 07, +2556 au +2557.'};
   if(password.length<8||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[0-9]/.test(password))return {ok:false,error:'Nywila iwe na angalau herufi 8, herufi kubwa, herufi ndogo na namba.'};
   if(body.country&&!REGIONS.has(country))return {ok:false,error:'Chagua mkoa sahihi wa Tanzania.'};
   if(body.industry&&!INDUSTRIES.has(industry))return {ok:false,error:'Chagua sekta sahihi ya biashara.'};
-  return {ok:true,name,handle,identifier,identifierType:type,email,phone,password,country,industry,accountType};
+  return {ok:true,name,email,phone,identifier:email,identifierType:'email',password,country,industry,accountType};
 }
+
 function cookieData(req){
   const entry=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('soko_session='));
   if(!entry)return null;
@@ -107,11 +115,11 @@ async function getTrader(req){
 function auth(req,res,next){asyncHandler(async()=>{const t=await getTrader(req);if(!t)return res.status(401).json({ok:false,error:'Ingia kwanza.'});req.trader=t;return next();})(req,res,next);}
 async function adSummary(id){
   const now=new Date().toISOString();
-  await query("UPDATE public.ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=$1",[now]);
-  await query("UPDATE public.ad_subscription_items SET status='EXPIRED' WHERE status IN ('AVAILABLE','ASSIGNED') AND expires_at<=$1",[now]);
+  await query("UPDATE public.ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=$1::timestamptz",[now]);
+  await query("UPDATE public.ad_subscription_items SET status='EXPIRED' WHERE status IN ('AVAILABLE','ASSIGNED') AND expires_at<=$1::timestamptz",[now]);
   const [subs,slots]=await Promise.all([
-    query("SELECT subscription_id,payment_ref,package_id,amount_tzs,starts_at,expires_at,status FROM public.ad_subscriptions WHERE trader_id=$1 AND status='ACTIVE' AND expires_at>$2 ORDER BY starts_at DESC",[id,now]),
-    query("SELECT item_id,subscription_id,media_type,status,post_id,starts_at,expires_at FROM public.ad_subscription_items WHERE trader_id=$1 AND status IN ('AVAILABLE','ASSIGNED') AND expires_at>$2 ORDER BY expires_at ASC",[id,now])
+    query("SELECT subscription_id,payment_ref,package_id,amount_tzs,starts_at,expires_at,status FROM public.ad_subscriptions WHERE trader_id=$1 AND status='ACTIVE' AND expires_at>$2::timestamptz ORDER BY starts_at DESC",[id,now]),
+    query("SELECT item_id,subscription_id,media_type,status,post_id,starts_at,expires_at FROM public.ad_subscription_items WHERE trader_id=$1 AND status IN ('AVAILABLE','ASSIGNED') AND expires_at>$2::timestamptz ORDER BY expires_at ASC",[id,now])
   ]);
   const latest=subs.rows[0],items=slots.rows;
   return {subscriptions:subs.rows.map(x=>({id:x.subscription_id,refCode:x.payment_ref,packageId:x.package_id,name:PACKAGES[x.package_id]?.name||x.package_id,amountTzs:Number(x.amount_tzs),startsAt:x.starts_at,expiresAt:x.expires_at,status:x.status})),
@@ -120,8 +128,8 @@ async function adSummary(id){
     availableVideoSlots:items.filter(x=>x.media_type==='video'&&x.status==='AVAILABLE').length,adAccessPaid:items.length>0,
     adPlanName:latest?(PACKAGES[latest.package_id]?.name||latest.package_id):''};
 }
-function traderDto(t,s){return {id:t.id,name:t.name,handle:t.handle,email:t.login_method==='email'?t.login_identifier:'',loginMethod:t.login_method,
-  loginIdentifier:t.login_identifier,country:t.country,city:t.city,industry:t.industry,whatsapp:t.whatsapp||'',logoUrl:t.logo_url||'',
+function traderDto(t,s){return {id:t.id,name:t.name,handle:t.handle,email:(t.email&&!String(t.email).endsWith('@phone.soko.invalid'))?t.email:(t.login_method==='email'?t.login_identifier:''),loginMethod:t.login_method,
+  loginIdentifier:t.login_identifier,phone:t.phone||t.whatsapp||'',country:t.country,city:t.city,industry:t.industry,whatsapp:t.whatsapp||'',logoUrl:t.logo_url||'',
   verified:Boolean(t.verified),adAccessPaid:s.adAccessPaid,adPlanName:s.adPlanName,adSubscriptions:s.subscriptions,adSlots:s.slots,
   availableImageSlots:s.availableImageSlots,availableVideoSlots:s.availableVideoSlots,followers:Number(t.followers||0),accountType:t.account_type||'retailer'};}
 
@@ -131,48 +139,54 @@ async function sendOtp({type,identifier,code,businessName}){
   const body=type==='email'?{from:process.env.EMAIL_FROM||'security@sokotanzania.co.tz',to:identifier,subject:'SOKO Tanzania — uthibitisho wa akaunti',text:'Habari '+businessName+'. OTP yako ni '+code+'. Inaisha baada ya dakika 5.'}:
     {to:identifier,sender:process.env.SMS_SENDER_ID||'SOKO TZ',message:'SOKO Tanzania: OTP yako ni '+code+'. Inaisha baada ya dakika 5.'};
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
-  if(!r.ok)throw new Error('OTP provider HTTP '+r.status);return true;
+  if(!r.ok){if(r.status===401||r.status===403)throw new Error('OTP_PROVIDER_AUTH_FAILED');throw new Error('OTP_PROVIDER_UNAVAILABLE');}return true;
 }
 app.post('/api/auth/request-otp',rateLimit({windowMs:600000,max:5,keyPrefix:'otp_req'}),asyncHandler(async(req,res)=>{
   const v=validateRegistration(req.body||{});if(!v.ok)return res.status(400).json({ok:false,error:v.error});
-  const exists=await query('SELECT id FROM public.traders WHERE handle=$1 OR login_identifier=$2 LIMIT 1',[v.handle,v.identifier]);
-  if(exists.rows.length)return res.status(409).json({ok:false,error:'Handle au taarifa ya kuingia tayari imesajiliwa.'});
-  const challenge='OTP-'+crypto.randomBytes(16).toString('hex'),code=String(crypto.randomInt(100000,1000000)),expires=Date.now()+300000;
-  await query("INSERT INTO public.otp_verifications(challenge_id,email,phone,identifier_type,identifier,otp_hash,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7)",
-    [challenge,v.identifierType==='email'?v.identifier:'',v.identifierType==='phone'?v.identifier:'',v.identifierType,v.identifier,hashOtp(challenge,code),expires]);
-  try{const sent=await sendOtp({type:v.identifierType,identifier:v.identifier,code,businessName:v.name});
-    const out={ok:true,challengeId:challenge,identifierType:v.identifierType,expiresInSeconds:300};if(!sent&&NODE_ENV!=='production')out.devPreviewCode=code;return res.json(out);
-  }catch(e){if(e.message==='OTP_DELIVERY_NOT_CONFIGURED')return res.status(503).json({ok:false,error:'Huduma ya uthibitishaji haijaunganishwa bado. Weka SMS au Email gateway kabla ya uzinduzi.'});throw e;}
+  const exists=await query("SELECT id FROM public.traders WHERE lower(email)=$1 OR phone=$2 OR login_identifier=$1 OR login_identifier=$2 LIMIT 1",[v.email,v.phone]);
+  if(exists.rows.length)return res.status(409).json({ok:false,error:'Barua pepe au namba ya simu tayari imetumika kwenye akaunti nyingine.'});
+  const challenge='OTP-'+crypto.randomBytes(16).toString('hex'),code=String(crypto.randomInt(100000,1000000)),expires=Date.now()+300000,otpHash=hashOtp(challenge,code);
+  await query("INSERT INTO public.otp_verifications(challenge_id,email,phone,email_otp_hash,identifier_type,identifier,otp_hash,expires_at) VALUES($1,$2,$3,$4,'email',$2,$4,$5)",[challenge,v.email,v.phone,otpHash,expires]);
+  try{
+    const sent=await sendOtp({type:'email',identifier:v.email,code,businessName:v.name});
+    const out={ok:true,challengeId:challenge,identifierType:'email',sentTo:v.email,expiresInSeconds:300};
+    if(!sent&&NODE_ENV!=='production')out.devPreviewCode=code;
+    return res.json(out);
+  }catch(e){
+    if(e.message==='OTP_DELIVERY_NOT_CONFIGURED')return res.status(503).json({ok:false,error:'Huduma ya kutuma OTP haijaunganishwa bado. Msimamizi wa tovuti anapaswa kusanidi huduma ya email.'});
+    if(e.message==='OTP_PROVIDER_AUTH_FAILED'){console.warn('Email OTP provider rejected its credentials (HTTP 401/403).');return res.status(503).json({ok:false,error:'Huduma ya kutuma OTP imekataa taarifa zake za uthibitisho. Msimamizi wa SOKO Tanzania anapaswa kusasisha EMAIL_API_KEY kwenye Render.'});}
+    if(e.message==='OTP_PROVIDER_UNAVAILABLE'){console.warn('Email OTP provider is temporarily unavailable.');return res.status(502).json({ok:false,error:'Huduma ya kutuma OTP haipatikani kwa sasa. Jaribu tena baadaye.'});}
+    throw e;
+  }
 }));
 app.post('/api/auth/verify-register',rateLimit({windowMs:600000,max:8,keyPrefix:'otp_verify'}),asyncHandler(async(req,res)=>{
   const b=req.body||{},v=validateRegistration(b);if(!v.ok)return res.status(400).json({ok:false,error:v.error});
   const created=await transaction(async(c)=>{
     const otp=(await c.query('SELECT * FROM public.otp_verifications WHERE challenge_id=$1 FOR UPDATE',[String(b.challengeId||'')])).rows[0];
     if(!otp||otp.used)return {error:'OTP haipo au imetumika. Omba nyingine.',status:400};
-    if(Date.now()>Number(otp.expires_at))return {error:'OTP imeisha muda.',status:400};
+    if(Date.now()>Number(otp.expires_at))return {error:'OTP imeisha muda. Omba OTP mpya.',status:400};
     if(Number(otp.attempts)>=5)return {error:'Majaribio yamezidi. Omba OTP mpya.',status:429};
-    if(otp.identifier!==v.identifier||otp.identifier_type!==v.identifierType)return {error:'Taarifa za kuingia hazilingani na OTP.',status:400};
+    if(otp.identifier!==v.email||otp.identifier_type!=='email'||otp.email!==v.email||otp.phone!==v.phone)return {error:'Barua pepe au namba ya simu imebadilika. Tuma OTP mpya.',status:400};
     if(!safeCompareHex(hashOtp(otp.challenge_id,b.otpCode),otp.otp_hash)){await c.query('UPDATE public.otp_verifications SET attempts=attempts+1 WHERE challenge_id=$1',[otp.challenge_id]);return {error:'OTP si sahihi.',status:400};}
-    const dup=await c.query('SELECT id FROM public.traders WHERE handle=$1 OR login_identifier=$2 LIMIT 1',[v.handle,v.identifier]);
-    if(dup.rows.length)return {error:'Handle au taarifa ya kuingia tayari imesajiliwa.',status:409};
-    const id='BIZ-'+crypto.randomBytes(6).toString('hex').toUpperCase();
+    const dup=await c.query('SELECT id FROM public.traders WHERE lower(email)=$1 OR phone=$2 OR login_identifier=$1 OR login_identifier=$2 LIMIT 1',[v.email,v.phone]);
+    if(dup.rows.length)return {error:'Barua pepe au namba ya simu tayari imetumika.',status:409};
+    const handle=await uniqueBusinessHandle(c,v.name),id='BIZ-'+crypto.randomBytes(6).toString('hex').toUpperCase();
     const logo=/^https:\/\/[^<>"']+$/i.test(String(b.logoUrl||''))?String(b.logoUrl):'';
-    const t=(await c.query("INSERT INTO public.traders(id,name,handle,email,login_identifier,login_method,password_hash,country,city,industry,whatsapp,logo_url,verified,email_verified,phone_verified,followers,account_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$8,$9,$10,$11,1,$12,$13,1,$14) RETURNING *",
-      [id,v.name,v.handle,v.email,v.identifier,v.identifierType,hashPassword(v.password),v.country,v.industry,v.phone,logo,v.identifierType==='email'?1:0,v.identifierType==='phone'?1:0,v.accountType])).rows[0];
+    const t=(await c.query("INSERT INTO public.traders(id,name,handle,email,login_identifier,login_method,password_hash,country,city,industry,phone,whatsapp,logo_url,verified,email_verified,phone_verified,followers,account_type) VALUES($1,$2,$3,$4,$4,'email',$5,$6,$6,$7,$8,'',$9,1,1,0,1,$10) RETURNING *",
+      [id,v.name,handle,v.email,hashPassword(v.password),v.country,v.industry,v.phone,logo,v.accountType])).rows[0];
     const org='ORG-'+crypto.randomBytes(8).toString('hex').toUpperCase();
-    await c.query('INSERT INTO public.organizations(id,name,slug,organization_type,country,region,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)',
-      [org,v.name,'org-'+v.handle+'-'+crypto.randomBytes(3).toString('hex'),v.accountType,'Tanzania',v.country,id]);
+    await c.query('INSERT INTO public.organizations(id,name,slug,organization_type,country,region,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)',[org,v.name,'org-'+handle+'-'+crypto.randomBytes(3).toString('hex'),v.accountType,'Tanzania',v.country,id]);
     await c.query("INSERT INTO public.organization_members(organization_id,user_id,member_role) VALUES($1,$2,'owner')",[org,id]);
-    await c.query("INSERT INTO public.business_profiles(organization_id,business_name,contact_phone,whatsapp_number,region,verification_status) VALUES($1,$2,$3,$3,$4,'pending')",[org,v.name,v.phone||'',v.country]);
+    await c.query("INSERT INTO public.business_profiles(organization_id,business_name,contact_phone,whatsapp_number,region,verification_status) VALUES($1,$2,$3,'',$4,'pending')",[org,v.name,v.phone,v.country]);
     await c.query('UPDATE public.otp_verifications SET used=1 WHERE challenge_id=$1',[otp.challenge_id]);return {trader:t};
   });
   if(created.error)return res.status(created.status).json({ok:false,error:created.error});
   await issueCookie(res,created.trader.id);return res.status(201).json({ok:true,trader:traderDto(created.trader,await adSummary(created.trader.id))});
 }));
 app.post('/api/auth/login',rateLimit({windowMs:900000,max:10,keyPrefix:'login'}),asyncHandler(async(req,res)=>{
-  const raw=String(req.body.identifier||'').trim(),identifier=raw.includes('@')?raw.toLowerCase():normalizePhone(raw),password=String(req.body.password||'');
-  if(!identifier||password.length<8)return res.status(400).json({ok:false,error:'Weka email au namba sahihi ya Tanzania pamoja na nywila.'});
-  const t=(await query('SELECT * FROM public.traders WHERE login_identifier=$1 LIMIT 1',[identifier])).rows[0];
+  const raw=String(req.body.identifier||'').trim(),email=raw.includes('@')?raw.toLowerCase():'',phone=email?'':normalizePhone(raw),password=String(req.body.password||'');
+  if((!email&&!phone)||password.length<8)return res.status(400).json({ok:false,error:'Weka barua pepe au namba sahihi ya simu pamoja na nywila.'});
+  const t=email?(await query('SELECT * FROM public.traders WHERE lower(email)=$1 OR login_identifier=$1 LIMIT 1',[email])).rows[0]:(await query('SELECT * FROM public.traders WHERE phone=$1 OR whatsapp=$1 OR login_identifier=$1 LIMIT 1',[phone])).rows[0];
   if(!t||t.account_status!=='active')return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});
   if(t.locked_until&&Date.now()<Number(t.locked_until))return res.status(423).json({ok:false,error:'Akaunti imefungwa kwa muda kwa usalama.'});
   if(!verifyPassword(password,t.password_hash)){const n=Number(t.failed_logins||0)+1;await query('UPDATE public.traders SET failed_logins=$1,locked_until=$2 WHERE id=$3',[n,n>=5?Date.now()+900000:0,t.id]);return res.status(401).json({ok:false,error:'Taarifa za kuingia si sahihi.'});}
@@ -275,37 +289,37 @@ async function toPost(row){
   const [image,video]=await Promise.all([resolveMedia(row.image_url),resolveMedia(row.video_url)]);
   return {id:row.id,businessId:row.business_id,productTitle:row.product_title,category:row.category,priceTzs:Number(row.price_tzs),caption:row.caption,unit:row.unit,mediaType:row.media_type,imageUrl:image,videoUrl:video,
     likes:Number(row.likes||0),impressions:Number(row.impressions||0),createdAt:row.created_at,expiresAt:row.expires_at,sponsored:Boolean(row.sponsored),liked:Boolean(row.liked),comments:[],
-    business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',whatsapp:row.trader_whatsapp||''}};
+    business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',phone:row.trader_phone||row.trader_whatsapp||'',whatsapp:row.trader_whatsapp||''}};
 }
 app.get('/api/posts/public',asyncHandler(async(_req,res)=>{
   const now=new Date().toISOString();
-  await query("UPDATE public.ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=$1",[now]);
-  const rows=await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.whatsapp AS trader_whatsapp,COALESCE(l.cnt,0)::int AS likes,FALSE AS liked FROM public.posts p JOIN public.traders t ON t.id=p.business_id JOIN public.ad_subscription_items i ON i.item_id=p.subscription_item_id LEFT JOIN (SELECT post_id,count(*) cnt FROM public.post_likes GROUP BY post_id) l ON l.post_id=p.id WHERE p.expires_at>$1 AND i.expires_at>$1 AND i.status='ASSIGNED' AND t.account_status='active' ORDER BY p.created_at DESC LIMIT 500",[now]);
+  await query("UPDATE public.ad_subscriptions SET status='EXPIRED' WHERE status='ACTIVE' AND expires_at<=$1::timestamptz",[now]);
+  const rows=await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone,t.whatsapp AS trader_whatsapp,COALESCE(l.cnt,0)::int AS likes,FALSE AS liked FROM public.posts p JOIN public.traders t ON t.id=p.business_id JOIN public.ad_subscription_items i ON i.item_id=p.subscription_item_id LEFT JOIN (SELECT post_id,count(*) cnt FROM public.post_likes GROUP BY post_id) l ON l.post_id=p.id WHERE p.expires_at::timestamptz>$1::timestamptz AND i.expires_at>$1::timestamptz AND i.status='ASSIGNED' AND t.account_status='active' ORDER BY p.created_at DESC LIMIT 500",[now]);
   return res.json({ok:true,posts:await Promise.all(rows.rows.map(toPost))});
 }));
 app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-post'}),asyncHandler(async(req,res)=>{
   const b=req.body||{},title=String(b.productTitle||'').trim().slice(0,120),caption=String(b.caption||'').trim().slice(0,2000),category=String(b.category||''),price=Number(b.priceTzs),type=String(b.mediaType||'image');
   if(!title||!caption||!Number.isSafeInteger(price)||price<500||price>1000000000)return res.status(400).json({ok:false,error:'Jaza jina, maelezo na bei sahihi ya bidhaa.'});
   if(!['image','video'].includes(type)||!INDUSTRIES.has(category))return res.status(400).json({ok:false,error:'Chagua aina na sekta sahihi ya tangazo.'});
-  const now=new Date().toISOString(),available=await query("SELECT * FROM public.ad_subscription_items WHERE trader_id=$1 AND media_type=$2 AND status='AVAILABLE' AND expires_at>$3 ORDER BY expires_at,created_at LIMIT 1",[req.trader.id,type,now]);
+  const now=new Date().toISOString(),available=await query("SELECT * FROM public.ad_subscription_items WHERE trader_id=$1 AND media_type=$2 AND status='AVAILABLE' AND expires_at>$3::timestamptz ORDER BY expires_at,created_at LIMIT 1",[req.trader.id,type,now]);
   if(!available.rows.length)return res.status(402).json({ok:false,error:type==='image'?'Huna usajili wa picha uliobaki. Lipia Picha 1 au Combo.':'Huna usajili wa video uliobaki. Lipia Video ya dakika 1 au Combo.'});
   const item=available.rows[0],media=await saveMedia(req.trader.id,type,b.mediaUrl),id='POST-'+crypto.randomBytes(10).toString('hex').toUpperCase();
   const image=type==='image'?media:(/^https:\/\//i.test(String(b.posterUrl||''))?String(b.posterUrl):''),video=type==='video'?media:'';
   try{await transaction(async(c)=>{
-    const lock=(await c.query("SELECT item_id FROM public.ad_subscription_items WHERE item_id=$1 AND trader_id=$2 AND status='AVAILABLE' AND expires_at>$3 FOR UPDATE",[item.item_id,req.trader.id,now])).rows[0];
+    const lock=(await c.query("SELECT item_id FROM public.ad_subscription_items WHERE item_id=$1 AND trader_id=$2 AND status='AVAILABLE' AND expires_at>$3::timestamptz FOR UPDATE",[item.item_id,req.trader.id,now])).rows[0];
     if(!lock)throw new Error('AD_SLOT_ALREADY_USED');
     await c.query('INSERT INTO public.posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,subscription_item_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,$11,$12)',[id,req.trader.id,title,category,price,caption,String(b.unit||'Kipande 1 / Huduma').slice(0,60),type,image,video,item.item_id,item.expires_at]);
     await c.query("UPDATE public.ad_subscription_items SET status='ASSIGNED',post_id=$1 WHERE item_id=$2",[id,item.item_id]);
   });}catch(e){if(media.startsWith('s3://')){const key=media.slice(('s3://'+BUCKET+'/').length);await s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(()=>{});}if(e.message==='AD_SLOT_ALREADY_USED')return res.status(409).json({ok:false,error:'Nafasi hii ya usajili imeshatumika. Jaribu tena.'});throw e;}
-  const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.whatsapp AS trader_whatsapp FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
+  const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone,t.whatsapp AS trader_whatsapp FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
   return res.status(201).json({ok:true,post:await toPost(row)});
 }));
 app.get('/api/advertising/subscriptions',auth,asyncHandler(async(req,res)=>res.json({ok:true,...await adSummary(req.trader.id)})));
 
 app.post('/api/orders',auth,rateLimit({windowMs:300000,max:10,keyPrefix:'orders'}),asyncHandler(async(req,res)=>{
-  const b=req.body||{},qty=Math.floor(Number(b.qty||1)),destination=String(b.destination||'').trim().slice(0,300),buyerName=String(b.buyerName||req.trader.name).trim().slice(0,100),buyerPhone=normalizePhone(b.buyerPhone||req.trader.whatsapp);
+  const b=req.body||{},qty=Math.floor(Number(b.qty||1)),destination=String(b.destination||'').trim().slice(0,300),buyerName=String(b.buyerName||req.trader.name).trim().slice(0,100),buyerPhone=normalizePhone(b.buyerPhone||req.trader.phone||req.trader.whatsapp);
   if(!b.postId||!Number.isSafeInteger(qty)||qty<1||qty>10000||!destination||!buyerName||!buyerPhone)return res.status(400).json({ok:false,error:'Jaza bidhaa, kiasi, jina, simu na mahali pa kupokea oda.'});
-  const post=(await query("SELECT p.*,t.name shop_name FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1 AND p.expires_at>now()",[String(b.postId)])).rows[0];
+  const post=(await query("SELECT p.*,t.name shop_name FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1 AND p.expires_at::timestamptz>now()",[String(b.postId)])).rows[0];
   if(!post)return res.status(404).json({ok:false,error:'Bidhaa haipatikani tena.'});
   if(post.business_id===req.trader.id)return res.status(400).json({ok:false,error:'Huwezi kujitumia oda ya bidhaa yako mwenyewe.'});
   const id='ORD-'+crypto.randomBytes(10).toString('hex').toUpperCase(),total=Number(post.price_tzs)*qty;
@@ -348,14 +362,14 @@ app.post('/api/conversations/:id/messages',auth,rateLimit({windowMs:60000,max:30
   await query('UPDATE public.conversations SET updated_at=now() WHERE id=$1',[req.params.id]);return res.status(201).json({ok:true,message:row});
 }));
 app.post('/api/posts/:id/like',auth,asyncHandler(async(req,res)=>{
-  if(!(await query('SELECT id FROM public.posts WHERE id=$1 AND expires_at>now()',[req.params.id])).rows.length)return res.status(404).json({ok:false,error:'Tangazo halipo.'});
+  if(!(await query('SELECT id FROM public.posts WHERE id=$1 AND expires_at::timestamptz>now()',[req.params.id])).rows.length)return res.status(404).json({ok:false,error:'Tangazo halipo.'});
   const liked=await transaction(async(c)=>{const old=await c.query('SELECT 1 FROM public.post_likes WHERE post_id=$1 AND user_id=$2',[req.params.id,req.trader.id]);if(old.rows.length){await c.query('DELETE FROM public.post_likes WHERE post_id=$1 AND user_id=$2',[req.params.id,req.trader.id]);return false;}await c.query('INSERT INTO public.post_likes(post_id,user_id) VALUES($1,$2)',[req.params.id,req.trader.id]);return true;});
   const likes=(await query('SELECT count(*)::int count FROM public.post_likes WHERE post_id=$1',[req.params.id])).rows[0].count;return res.json({ok:true,liked,likes});
 }));
 app.get('/api/posts/:id/comments',asyncHandler(async(req,res)=>res.json({ok:true,comments:(await query('SELECT id,post_id,author,text,created_at FROM public.comments WHERE post_id=$1 ORDER BY created_at LIMIT 200',[req.params.id])).rows})));
 app.post('/api/posts/:id/comments',auth,rateLimit({windowMs:60000,max:20,keyPrefix:'comment'}),asyncHandler(async(req,res)=>{
   const text=String(req.body.text||'').trim().slice(0,2000);if(!text)return res.status(400).json({ok:false,error:'Andika maoni.'});
-  const row=(await query("INSERT INTO public.comments(post_id,author,text) SELECT id,$2,$3 FROM public.posts WHERE id=$1 AND expires_at>now() RETURNING *",[req.params.id,req.trader.name,text])).rows[0];
+  const row=(await query("INSERT INTO public.comments(post_id,author,text) SELECT id,$2,$3 FROM public.posts WHERE id=$1 AND expires_at::timestamptz>now() RETURNING *",[req.params.id,req.trader.name,text])).rows[0];
   if(!row)return res.status(404).json({ok:false,error:'Tangazo halipo.'});return res.status(201).json({ok:true,comment:row});
 }));
 app.get('/api/business/profile',auth,asyncHandler(async(req,res)=>{
@@ -365,8 +379,8 @@ app.get('/api/business/profile',auth,asyncHandler(async(req,res)=>{
 app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   const o=(await query("SELECT o.id FROM public.organization_members m JOIN public.organizations o ON o.id=m.organization_id WHERE m.user_id=$1 AND m.member_role IN ('owner','admin') ORDER BY o.created_at LIMIT 1",[req.trader.id])).rows[0];
   if(!o)return res.status(404).json({ok:false,error:'Wasifu wa biashara haujapatikana.'});
-  const name=String(req.body.businessName||req.trader.name).trim().slice(0,100),description=String(req.body.description||'').trim().slice(0,2000),phone=normalizePhone(req.body.contactPhone||req.trader.whatsapp),region=String(req.body.region||req.trader.country||'').slice(0,80),district=String(req.body.district||'').slice(0,80);
-  const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,whatsapp_number,region,district) VALUES($1,$2,$3,$4,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,whatsapp_number=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
+  const name=String(req.body.businessName||req.trader.name).trim().slice(0,100),description=String(req.body.description||'').trim().slice(0,2000),phone=normalizePhone(req.body.contactPhone||req.trader.phone||req.trader.whatsapp),region=String(req.body.region||req.trader.country||'').slice(0,80),district=String(req.body.district||'').slice(0,80);
+  const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,region,district) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
   return res.json({ok:true,profile:row});
 }));
 app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai'}),asyncHandler(async(req,res)=>{
