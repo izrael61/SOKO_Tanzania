@@ -1,17 +1,25 @@
 {
   "name": "soko-tanzania",
-  "version": "1.1.0",
-  "description": "SOKO Tanzania Marketplace, Trader Studio and Snippe hosted payment sessions",
+  "version": "2.0.0",
+  "description": "SOKO Tanzania marketplace, Trader Studio and Neon PostgreSQL backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node scripts/check-inline.js"
+    "check": "node --check server.js && node --check lib/db.js && node --check neon/functions/health/index.mjs && node scripts/check-inline.js",
+    "build": "npm run check",
+    "test:db": "node scripts/smoke-db.js"
   },
   "engines": {
     "node": ">=22.5.0"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.850.0",
+    "@aws-sdk/s3-request-presigner": "^3.850.0",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@neon/config": "^1.14.0"
   }
 }
