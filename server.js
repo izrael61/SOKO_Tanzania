@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const { query, transaction, pool } = require('./lib/db');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+const { registerStudioRoutes } = require('./lib/studio');
 
 const app = express();
 app.disable('x-powered-by');
@@ -413,6 +414,8 @@ app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,region,district) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
   return res.json({ok:true,profile:row});
 }));
+registerStudioRoutes(app,{auth,query,transaction,rateLimit});
+
 app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai'}),asyncHandler(async(req,res)=>{
   const prompt=String(req.body.prompt||'').trim().slice(0,6000);if(!prompt)return res.status(400).json({ok:false,error:'Andika swali la msaidizi.'});
   const token=process.env.NEON_AI_GATEWAY_TOKEN,base=process.env.NEON_AI_GATEWAY_BASE_URL;if(!token||!base)return res.status(503).json({ok:false,error:'Neon AI Gateway haijasanidiwa.'});
