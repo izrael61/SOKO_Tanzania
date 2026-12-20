@@ -35,7 +35,7 @@ BEGIN
       ADD CONSTRAINT marketplace_rfqs_accepted_quote_fk
       FOREIGN KEY (accepted_quote_id) REFERENCES public.marketplace_rfq_quotes(id) ON DELETE SET NULL;
   END IF;
-END $;
+END $rfq$;
 CREATE INDEX IF NOT EXISTS idx_marketplace_rfqs_open
   ON public.marketplace_rfqs(status,category,region,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_rfqs_buyer
