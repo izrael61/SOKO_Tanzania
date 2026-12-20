@@ -2505,96 +2505,106 @@
     }
 
     // ==================== BUYER ORDER MODAL (NO SNIPPE HERE — DIRECT TO TRADER) ====================
-    function openOrderModal(postId) {
+    async function openOrderModal(postId) {
       const post = state.posts.find(p => p.id === postId);
       const body = document.getElementById('order-modal-body');
       const modal = document.getElementById('order-modal');
       if (!post || !body || !modal) return;
 
       const trader = post.business || state.traders.find(item => item.id === post.businessId) || { name: 'Duka', phone: '' };
-      const phoneDigits = String(trader.phone || '').replace(/\D/g, '');
+      const phoneDigits = String(trader.phone || '').replace(/\\D/g, '');
       const contactAction = phoneDigits ? '<a href="tel:+' + phoneDigits + '" class="flex-1 py-3 px-4 rounded-2xl bg-soko-emerald hover:bg-soko-emeraldMid text-white text-xs sm:text-sm font-extrabold text-center">Piga Simu ya Duka</a>' : '<span class="flex-1 py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 text-xs sm:text-sm font-semibold text-center">Namba ya simu haijawekwa</span>';
-
-
+      let b2b={variants:[],priceTiers:[],product:{}};
+      try {
+        const response=await fetch('/api/b2b/products/'+encodeURIComponent(post.id),{credentials:'same-origin',headers:{Accept:'application/json'}});
+        if(response.ok){const data=await response.json();b2b={...b2b,...data};}
+      } catch(error) { console.warn('B2B product details unavailable:',error.message); }
+      const minimum=Math.max(1,Number(b2b.product.minimum_order_qty||post.minimumOrderQty||1));
+      const increment=Math.max(1,Number(b2b.product.quantity_increment||post.quantityIncrement||1));
+      const variants=Array.isArray(b2b.variants)?b2b.variants:[];
+      const tiers=Array.isArray(b2b.priceTiers)?b2b.priceTiers:[];
+      const variantControl=variants.length ? '<div><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Chagua variant</label><select name="variantId" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm"><option value="">Chagua ukubwa / rangi / model</option>'+variants.map(v=>'<option value="'+escapeHtml(v.id)+'">'+escapeHtml(v.title)+(v.sku?' • '+escapeHtml(v.sku):'')+(v.track_inventory?' • stock '+Number(v.stock_qty):'')+'</option>').join('')+'</select></div>' : '';
+      const wholesaleNotice=minimum>1||tiers.length ? '<div class="mt-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950"><strong>Bei za jumla zinapatikana.</strong> Kiasi cha chini ni '+minimum+' '+escapeHtml(post.unit||'vipande')+'; ongeza kwa hatua za '+increment+'. Bei hupungua kulingana na kiasi.</div>' : '';
       body.innerHTML = `
         <div class="flex items-center gap-3 mb-3 pr-8">
           ${renderBrandAvatar(trader, 'w-12 h-12')}
-          <div>
-            <p class="text-sm font-extrabold text-soko-emeraldDeep">${escapeHtml(trader.name)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p>
-          </div>
+          <div><p class="text-sm font-extrabold text-soko-emeraldDeep">${escapeHtml(trader.name)}</p><p class="text-xs text-slate-500">${escapeHtml(trader.country)} • ${escapeHtml(trader.industry)}</p></div>
         </div>
         <h2 class="text-xl font-extrabold text-soko-emeraldDeep">${escapeHtml(post.productTitle)}</h2>
         <div class="mt-3 p-4 rounded-2xl bg-soko-surface border border-emerald-200 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-slate-600">Bei Rasmi Dukani (TZS)</p>
-            <p class="text-2xl font-black text-soko-tangerine">${formatTzs(post.priceTzs)}</p>
-          </div>
+          <div><p class="text-xs text-slate-600">Bei kwa kila kipande</p><p id="order-unit-price" class="text-2xl font-black text-soko-tangerine">${formatTzs(post.priceTzs)}</p></div>
           <span class="text-xs font-bold text-soko-emeraldDeep">${escapeHtml(post.unit)}</span>
         </div>
-
+        ${wholesaleNotice}
+        <div id="order-price-breakdown" class="mt-2 text-xs text-slate-500">Jumla ya makadirio: <strong>${formatTzs(post.priceTzs*minimum)}</strong></div>
         <form onsubmit="submitDirectBuyerOrder(event, '${escapeHtml(post.id)}')" class="mt-4 space-y-3">
+          ${variantControl}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Idadi (Quantity)</label>
-              <input name="qty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa / Mahali pa Kuletewa</label>
-              <input name="dest" type="text" required placeholder="mfano: Dodoma / Dar es Salaam" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
-            </div>
+            <div><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Idadi (Quantity)</label><input name="qty" type="number" min="${minimum}" step="${increment}" value="${minimum}" required class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm font-bold" /></div>
+            <div><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Mkoa / Mahali pa Kuletewa</label><input name="dest" type="text" required placeholder="mfano: Dodoma / Dar es Salaam" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" /></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina Kamili la Mnunuzi</label>
-              <input name="buyer" type="text" required placeholder="Jina lako kamili" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya Simu</label>
-              <input name="phone" type="tel" required pattern="(0[67][0-9]{8}|\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" />
-            </div>
+            <div><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Jina Kamili la Mnunuzi</label><input name="buyer" type="text" required placeholder="Jina lako kamili" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" /></div>
+            <div><label class="block text-xs font-extrabold text-soko-emeraldDeep mb-1">Namba Yako ya Simu</label><input name="phone" type="tel" required pattern="(0[67][0-9]{8}|\\+?255[67][0-9]{8})" placeholder="07XXXXXXXX au +2557XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-emerald-900/15 text-sm" /></div>
           </div>
-
           <div class="flex flex-col sm:flex-row gap-3 pt-2">
-            <button type="submit" class="flex-1 py-3 px-4 rounded-2xl tangerine-cta text-white text-xs sm:text-sm font-extrabold">
-              Tuma Oda Dukani (TZS)
-            </button>
+            <button type="submit" class="flex-1 py-3 px-4 rounded-2xl tangerine-cta text-white text-xs sm:text-sm font-extrabold">Tuma Oda Dukani (TZS)</button>
             ${contactAction}
           </div>
+          <p id="order-submit-feedback" class="text-xs text-slate-500" role="status" aria-live="polite"></p>
         </form>`;
       modal.classList.remove('hidden');
+
+      const form=body.querySelector('form');
+      const updateEstimate=()=>{
+        const quantity=Math.max(minimum,Number(form.elements.qty.value)||minimum);
+        const variantId=form.elements.variantId?.value||null;
+        const variant=variants.find(v=>v.id===variantId);
+        const tier=tiers.filter(t=>(t.variant_id===variantId||(!t.variant_id&&!variantId))&&Number(t.min_qty)<=quantity&&(t.max_qty==null||Number(t.max_qty)>=quantity))
+          .sort((a,b)=>(a.variant_id?1:0)-(b.variant_id?1:0)||Number(b.min_qty)-Number(a.min_qty))[0];
+        const unitPrice=Number(tier?.unit_price_tzs||variant?.price_tzs||post.priceTzs);
+        const total=unitPrice*quantity;
+        const label=tier?'Bei ya jumla imetumika.':variant&&variant.price_tzs?'Bei ya variant imetumika.':'Bei ya kawaida.';
+        body.querySelector('#order-unit-price').textContent=formatTzs(unitPrice);
+        body.querySelector('#order-price-breakdown').innerHTML='Jumla ya makadirio: <strong>'+formatTzs(total)+'</strong> <span>• '+label+'</span>';
+        if(variant&&variant.track_inventory){
+          form.elements.qty.max=Number(variant.stock_qty);
+          if(quantity>Number(variant.stock_qty))body.querySelector('#order-submit-feedback').textContent='Stock iliyopo kwa variant hii: '+Number(variant.stock_qty);
+        }else form.elements.qty.removeAttribute('max');
+      };
+      form.elements.qty.addEventListener('input',updateEstimate);
+      form.elements.variantId?.addEventListener('change',updateEstimate);
+      updateEstimate();
     }
 
-    function submitDirectBuyerOrder(e, postId) {
+    async function submitDirectBuyerOrder(e, postId) {
       e.preventDefault();
       const post = state.posts.find(p => p.id === postId);
       if (!post) return;
-
       const trader = getTrader(post.businessId);
       const qty = Math.max(1, parseInt(e.target.elements.qty.value || '1', 10));
       const dest = (e.target.elements.dest.value || '').trim();
       const buyer = (e.target.elements.buyer.value || '').trim();
       const rawPhone = (e.target.elements.phone.value || '').trim();
       const phone = normalizeTzPhoneClient(rawPhone);
+      const feedback=document.getElementById('order-submit-feedback');
       if (!phone) { showToast('Namba ya simu lazima iwe namba sahihi ya Tanzania ya 06 au 07.', true); return; }
-      const totalTzs = post.priceTzs * qty;
-
-      const order = {
-        id: 'ORD-' + Math.floor(10000 + Math.random() * 90000),
-        shopName: trader.name,
-        title: post.productTitle,
-        qty,
-        totalTzs,
-        dest,
-        buyer,
-        phone,
-        status: 'Oda Imetumwa Dukani'
-      };
-      state.orders.unshift(order);
-      persistState();
-      updateOrdersBadge();
-      closeModal('order-modal');
-      showToast(`Oda yako ya ${formatTzs(totalTzs)} imetumwa kwa ${trader.name}!`);
+      const button=e.target.querySelector('button[type="submit"]');
+      if(button){button.disabled=true;button.textContent='Inatuma oda…';}
+      try {
+        const response=await fetch('/api/orders',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json'},
+          body:JSON.stringify({postId,qty,destination:dest,buyerName:buyer,buyerPhone:phone,variantId:e.target.elements.variantId?.value||null})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result.ok)throw new Error(result.error||'Oda haikutumwa. Jaribu tena.');
+        const saved=result.order||{};
+        const order={id:saved.id||'ORD-'+Date.now(),shopName:trader.name,title:post.productTitle,qty,totalTzs:Number(saved.totalTzs||post.priceTzs*qty),dest,buyer,phone,status:saved.status||'Oda Imetumwa Dukani'};
+        state.orders.unshift(order);persistState();updateOrdersBadge();closeModal('order-modal');
+        showToast('Oda yako ya '+formatTzs(order.totalTzs)+' imetumwa kwa '+trader.name+'!');
+      } catch(error) {
+        if(feedback)feedback.textContent=error.message;
+        if(button){button.disabled=false;button.textContent='Tuma Oda Dukani (TZS)';}
+        showToast(error.message,true);
+      }
     }
 
     // ==================== SNIPPE SUBSCRIPTION PAYMENT SESSIONS ====================
