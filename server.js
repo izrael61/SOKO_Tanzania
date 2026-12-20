@@ -8,6 +8,7 @@ const { query, transaction, pool } = require('./lib/db');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { registerStudioRoutes } = require('./lib/studio');
+const { registerB2BRoutes, createStudioAuth } = require('./lib/b2b');
 const { recordMarketplaceOrderCreated, linkMarketplacePostToInventory, dispatchMarketplaceOrder, completeMarketplaceOrder, recordMarketplaceInquiry, transitionError, STATUS } = require('./lib/studio-automation');
 const {resolveGatewayChatModel,formatGatewayCompletionFailure}=require('./lib/ai-gateway');
 
@@ -467,7 +468,9 @@ app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   const row=(await query('INSERT INTO public.business_profiles(organization_id,business_name,description,contact_phone,region,district) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(organization_id) DO UPDATE SET business_name=$2,description=$3,contact_phone=$4,region=$5,district=$6,updated_at=now() RETURNING *',[o.id,name,description,phone,region,district])).rows[0];
   return res.json({ok:true,profile:row});
 }));
-registerStudioRoutes(app,{auth,query,transaction,rateLimit});
+const studioAuth=createStudioAuth({getTrader,query,secret:SERVER_SECRET});
+registerStudioRoutes(app,{auth:studioAuth,query,transaction,rateLimit});
+registerB2BRoutes(app,{auth,studioAuth,query,transaction,rateLimit,secret:SERVER_SECRET});
 
 app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai'}),asyncHandler(async(req,res)=>{
   const prompt=String(req.body.prompt||'').trim().slice(0,6000);if(!prompt)return res.status(400).json({ok:false,error:'Andika swali la msaidizi.'});
