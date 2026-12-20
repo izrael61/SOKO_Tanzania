@@ -153,6 +153,37 @@
     @media (min-width:641px) and (max-width:1024px) {
       #trader-auth-modal > div { width:min(42rem,calc(100vw - 2rem)); }
     }
+ 
+    /* SOKO marketplace refresh — familiar mass-market shopping UX, built for Tanzania */
+    .soko-market-search-row{background:#062d25;color:#fff;border-top:1px solid rgba(255,255,255,.1)}
+    .soko-delivery-chip{display:flex;align-items:center;gap:9px;min-width:185px;color:#fff}
+    .soko-delivery-pin{width:34px;height:34px;display:grid;place-items:center;border:1px solid #52766c;border-radius:10px;font-size:22px;color:#ffad63}
+    .soko-delivery-chip small{display:block;color:#b9d4cb;font-size:9px;font-weight:800;letter-spacing:.08em}
+    .soko-delivery-chip strong{display:block;font-size:12px;font-weight:800;margin-top:2px}
+    .soko-search-form{display:flex;flex:1;min-width:0;height:44px;border-radius:9px;overflow:hidden;background:#fff;border:2px solid #f99a48;box-shadow:0 2px 8px #001a1430}
+    .soko-search-form input{flex:1;min-width:0;padding:0 15px;border:0;outline:0;color:#17372f;font-size:13px;background:#fff}
+    .soko-search-form input::placeholder{color:#89968f}
+    .soko-search-form button{padding:0 19px;background:#f59a45;color:#172f27;font-size:12px;font-weight:900;white-space:nowrap}
+    .soko-search-form button span{font-size:17px;margin-left:5px}
+    .soko-header-promises{display:flex;align-items:center;gap:9px;white-space:nowrap;color:#d3e5dd;font-size:9px;font-weight:700}
+    .soko-header-promises i{width:3px;height:3px;border-radius:50%;background:#f99a48}
+    .soko-category-strip{background:#0d4438;color:#fff;border-top:1px solid #285b4e}
+    .soko-category-strip>div{scrollbar-width:none}
+    .soko-category-strip>div::-webkit-scrollbar{display:none}
+    .soko-category-label{font-size:9px;font-weight:900;letter-spacing:.1em;color:#ffb16b;margin-right:5px;white-space:nowrap}
+    .soko-category-strip button{font-size:10px;font-weight:700;white-space:nowrap;padding:7px 11px;border-radius:7px;color:#e8f4ef;transition:background .2s}
+    .soko-category-strip button:hover{background:#ffffff1c;color:#fff}
+    .soko-shopping-assurance{max-width:1280px;margin:18px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .soko-shopping-assurance>div{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e5ebe7;border-radius:12px;padding:12px 14px;min-width:0}
+    .soko-shopping-assurance b{width:31px;height:31px;display:grid;place-items:center;flex:0 0 auto;border-radius:9px;background:#eaf5ef;color:#0a5945;font-size:16px}
+    .soko-shopping-assurance strong,.soko-shopping-assurance small{display:block}
+    .soko-shopping-assurance strong{font-size:10px;color:#123b30}
+    .soko-shopping-assurance small{font-size:9px;color:#78867f;margin-top:3px}
+    #view-shop>.max-w-7xl{padding-top:22px}
+    #view-shop .platform-card{border-radius:14px;box-shadow:0 2px 12px #123b3008}
+    #view-shop #shop-container{gap:14px}
+    @media(max-width:900px){.soko-header-promises{display:none}.soko-shopping-assurance{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.soko-market-search-row .max-w-7xl{gap:9px}.soko-delivery-chip{min-width:0}.soko-search-form{width:100%;flex:none}.soko-category-strip button{padding:7px 9px}.soko-shopping-assurance{padding:0 12px;gap:7px;margin-top:12px}.soko-shopping-assurance>div{padding:9px;gap:7px}.soko-shopping-assurance strong{font-size:9px}.soko-shopping-assurance small{font-size:8px}.soko-shopping-assurance b{width:27px;height:27px}}
   </style>
 </head>
 
@@ -219,6 +250,22 @@
       </div>
     </div>
 
+    <!-- Tanzania-first marketplace search bar -->
+    <div class="soko-market-search-row">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="soko-delivery-chip" aria-label="Marketplace ya Tanzania">
+          <span class="soko-delivery-pin">⌖</span>
+          <span><small>UNANUNUA WAPI?</small><strong>Tanzania · Mikoa yote</strong></span>
+        </div>
+        <form class="soko-search-form" role="search" onsubmit="event.preventDefault();const q=this.querySelector('input').value;const target=document.getElementById('shop-search');if(target)target.value=q;navigateTo('shop');">
+          <label class="sr-only" for="soko-header-search">Tafuta bidhaa, maduka au wafanyabiashara</label>
+          <input id="soko-header-search" type="search" placeholder="Tafuta bidhaa, maduka au wafanyabiashara..." autocomplete="off" />
+          <button type="submit" aria-label="Tafuta kwenye SOKO">Tafuta <span aria-hidden="true">⌕</span></button>
+        </form>
+        <div class="soko-header-promises"><span>Bei kwa TZS</span><i></i><span>Maduka ya Tanzania</span><i></i><span>Nunua moja kwa moja</span></div>
+      </div>
+    </div>
+
     <!-- Clean Navigation Strip -->
     <div class="bg-soko-canvas/90 border-t border-slate-200/60">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 py-2 overflow-x-auto">
@@ -234,6 +281,18 @@
         <div class="hidden lg:block text-[11px] font-semibold text-slate-500">Soko la Biashara Tanzania</div>
       </div>
     </div>
+    <div class="soko-category-strip">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-2 overflow-x-auto py-2.5">
+        <span class="soko-category-label">VINAVYOPENDELEWA</span>
+        <button type="button" onclick="openShopWithCategory('Phones & Electronics')">Simu & Elektroniki</button>
+        <button type="button" onclick="openShopWithCategory('Fashion & Footwear')">Mavazi & Viatu</button>
+        <button type="button" onclick="openShopWithCategory('Food & Agribusiness')">Kilimo & Chakula</button>
+        <button type="button" onclick="openShopWithCategory('Home & Living')">Nyumbani</button>
+        <button type="button" onclick="openShopWithCategory('Beauty & Cosmetics')">Urembo</button>
+        <button type="button" onclick="openShopWithCategory('Vehicles & Motors')">Magari & Vipuri</button>
+        <button type="button" onclick="openShopWithCategory('Construction & Hardware')">Vifaa vya Ujenzi</button>
+      </div>
+    </div>
   </header>
 
   <!-- Toast Notification Container -->
@@ -244,6 +303,13 @@
 
     <!-- ==================== TAB 1: HOME (EDITORIAL SHOWCASE) ==================== -->
     <section id="view-home" class="view-section space-y-16 pb-20">
+      <div class="soko-shopping-assurance">
+        <div><b>🇹🇿</b><span><strong>Wafanyabiashara wa Tanzania</strong><small>Nunua kutoka maduka ya ndani</small></span></div>
+        <div><b>↗</b><span><strong>Bei kwa Shilingi (TZS)</strong><small>Bei zinazoeleweka</small></span></div>
+        <div><b>☎</b><span><strong>Wasiliana na muuzaji</strong><small>Uliza kabla ya kuagiza</small></span></div>
+        <div><b>⌖</b><span><strong>Uwasilishaji mikoani</strong><small>Makubaliano na duka</small></span></div>
+      </div>
+
       <!-- 1. Flagship Hero Stage -->
       <div class="hero-mesh-stage text-white relative overflow-hidden">
         <div class="hero-grid-pattern">
