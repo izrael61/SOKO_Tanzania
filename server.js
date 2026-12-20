@@ -349,7 +349,7 @@ app.patch('/api/orders/:id/status',auth,asyncHandler(async(req,res)=>{
     const isSeller=o.business_id===req.trader.id||isAdmin;
     const isBuyer=o.buyer_id===req.trader.id;
     if(!isSeller&&!isBuyer)return false;
-    if(!isSeller&&status!==STATUS.CANCELLED)return false;
+    if(!isSeller&&status!==STATUS.CANCELLED&&status!==STATUS.RECEIVED)return false;
     if(status===o.status)return {...o,unchanged:true};
     const problem=transitionError(o.status,status,isSeller?'seller':'buyer');
     if(problem)return {statusError:problem};
@@ -394,6 +394,7 @@ app.post('/api/conversations',auth,rateLimit({windowMs:300000,max:15,keyPrefix:'
 }));
 app.get('/api/conversations/:id/messages',auth,asyncHandler(async(req,res)=>{
   if(!(await query('SELECT id FROM public.conversations WHERE id=$1 AND (customer_id=$2 OR trader_id=$2)',[req.params.id,req.trader.id])).rows.length)return res.status(404).json({ok:false,error:'Mazungumzo hayajapatikana.'});
+  await query('UPDATE public.messages SET read_at=now() WHERE conversation_id=$1 AND sender_id<>$2 AND read_at IS NULL',[req.params.id,req.trader.id]);
   return res.json({ok:true,messages:(await query('SELECT * FROM public.messages WHERE conversation_id=$1 ORDER BY created_at LIMIT 500',[req.params.id])).rows});
 }));
 app.post('/api/conversations/:id/messages',auth,rateLimit({windowMs:60000,max:30,keyPrefix:'message'}),asyncHandler(async(req,res)=>{

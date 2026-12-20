@@ -11,6 +11,7 @@ assert.equal(transitionError(STATUS.SHIPPED, STATUS.RECEIVED), null);
 assert.match(transitionError(STATUS.NEW, STATUS.SHIPPED), /hatua inayofuata/);
 assert.match(transitionError(STATUS.SHIPPED, STATUS.CANCELLED), /haiwezi kughairiwa/);
 assert.equal(transitionError(STATUS.NEW, STATUS.CANCELLED, 'buyer'), null);
+assert.equal(transitionError(STATUS.SHIPPED, STATUS.RECEIVED, 'buyer'), null);
 assert.match(transitionError(STATUS.PROCESSING, STATUS.SHIPPED, 'buyer'), /Mnunuzi/);
 assert.match(transitionError(STATUS.RECEIVED, STATUS.CANCELLED), /imefungwa/);
 
