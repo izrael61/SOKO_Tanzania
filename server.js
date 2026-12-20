@@ -8,6 +8,7 @@ const { query, transaction, pool } = require('./lib/db');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { registerStudioRoutes } = require('./lib/studio');
+const { recordMarketplaceOrderCreated, linkMarketplacePostToInventory, dispatchMarketplaceOrder, completeMarketplaceOrder, recordMarketplaceInquiry, transitionError, STATUS } = require('./lib/studio-automation');
 const {resolveGatewayChatModel,formatGatewayCompletionFailure}=require('./lib/ai-gateway');
 
 const app = express();
@@ -314,6 +315,7 @@ app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-p
     if(!lock)throw new Error('AD_SLOT_ALREADY_USED');
     await c.query('INSERT INTO public.posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,subscription_item_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,$11,$12)',[id,req.trader.id,title,category,price,caption,String(b.unit||'Kipande 1 / Huduma').slice(0,60),type,image,video,item.item_id,item.expires_at]);
     await c.query("UPDATE public.ad_subscription_items SET status='ASSIGNED',post_id=$1 WHERE item_id=$2",[id,item.item_id]);
+    await linkMarketplacePostToInventory(c,req.trader.id,{id,product_title:title});
   });}catch(e){if(media.startsWith('s3://')){const key=media.slice(('s3://'+BUCKET+'/').length);await s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(()=>{});}if(e.message==='AD_SLOT_ALREADY_USED')return res.status(409).json({ok:false,error:'Nafasi hii ya usajili imeshatumika. Jaribu tena.'});throw e;}
   const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
   return res.status(201).json({ok:true,post:await toPost(row)});
@@ -328,21 +330,51 @@ app.post('/api/orders',auth,rateLimit({windowMs:300000,max:10,keyPrefix:'orders'
   if(post.business_id===req.trader.id)return res.status(400).json({ok:false,error:'Huwezi kujitumia oda ya bidhaa yako mwenyewe.'});
   const id='ORD-'+crypto.randomBytes(10).toString('hex').toUpperCase(),total=Number(post.price_tzs)*qty;
   if(!Number.isSafeInteger(total))return res.status(400).json({ok:false,error:'Jumla ya oda imezidi kiwango kinachoruhusiwa.'});
-  await transaction(async(c)=>{await c.query("INSERT INTO public.orders(id,post_id,business_id,buyer_id,shop_name,title,qty,total_tzs,destination,buyer_name,buyer_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",[id,post.id,post.business_id,req.trader.id,post.shop_name,post.product_title,qty,total,destination,buyerName,buyerPhone]);await c.query("INSERT INTO public.order_events(order_id,actor_id,to_status,note) VALUES($1,$2,$3,$4)",[id,req.trader.id,'Oda Imetumwa Dukani','Oda mpya imeundwa.']);});
-  return res.status(201).json({ok:true,order:{id,postId:post.id,businessId:post.business_id,title:post.product_title,qty,totalTzs:total,status:'Oda Imetumwa Dukani'}});
+  const createdOrder={id,post_id:post.id,business_id:post.business_id,buyer_id:req.trader.id,shop_name:post.shop_name,title:post.product_title,qty,total_tzs:total,destination,buyer_name:buyerName,buyer_phone:buyerPhone,status:STATUS.NEW};
+  await transaction(async(c)=>{
+    await c.query("INSERT INTO public.orders(id,post_id,business_id,buyer_id,shop_name,title,qty,total_tzs,destination,buyer_name,buyer_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",[id,post.id,post.business_id,req.trader.id,post.shop_name,post.product_title,qty,total,destination,buyerName,buyerPhone]);
+    await c.query("INSERT INTO public.order_events(order_id,actor_id,to_status,note) VALUES($1,$2,$3,$4)",[id,req.trader.id,STATUS.NEW,'Oda mpya imeundwa.']);
+    await recordMarketplaceOrderCreated(c,createdOrder,req.trader);
+  });
+  return res.status(201).json({ok:true,order:{id,postId:post.id,businessId:post.business_id,title:post.product_title,qty,totalTzs:total,status:STATUS.NEW}});
 }));
 app.get('/api/orders',auth,asyncHandler(async(req,res)=>res.json({ok:true,orders:(await query('SELECT * FROM public.orders WHERE buyer_id=$1 OR business_id=$1 ORDER BY created_at DESC LIMIT 200',[req.trader.id])).rows})));
 app.patch('/api/orders/:id/status',auth,asyncHandler(async(req,res)=>{
-  const allowed=new Set(['Oda Imetumwa Dukani','Inashughulikiwa','Imetumwa','Imepokelewa','Imeghairiwa']),status=String(req.body.status||'');
-  if(!allowed.has(status))return res.status(400).json({ok:false,error:'Hali ya oda si sahihi.'});
+  const status=String(req.body.status||'');
+  if(!Object.values(STATUS).includes(status))return res.status(400).json({ok:false,error:'Hali ya oda si sahihi.'});
   const result=await transaction(async(c)=>{
-    const o=(await c.query('SELECT * FROM public.orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];if(!o)return null;
-    if(o.business_id!==req.trader.id&&o.buyer_id!==req.trader.id&&!req.trader.is_platform_admin)return false;
-    if(o.business_id!==req.trader.id&&!req.trader.is_platform_admin&&status!=='Imeghairiwa')return false;
+    const o=(await c.query('SELECT * FROM public.orders WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
+    if(!o)return null;
+    const isAdmin=Boolean(req.trader.is_platform_admin);
+    const isSeller=o.business_id===req.trader.id||isAdmin;
+    const isBuyer=o.buyer_id===req.trader.id;
+    if(!isSeller&&!isBuyer)return false;
+    if(!isSeller&&status!==STATUS.CANCELLED)return false;
+    if(status===o.status)return {...o,unchanged:true};
+    const problem=transitionError(o.status,status,isSeller?'seller':'buyer');
+    if(problem)return {statusError:problem};
+    if(status===STATUS.SHIPPED){
+      const shipment=await dispatchMarketplaceOrder(c,o);
+      if(!shipment.ok)return {statusError:shipment.error,statusCode:shipment.status||409};
+    }
+    if(status===STATUS.RECEIVED)await completeMarketplaceOrder(c,o);
     await c.query('UPDATE public.orders SET status=$1,updated_at=now() WHERE id=$2',[status,o.id]);
-    await c.query('INSERT INTO public.order_events(order_id,actor_id,from_status,to_status) VALUES($1,$2,$3,$4)',[o.id,req.trader.id,o.status,status]);return {...o,status};
+    await c.query('INSERT INTO public.order_events(order_id,actor_id,from_status,to_status,note) VALUES($1,$2,$3,$4,$5)',[o.id,req.trader.id,o.status,status,'Hali imesasishwa kupitia SOKO.']);
+    if(status===STATUS.PROCESSING){
+      await c.query('INSERT INTO public.notifications(id,user_id,type,title,body,data) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
+        ['NTF-'+crypto.randomBytes(10).toString('hex').toUpperCase(),o.buyer_id,'order_processing','Oda inashughulikiwa','Muuzaji ameanza kushughulikia oda yako ya '+o.title+'.',JSON.stringify({orderId:o.id,status})]);
+    }
+    if(status===STATUS.CANCELLED){
+      const recipient=isSeller?o.buyer_id:o.business_id;
+      await c.query('INSERT INTO public.notifications(id,user_id,type,title,body,data) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
+        ['NTF-'+crypto.randomBytes(10).toString('hex').toUpperCase(),recipient,'order_cancelled','Oda imeghairiwa','Oda ya '+o.title+' imeghairiwa.',JSON.stringify({orderId:o.id,status})]);
+    }
+    return {...o,status};
   });
-  if(result===null)return res.status(404).json({ok:false,error:'Oda haijapatikana.'});if(result===false)return res.status(403).json({ok:false,error:'Huna ruhusa ya kubadilisha oda hii.'});return res.json({ok:true,order:result});
+  if(result===null)return res.status(404).json({ok:false,error:'Oda haijapatikana.'});
+  if(result===false)return res.status(403).json({ok:false,error:'Huna ruhusa ya kubadilisha oda hii.'});
+  if(result.statusError)return res.status(result.statusCode||409).json({ok:false,error:result.statusError});
+  return res.json({ok:true,order:result});
 }));
 
 app.get('/api/conversations',auth,asyncHandler(async(req,res)=>{
@@ -352,7 +384,12 @@ app.post('/api/conversations',auth,rateLimit({windowMs:300000,max:15,keyPrefix:'
   const target=String(req.body.traderId||'');if(!target||target===req.trader.id)return res.status(400).json({ok:false,error:'Chagua mfanyabiashara mwingine.'});
   if(!(await query("SELECT id FROM public.traders WHERE id=$1 AND account_status='active'",[target])).rows.length)return res.status(404).json({ok:false,error:'Mfanyabiashara hakupatikana.'});
   const id='CONV-'+crypto.randomBytes(10).toString('hex').toUpperCase(),subject=String(req.body.subject||'').slice(0,200);
-  const row=(await query("INSERT INTO public.conversations(id,customer_id,trader_id,subject) VALUES($1,$2,$3,$4) ON CONFLICT(customer_id,trader_id,organization_id) DO UPDATE SET updated_at=now() RETURNING *",[id,req.trader.id,target,subject])).rows[0];
+  const row=await transaction(async(c)=>{
+    const conversation=(await c.query("INSERT INTO public.conversations(id,customer_id,trader_id,subject) VALUES($1,$2,$3,$4) ON CONFLICT(customer_id,trader_id,organization_id) DO UPDATE SET updated_at=now() RETURNING *",[id,req.trader.id,target,subject])).rows[0];
+    const customer=(await c.query('SELECT id,name,phone,email,city FROM public.traders WHERE id=$1',[conversation.customer_id])).rows[0]||req.trader;
+    await recordMarketplaceInquiry(c,conversation,customer,subject);
+    return conversation;
+  });
   return res.status(201).json({ok:true,conversation:row});
 }));
 app.get('/api/conversations/:id/messages',auth,asyncHandler(async(req,res)=>{
@@ -361,9 +398,22 @@ app.get('/api/conversations/:id/messages',auth,asyncHandler(async(req,res)=>{
 }));
 app.post('/api/conversations/:id/messages',auth,rateLimit({windowMs:60000,max:30,keyPrefix:'message'}),asyncHandler(async(req,res)=>{
   const body=String(req.body.body||'').trim().slice(0,5000);if(!body)return res.status(400).json({ok:false,error:'Andika ujumbe.'});
-  const row=(await query('INSERT INTO public.messages(id,conversation_id,sender_id,body) SELECT $1,c.id,$3,$4 FROM public.conversations c WHERE c.id=$2 AND (c.customer_id=$3 OR c.trader_id=$3) RETURNING *',['MSG-'+crypto.randomBytes(10).toString('hex'),req.params.id,req.trader.id,body])).rows[0];
+  const row=await transaction(async(c)=>{
+    const message=(await c.query('INSERT INTO public.messages(id,conversation_id,sender_id,body) SELECT $1,c.id,$3,$4 FROM public.conversations c WHERE c.id=$2 AND (c.customer_id=$3 OR c.trader_id=$3) RETURNING *',['MSG-'+crypto.randomBytes(10).toString('hex'),req.params.id,req.trader.id,body])).rows[0];
+    if(!message)return null;
+    const conversation=(await c.query('SELECT * FROM public.conversations WHERE id=$1',[req.params.id])).rows[0];
+    if(message.sender_id===conversation.customer_id){
+      const customer=(await c.query('SELECT id,name,phone,email,city FROM public.traders WHERE id=$1',[conversation.customer_id])).rows[0]||{};
+      await recordMarketplaceInquiry(c,conversation,customer,body);
+    }else{
+      await c.query('INSERT INTO public.notifications(id,user_id,type,title,body,data) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
+        ['NTF-'+crypto.randomBytes(10).toString('hex').toUpperCase(),conversation.customer_id,'trader_reply','Muuzaji amekujibu',String(body).slice(0,180),JSON.stringify({conversationId:conversation.id})]);
+    }
+    await c.query('UPDATE public.conversations SET updated_at=now() WHERE id=$1',[req.params.id]);
+    return message;
+  });
   if(!row)return res.status(404).json({ok:false,error:'Mazungumzo hayajapatikana.'});
-  await query('UPDATE public.conversations SET updated_at=now() WHERE id=$1',[req.params.id]);return res.status(201).json({ok:true,message:row});
+  return res.status(201).json({ok:true,message:row});
 }));
 app.post('/api/posts/:id/like',auth,asyncHandler(async(req,res)=>{
   if(!(await query('SELECT id FROM public.posts WHERE id=$1 AND expires_at::timestamptz>now()',[req.params.id])).rows.length)return res.status(404).json({ok:false,error:'Tangazo halipo.'});
