@@ -184,6 +184,51 @@
     #view-shop #shop-container{gap:14px}
     @media(max-width:900px){.soko-header-promises{display:none}.soko-shopping-assurance{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:640px){.soko-market-search-row .max-w-7xl{gap:9px}.soko-delivery-chip{min-width:0}.soko-search-form{width:100%;flex:none}.soko-category-strip button{padding:7px 9px}.soko-shopping-assurance{padding:0 12px;gap:7px;margin-top:12px}.soko-shopping-assurance>div{padding:9px;gap:7px}.soko-shopping-assurance strong{font-size:9px}.soko-shopping-assurance small{font-size:8px}.soko-shopping-assurance b{width:27px;height:27px}}
+
+    /* SOKO Design 4: premium navy, trusted green, commerce orange. */
+    :root { color-scheme: light; }
+    body { background:#F3F6FA; color:#122943; }
+    header.sticky { background:rgba(7,36,67,.97) !important; border-color:#183e63 !important; color:#f8fbff; }
+    header.sticky button[aria-label="SOKO Tanzania Home"] { color:#fff !important; }
+    header.sticky .nav-btn { color:#dce8f6 !important; }
+    header.sticky .nav-btn:hover, header.sticky .nav-btn[data-nav="home"], header.sticky .nav-btn[data-nav="shop"],
+    header.sticky .nav-btn[data-nav="rfqs"] { color:#fff !important; }
+    header.sticky .nav-btn[data-nav="rfqs"] { border:1px solid rgba(255,255,255,.22); }
+    header.sticky .soko-category-strip { background:#0B3158 !important; border-top-color:#1c466d !important; }
+    header.sticky .soko-category-strip button { color:#e5eef8; }
+    .soko-mark-shell { background:linear-gradient(145deg,#123e69 0%,#071d36 100%) !important; }
+    .hero-mesh-stage { background-color:#092B50 !important; background-image:radial-gradient(at 88% 15%,rgba(242,138,8,.2) 0,transparent 48%),radial-gradient(at 13% 85%,rgba(10,123,61,.26) 0,transparent 54%),linear-gradient(135deg,#071d36 0%,#092B50 55%,#164b78 100%) !important; }
+    .hero-grid-pattern { background-image:linear-gradient(to right,rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.035) 1px,transparent 1px) !important; }
+    .platform-card { border-color:#dbe5ef !important; box-shadow:0 2px 7px rgba(12,39,67,.045),0 15px 34px -24px rgba(12,39,67,.25) !important; }
+    .platform-card:hover { border-color:#9fb5cb !important; box-shadow:0 16px 34px -22px rgba(9,43,80,.34) !important; }
+    .soko-shopping-assurance>div { border-color:#dce5ee; box-shadow:0 4px 14px rgba(9,43,80,.035); }
+    .soko-shopping-assurance b { background:#eaf1f8; color:#0a3560; }
+    .soko-category-strip { background:#0B3158 !important; border-top:1px solid #214a70; }
+    .soko-category-strip button:hover { background:#ffffff20; }
+    .tangerine-cta { background:linear-gradient(180deg,#ff9b22 0%,#ec7700 100%); box-shadow:0 8px 20px -7px rgba(236,119,0,.48); }
+    .azam-cta { background:linear-gradient(180deg,#0b7a43 0%,#075c34 100%); }
+    .soko-studio-shell { background:#edf2f8 !important; color:#152c45 !important; }
+    .ss-sidebar { background:linear-gradient(180deg,#092b50 0%,#061d37 100%) !important; }
+    .ss-brand { border-bottom-color:rgba(255,255,255,.12) !important; }
+    .ss-brand-mark { background:linear-gradient(145deg,#0b7a43,#064d31) !important; }
+    .ss-nav button.active { background:#0c7a43 !important; color:white !important; }
+    .ss-nav button:hover { background:rgba(255,255,255,.1) !important; }
+    .ss-topbar { background:#fff !important; border-bottom-color:#dce5ef !important; }
+    .ss-main { background:#f3f6fa !important; }
+    .ss-card,.ss-notification-panel { border-color:#dce5ef !important; box-shadow:0 8px 24px rgba(11,41,69,.045) !important; }
+    #view-rfqs .rfq-field { width:100%; border:1px solid #d7e1eb; border-radius:11px; background:#fff; padding:11px 12px; color:#122943; font-size:13px; outline:none; }
+    #view-rfqs .rfq-field:focus { border-color:#0b7a43; box-shadow:0 0 0 3px rgba(11,122,67,.12); }
+    #view-rfqs .rfq-card { background:#fff; border:1px solid #dce5ef; border-radius:16px; padding:17px; box-shadow:0 8px 24px rgba(11,41,69,.04); }
+    #view-rfqs .rfq-pill { border-radius:999px; background:#edf5f0; color:#08723e; font-size:10px; font-weight:800; padding:5px 9px; }
+    #view-rfqs .rfq-btn { background:#0b3158; color:white; border-radius:10px; padding:10px 14px; font-size:12px; font-weight:800; }
+    #view-rfqs .rfq-btn.primary { background:#0b7a43; }
+    #view-rfqs .rfq-muted { color:#65768a; font-size:12px; }
+    @media(max-width:640px) {
+      header.sticky .max-w-7xl { gap:8px; }
+      header.sticky .nav-btn { padding-left:10px; padding-right:10px; white-space:nowrap; }
+      #view-rfqs .rfq-card { padding:13px; }
+    }
+
   </style>
 </head>
 
@@ -272,6 +317,7 @@
         <nav aria-label="Urambazaji Mkuu" class="flex items-center gap-1.5 shrink-0">
           <a href="#home" data-nav="home" onclick="navigateTo('home')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition-all">Home</a>
           <a href="#shop" data-nav="shop" onclick="navigateTo('shop')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-extrabold transition-all">Shop</a>
+          <a href="#rfqs" data-nav="rfqs" onclick="navigateTo('rfqs')" class="nav-btn px-4 py-1.5 rounded-full text-xs font-bold transition-all">Request Quotes</a>
           <a href="#trader-studio" id="nav-trader-studio-link" data-nav="traders" onclick="handleNavTraderStudioClick(event)" class="nav-btn px-4 py-1.5 rounded-full text-xs font-bold text-slate-600 hover:bg-slate-200/70 hover:text-soko-emeraldDeep transition-all inline-flex items-center gap-1">
             <span>Trader Studio</span>
             <span aria-hidden="true" class="text-[10px]">↗</span>
@@ -900,6 +946,45 @@
 
         <div id="shop-results-meta" class="flex items-center justify-between text-xs font-extrabold text-soko-emeraldDeep mb-4 px-1"></div>
         <div id="shop-container"></div>
+      </div>
+    </section>
+
+    <!-- ==================== RFQ MARKET: BUYERS REQUEST, SUPPLIERS QUOTE ==================== -->
+    <section id="view-rfqs" class="view-section hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-7">
+        <div class="rounded-3xl overflow-hidden bg-[#092B50] text-white p-6 sm:p-9 relative">
+          <div class="absolute inset-0 opacity-20 pointer-events-none" style="background:radial-gradient(circle at 85% 20%,#f28a08,transparent 32%),linear-gradient(130deg,transparent,#164b78)"></div>
+          <div class="relative max-w-3xl space-y-3">
+            <span class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider">SOKO B2B • Tanzania</span>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Request quotes from trusted suppliers.</h1>
+            <p class="text-sm sm:text-base text-blue-100 max-w-2xl">Describe what your business needs, specify quantities and delivery location, then compare offers from wholesalers and retailers across Tanzania.</p>
+            <div class="flex flex-wrap gap-2 pt-2 text-[11px] font-bold"><span class="rounded-full bg-white/10 px-3 py-2">Bulk buying</span><span class="rounded-full bg-white/10 px-3 py-2">Compare supplier offers</span><span class="rounded-full bg-white/10 px-3 py-2">TZS pricing</span></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-6 items-start">
+          <form id="soko-rfq-create" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm space-y-3">
+            <div><h2 class="text-lg font-extrabold text-[#092B50]">Post a buying request</h2><p class="rfq-muted mt-1">One request can receive multiple supplier quotes.</p></div>
+            <label class="block text-xs font-bold text-slate-700">Product or service<input class="rfq-field mt-1" name="productName" maxlength="140" required placeholder="e.g. 500 bags of cement"/></label>
+            <label class="block text-xs font-bold text-slate-700">Category<input class="rfq-field mt-1" name="category" maxlength="80" placeholder="e.g. Construction & Hardware"/></label>
+            <label class="block text-xs font-bold text-slate-700">Specifications<textarea class="rfq-field mt-1" name="specifications" rows="4" minlength="10" maxlength="3000" required placeholder="Quality, size, packaging, brand, delivery requirements..."></textarea></label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block text-xs font-bold text-slate-700">Quantity<input class="rfq-field mt-1" name="quantity" type="number" min="1" step="1" required/></label>
+              <label class="block text-xs font-bold text-slate-700">Unit<input class="rfq-field mt-1" name="unit" maxlength="40" value="pieces"/></label>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block text-xs font-bold text-slate-700">Region<input class="rfq-field mt-1" name="destinationRegion" maxlength="80" placeholder="Dodoma"/></label>
+              <label class="block text-xs font-bold text-slate-700">District<input class="rfq-field mt-1" name="destinationDistrict" maxlength="80" placeholder="District"/></label>
+            </div>
+            <label class="block text-xs font-bold text-slate-700">Target unit price (TZS, optional)<input class="rfq-field mt-1" name="targetPriceTzs" type="number" min="1" step="1" placeholder="Your target budget"/></label>
+            <button type="submit" class="rfq-btn primary w-full">Post request for quotations</button>
+            <p id="soko-rfq-feedback" class="rfq-muted" role="status" aria-live="polite"></p>
+          </form>
+          <div class="space-y-4">
+            <div class="flex flex-wrap justify-between items-end gap-3"><div><h2 class="text-xl font-extrabold text-[#092B50]">Open buying requests</h2><p class="rfq-muted mt-1">Suppliers can respond with a product, unit price and delivery offer.</p></div><button type="button" id="soko-rfq-refresh" class="rfq-btn">Refresh requests</button></div>
+            <div id="soko-rfq-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"><div class="rfq-card rfq-muted">Loading open requests…</div></div>
+            <div class="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-xs text-blue-950"><strong>How it works:</strong> Buyers publish clear requirements; suppliers submit quotations; buyers compare offers and accept one to create an order inside SOKO.</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2776,5 +2861,6 @@
   <script src="/studio.js"></script>
   <script src="/studio-extensions.js"></script>
   <script src="/studio-dashboard.js"></script>
+  <script src="/b2b-ui.js"></script>
 </body>
 </html>
