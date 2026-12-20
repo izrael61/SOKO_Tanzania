@@ -5,8 +5,18 @@ const path = require('node:path');
 
 const htmlPath = path.join(__dirname, '..', 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
-const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
-  .map((match) => match[1])
+
+// Validate executable inline scripts only. JSON-LD and other data blocks are
+// script elements in HTML, but their contents are not JavaScript source.
+const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter((match) => {
+    const attributes = match[1] || '';
+    const typeMatch = attributes.match(/\btype\s*=\s*["']([^"']+)["']/i);
+    const type = typeMatch ? typeMatch[1].trim().toLowerCase() : 'text/javascript';
+    return type === 'text/javascript' || type === 'application/javascript' ||
+      type === 'module' || type === 'text/ecmascript' || type === 'application/ecmascript';
+  })
+  .map((match) => match[2])
   .filter((source) => source.trim().length > 0);
 
 if (scripts.length === 0) {
