@@ -546,7 +546,12 @@ app.get('/sitemap.xml',(_req,res)=>{
 });
 app.get('/googleb34c66d679a0ac18.html',(_req,res)=>res.type('html').sendFile(path.join(__dirname,'googleb34c66d679a0ac18.html')));
 app.use((err,req,res,next)=>{console.error('SOKO request failed:',err&&err.message?err.message:err);if(res.headersSent)return next(err);return res.status(500).json({ok:false,error:'Hitilafu ya seva. Jaribu tena baadaye.'});});
-app.use((req,res)=>res.status(404).json({ok:false,error:'Endpoint haijapatikana.'}));
+app.use((req,res)=>{
+  if (req.accepts('html')) {
+    res.status(404).type('html').send('<!doctype html><html lang="sw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#062d25"><title>Ukurasa haujapatikana | SOKO Tanzania</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f5f7f5;color:#102b25;font:16px Inter,system-ui,sans-serif}.card{max-width:560px;text-align:center;background:#fff;border:1px solid #e4ece7;border-radius:24px;padding:42px 32px;box-shadow:0 18px 55px #07302712}.code{font-size:64px;font-weight:900;letter-spacing:-4px;color:#0a493a}.mark{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#062d25;color:#ffad63;font-weight:900;font-size:28px}.btn{display:inline-block;margin-top:20px;padding:13px 22px;border-radius:999px;background:#f97316;color:#172f27;text-decoration:none;font-weight:800}.muted{color:#71817a;line-height:1.6}</style></head><body><main class="card"><div class="mark" aria-hidden="true">S</div><div class="code">404</div><h1>Ukurasa haujapatikana</h1><p class="muted">Kiungo ulichofungua huenda kimebadilika au hakipo tena. Rudi SOKO Tanzania uendelee kugundua biashara na bidhaa.</p><a class="btn" href="/">Rudi SOKO Tanzania</a></main></body></html>');
+  }
+  return res.status(404).json({ok:false,error:'Endpoint haijapatikana.'});
+});
 const server=app.listen(PORT,()=>console.log('SOKO Tanzania PostgreSQL API running on port '+PORT));
 server.requestTimeout=30000;
 process.on('SIGTERM',()=>server.close(()=>pool.end().finally(()=>process.exit(0))));
