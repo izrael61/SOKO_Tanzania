@@ -28,9 +28,14 @@ CREATE TABLE IF NOT EXISTS public.marketplace_rfq_quotes (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(rfq_id,seller_id)
 );
-ALTER TABLE public.marketplace_rfqs
-  ADD CONSTRAINT marketplace_rfqs_accepted_quote_fk
-  FOREIGN KEY (accepted_quote_id) REFERENCES public.marketplace_rfq_quotes(id) ON DELETE SET NULL;
+DO $
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='marketplace_rfqs_accepted_quote_fk') THEN
+    ALTER TABLE public.marketplace_rfqs
+      ADD CONSTRAINT marketplace_rfqs_accepted_quote_fk
+      FOREIGN KEY (accepted_quote_id) REFERENCES public.marketplace_rfq_quotes(id) ON DELETE SET NULL;
+  END IF;
+END $;
 CREATE INDEX IF NOT EXISTS idx_marketplace_rfqs_open
   ON public.marketplace_rfqs(status,category,region,created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_marketplace_rfqs_buyer
