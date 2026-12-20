@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">SOKO Tanzania — Biashara za Tanzania, zote sehemu moja</title>
+<desc id="desc">SOKO Tanzania marketplace for discovering products, stores and local businesses.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#04231c"/><stop offset=".58" stop-color="#0a493a"/><stop offset="1" stop-color="#115e4d"/></linearGradient><radialGradient id="glow"><stop stop-color="#f97316" stop-opacity=".4"/><stop offset="1" stop-color="#f97316" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="630" fill="url(#bg)"/><circle cx="1050" cy="90" r="360" fill="url(#glow)"/>
+<g opacity=".1" stroke="#fff"><path d="M700 0 500 630M780 0 580 630M860 0 660 630M940 0 740 630M1020 0 820 630M1100 0 900 630M1180 0 980 630"/></g>
+<rect x="82" y="78" width="86" height="86" rx="24" fill="#0f5445" stroke="#ffffff" stroke-opacity=".35"/>
+<path d="M140 105c0-8-6-14-14-14h-19c-10 0-18 8-18 18s8 18 18 18h21c7 0 12 5 12 12s-5 12-12 12H99" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M99 151h28c8 0 14-6 14-14" fill="none" stroke="#f97316" stroke-width="8" stroke-linecap="round"/>
+<text x="192" y="145" fill="#fff" font-family="Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-3">SOKO</text><text x="410" y="140" fill="#ffb16b" font-family="Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3">TANZANIA</text>
+<text x="82" y="295" fill="#fff" font-family="Arial,sans-serif" font-size="58" font-weight="800">Biashara za Tanzania,</text><text x="82" y="365" fill="#ffb16b" font-family="Arial,sans-serif" font-size="58" font-weight="800">zote sehemu moja.</text>
+<text x="86" y="438" fill="#e0f1ea" font-family="Arial,sans-serif" font-size="25">Gundua bidhaa • Linganisha wauzaji • Nunua kwa uhakika</text>
+<rect x="84" y="500" width="305" height="7" rx="4" fill="#f97316"/><text x="84" y="555" fill="#bddace" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="2">SOKO LA BIASHARA TANZANIA</text>
+<g><rect x="820" y="215" width="270" height="92" rx="18" fill="#fff" fill-opacity=".11" stroke="#fff" stroke-opacity=".25"/><circle cx="865" cy="261" r="20" fill="#ffb16b"/><text x="905" y="269" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="700">BIDHAA</text><rect x="900" y="335" width="250" height="92" rx="18" fill="#f97316" fill-opacity=".22" stroke="#fff" stroke-opacity=".25"/><circle cx="945" cy="381" r="20" fill="#ffb16b"/><text x="985" y="389" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="700">MADUKA</text></g>
+</svg>
