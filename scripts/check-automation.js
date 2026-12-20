@@ -12,6 +12,10 @@ assert.match(transitionError(STATUS.NEW, STATUS.SHIPPED), /hatua inayofuata/);
 assert.match(transitionError(STATUS.SHIPPED, STATUS.CANCELLED), /haiwezi kughairiwa/);
 assert.equal(transitionError(STATUS.NEW, STATUS.CANCELLED, 'buyer'), null);
 assert.equal(transitionError(STATUS.SHIPPED, STATUS.RECEIVED, 'buyer'), null);
+const branchPick = require('../lib/studio-automation').selectStockBranch;
+assert.deepEqual(branchPick({stockByBranch:{general:2,dodoma:8,morogoro:5}},4).branchId,'dodoma');
+assert.equal(branchPick({branchId:'morogoro',stockByBranch:{morogoro:5,general:50}},6).ok,false);
+assert.equal(branchPick({stockQty:9},4).availableQty,9);
 assert.match(transitionError(STATUS.PROCESSING, STATUS.SHIPPED, 'buyer'), /Mnunuzi/);
 assert.match(transitionError(STATUS.RECEIVED, STATUS.CANCELLED), /imefungwa/);
 

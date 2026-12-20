@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check lib/db.js && node --check lib/ai-gateway.js && node --check lib/studio.js && node --check lib/studio-extensions.js && node --check lib/studio-automation.js && node --check lib/studio-dashboard.js && node scripts/check-automation.js && node --check lib/studio-dashboard.js && node -e \"const z=require('node:zlib'),f=require('node:fs');f.writeFileSync('/tmp/soko-studio-check.js',z.gunzipSync(Buffer.from(f.readFileSync('studio.js.gz.b64','utf8').trim(),'base64')));\" && node --check /tmp/soko-studio-check.js && node --check neon/functions/health/index.mjs && node scripts/check-inline.js && node scripts/check-ai-gateway.js",
+    "check": "node --check server.js && node --check lib/db.js && node --check lib/ai-gateway.js && node --check lib/studio.js && node --check lib/studio-extensions.js && node --check lib/studio-automation.js && node --check lib/studio-dashboard.js && node scripts/check-automation.js && node -e \"const z=require('node:zlib'),f=require('node:fs');f.writeFileSync('/tmp/soko-studio-check.js',z.gunzipSync(Buffer.from(f.readFileSync('studio.js.gz.b64','utf8').trim(),'base64')));\" && node --check /tmp/soko-studio-check.js && node --check neon/functions/health/index.mjs && node scripts/check-inline.js && node scripts/check-ai-gateway.js",
     "build": "npm run check",
     "test:db": "node scripts/smoke-db.js"
   },
