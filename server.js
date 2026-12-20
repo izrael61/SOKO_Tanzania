@@ -294,6 +294,7 @@ async function resolveMedia(value){
 async function toPost(row){
   const [image,video]=await Promise.all([resolveMedia(row.image_url),resolveMedia(row.video_url)]);
   return {id:row.id,businessId:row.business_id,productTitle:row.product_title,category:row.category,priceTzs:Number(row.price_tzs),caption:row.caption,unit:row.unit,mediaType:row.media_type,imageUrl:image,videoUrl:video,
+    minimumOrderQty:Number(row.minimum_order_qty||1),quantityIncrement:Number(row.quantity_increment||1),allowWholesale:Boolean(row.allow_wholesale),
     likes:Number(row.likes||0),impressions:Number(row.impressions||0),createdAt:row.created_at,expiresAt:row.expires_at,sponsored:Boolean(row.sponsored),liked:Boolean(row.liked),comments:[],
     business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',phone:row.trader_phone||''}};
 }
@@ -326,18 +327,39 @@ app.get('/api/advertising/subscriptions',auth,asyncHandler(async(req,res)=>res.j
 app.post('/api/orders',auth,rateLimit({windowMs:300000,max:10,keyPrefix:'orders'}),asyncHandler(async(req,res)=>{
   const b=req.body||{},qty=Math.floor(Number(b.qty||1)),destination=String(b.destination||'').trim().slice(0,300),buyerName=String(b.buyerName||req.trader.name).trim().slice(0,100),buyerPhone=normalizePhone(b.buyerPhone||req.trader.phone);
   if(!b.postId||!Number.isSafeInteger(qty)||qty<1||qty>10000||!destination||!buyerName||!buyerPhone)return res.status(400).json({ok:false,error:'Jaza bidhaa, kiasi, jina, simu na mahali pa kupokea oda.'});
-  const post=(await query("SELECT p.*,t.name shop_name FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1 AND p.expires_at::timestamptz>now()",[String(b.postId)])).rows[0];
+  const post=(await query("SELECT p.*,t.name shop_name FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1 AND (p.expires_at IS NULL OR NULLIF(p.expires_at,'')::timestamptz>now()) AND t.account_status='active'",[String(b.postId)])).rows[0];
   if(!post)return res.status(404).json({ok:false,error:'Bidhaa haipatikani tena.'});
   if(post.business_id===req.trader.id)return res.status(400).json({ok:false,error:'Huwezi kujitumia oda ya bidhaa yako mwenyewe.'});
-  const id='ORD-'+crypto.randomBytes(10).toString('hex').toUpperCase(),total=Number(post.price_tzs)*qty;
-  if(!Number.isSafeInteger(total))return res.status(400).json({ok:false,error:'Jumla ya oda imezidi kiwango kinachoruhusiwa.'});
-  const createdOrder={id,post_id:post.id,business_id:post.business_id,buyer_id:req.trader.id,shop_name:post.shop_name,title:post.product_title,qty,total_tzs:total,destination,buyer_name:buyerName,buyer_phone:buyerPhone,status:STATUS.NEW};
-  await transaction(async(c)=>{
-    await c.query("INSERT INTO public.orders(id,post_id,business_id,buyer_id,shop_name,title,qty,total_tzs,destination,buyer_name,buyer_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",[id,post.id,post.business_id,req.trader.id,post.shop_name,post.product_title,qty,total,destination,buyerName,buyerPhone]);
-    await c.query("INSERT INTO public.order_events(order_id,actor_id,to_status,note) VALUES($1,$2,$3,$4)",[id,req.trader.id,STATUS.NEW,'Oda mpya imeundwa.']);
+  const minimum=Math.max(1,Number(post.minimum_order_qty)||1),increment=Math.max(1,Number(post.quantity_increment)||1);
+  if(qty<minimum)return res.status(400).json({ok:false,error:'Kiwango cha chini cha oda ni '+minimum+' '+(post.unit||'vipande')+'.'});
+  if((qty-minimum)%increment!==0)return res.status(400).json({ok:false,error:'Oda lazima iongezwe kwa hatua za '+increment+' '+(post.unit||'vipande')+'.'});
+  const variantId=String(b.variantId||'').trim()||null;
+  const orderId='ORD-'+crypto.randomBytes(10).toString('hex').toUpperCase();
+  const result=await transaction(async(c)=>{
+    let variant=null;
+    if(variantId){
+      variant=(await c.query("SELECT * FROM public.product_variants WHERE id=$1 AND post_id=$2 AND business_id=$3 AND is_active=true FOR UPDATE",[variantId,post.id,post.business_id])).rows[0];
+      if(!variant) {const e=new Error('Variant haipatikani tena.');e.status=404;throw e;}
+      if(variant.track_inventory&&Number(variant.stock_qty)<qty) {const e=new Error('Stock ya variant haitoshi kwa kiasi ulichoomba.');e.status=409;throw e;}
+    }
+    const tier=(await c.query(
+      "SELECT id,unit_price_tzs,min_qty FROM public.wholesale_price_tiers WHERE post_id=$1 AND is_active=true AND min_qty<=$3 AND (max_qty IS NULL OR max_qty>=$3) AND ((variant_id=$2) OR (variant_id IS NULL)) ORDER BY (variant_id IS NOT NULL) DESC,min_qty DESC LIMIT 1",
+      [post.id,variantId,qty])).rows[0];
+    const unitPrice=Number(tier?.unit_price_tzs||variant?.price_tzs||post.price_tzs);
+    const total=unitPrice*qty;
+    if(!Number.isSafeInteger(total)||total<0||total>1000000000000){const e=new Error('Jumla ya oda imezidi kiwango kinachoruhusiwa.');e.status=400;throw e;}
+    if(variant&&variant.track_inventory){
+      const stock=(await c.query("UPDATE public.product_variants SET stock_qty=stock_qty-$1,updated_at=now() WHERE id=$2 AND stock_qty >= $1 RETURNING stock_qty",[qty,variant.id])).rows[0];
+      if(!stock){const e=new Error('Stock imebadilika. Hakikisha kiasi kilichopo kisha ujaribu tena.');e.status=409;throw e;}
+    }
+    const createdOrder={id:orderId,post_id:post.id,business_id:post.business_id,buyer_id:req.trader.id,shop_name:post.shop_name,title:post.product_title,qty,total_tzs:total,destination,buyer_name:buyerName,buyer_phone:buyerPhone,status:STATUS.NEW,variant_id:variantId,unit_price_tzs:unitPrice};
+    await c.query("INSERT INTO public.orders(id,post_id,business_id,buyer_id,shop_name,title,qty,total_tzs,destination,buyer_name,buyer_phone,variant_id,unit_price_tzs) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      [orderId,post.id,post.business_id,req.trader.id,post.shop_name,post.product_title,qty,total,destination,buyerName,buyerPhone,variantId,unitPrice]);
+    await c.query("INSERT INTO public.order_events(order_id,actor_id,to_status,note) VALUES($1,$2,$3,$4)",[orderId,req.trader.id,STATUS.NEW,tier?'Oda imeundwa kwa bei ya jumla.':'Oda mpya imeundwa.']);
     await recordMarketplaceOrderCreated(c,createdOrder,req.trader);
+    return {unitPrice,total,variantId,tierId:tier?.id||null};
   });
-  return res.status(201).json({ok:true,order:{id,postId:post.id,businessId:post.business_id,title:post.product_title,qty,totalTzs:total,status:STATUS.NEW}});
+  return res.status(201).json({ok:true,order:{id:orderId,postId:post.id,businessId:post.business_id,title:post.product_title,qty,totalTzs:result.total,unitPriceTzs:result.unitPrice,variantId:result.variantId,priceTierId:result.tierId,status:STATUS.NEW}});
 }));
 app.get('/api/orders',auth,asyncHandler(async(req,res)=>res.json({ok:true,orders:(await query('SELECT * FROM public.orders WHERE buyer_id=$1 OR business_id=$1 ORDER BY created_at DESC LIMIT 200',[req.trader.id])).rows})));
 app.patch('/api/orders/:id/status',auth,asyncHandler(async(req,res)=>{
