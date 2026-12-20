@@ -2519,6 +2519,23 @@
     }
 
     // ==================== BUYER ORDER MODAL (NO SNIPPE HERE — DIRECT TO TRADER) ====================
+    window.SOKO_ORDER_PUBLIC_POST = function(raw, seller) {
+      const mapped = {
+        id: raw.id, businessId: seller.id, productTitle: raw.product_title, category: raw.category,
+        priceTzs: Number(raw.price_tzs), caption: raw.caption || '', unit: raw.unit || 'Kipande',
+        mediaType: raw.media_type || 'image', imageUrl: raw.image_url || '', videoUrl: raw.video_url || '',
+        minimumOrderQty: Number(raw.minimum_order_qty || 1), quantityIncrement: Number(raw.quantity_increment || 1),
+        allowWholesale: Boolean(raw.allow_wholesale),
+        business: { id:seller.id, name:seller.business_name||seller.name, handle:seller.handle,
+          phone:seller.contact_phone||seller.phone, country:seller.country, city:seller.city, industry:seller.industry,
+          logoUrl:seller.logo_url||'' }
+      };
+      const index=state.posts.findIndex(item=>item.id===mapped.id);
+      if(index>=0)state.posts[index]={...state.posts[index],...mapped};
+      else state.posts.unshift(mapped);
+      return openOrderModal(mapped.id);
+    };
+
     async function openOrderModal(postId) {
       const post = state.posts.find(p => p.id === postId);
       const body = document.getElementById('order-modal-body');
