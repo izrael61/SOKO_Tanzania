@@ -496,6 +496,20 @@ app.get('/favicon.png',(_req,res)=>{
   return res.type('image/png').sendFile(path.join(__dirname,'favicon.png'));
 });
 app.get('/',(_req,res)=>{const p=path.join(__dirname,'index.html');if(fs.existsSync(p))return res.sendFile(p);return res.status(404).send('SOKO Tanzania website files are missing.');});
+app.get('/robots.txt',(_req,res)=>{
+  res.set('Cache-Control','public, max-age=3600');
+  return res.type('text/plain').sendFile(path.join(__dirname,'robots.txt'));
+});
+app.get('/sitemap.xml',(_req,res)=>{
+  const origin='https://www.soko-tanzania.com';
+  const lastmod=new Date().toISOString().slice(0,10);
+  const xml='<?xml version="1.0" encoding="UTF-8"?>'+
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+    '<url><loc>'+origin+'/</loc><lastmod>'+lastmod+'</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>'+
+    '</urlset>';
+  res.set('Cache-Control','public, max-age=3600');
+  return res.type('application/xml').send(xml);
+});
 app.get('/googleb34c66d679a0ac18.html',(_req,res)=>res.type('html').sendFile(path.join(__dirname,'googleb34c66d679a0ac18.html')));
 app.use((err,req,res,next)=>{console.error('SOKO request failed:',err&&err.message?err.message:err);if(res.headersSent)return next(err);return res.status(500).json({ok:false,error:'Hitilafu ya seva. Jaribu tena baadaye.'});});
 app.use((req,res)=>res.status(404).json({ok:false,error:'Endpoint haijapatikana.'}));
