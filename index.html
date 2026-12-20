@@ -14,6 +14,10 @@
   <meta property="og:title" content="SOKO Tanzania — Marketplace &amp; Business Platform" />
   <meta property="og:description" content="Gundua bidhaa na huduma, wasiliana na wafanyabiashara, na kukuza biashara yako Tanzania nzima." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://www.soko-tanzania.com/soko-og.svg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:image" content="https://www.soko-tanzania.com/soko-og.svg" />
 
   <!-- SOKO Tanzania browser and search favicon -->
   <link rel="shortcut icon" href="/favicon.ico?v=20261220" type="image/x-icon" />
@@ -189,6 +193,17 @@
     #view-shop #shop-container{gap:14px}
     @media(max-width:900px){.soko-header-promises{display:none}.soko-shopping-assurance{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:640px){.soko-market-search-row .max-w-7xl{gap:9px}.soko-delivery-chip{min-width:0}.soko-search-form{width:100%;flex:none}.soko-category-strip button{padding:7px 9px}.soko-shopping-assurance{padding:0 12px;gap:7px;margin-top:12px}.soko-shopping-assurance>div{padding:9px;gap:7px}.soko-shopping-assurance strong{font-size:9px}.soko-shopping-assurance small{font-size:8px}.soko-shopping-assurance b{width:27px;height:27px}}
+
+    /* Production polish: consistent interaction states, keyboard focus and motion preferences. */
+    :root { color-scheme: light; scroll-behavior: smooth; }
+    :focus-visible { outline: 3px solid #f97316 !important; outline-offset: 3px; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    input, select, textarea { accent-color: #0a493a; }
+    .platform-card:focus-within { border-color: rgba(17,94,77,.38); }
+    ::selection { background: #f97316; color: #fff; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 
