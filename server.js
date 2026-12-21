@@ -518,6 +518,9 @@ app.get('/health',asyncHandler(async(_req,res)=>{
   return res.json({ok:true,service:'soko-tanzania',database:'postgresql',databaseName:r.rows[0].database_name,databaseRole:r.rows[0].database_role,
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
+app.get('/storefront.css',(_req,res)=>{res.set('Cache-Control','public, max-age=300, must-revalidate');res.type('text/css').sendFile(path.join(__dirname,'storefront.css'));});
+app.get('/storefront.js',(_req,res)=>{res.set('Cache-Control','public, max-age=300, must-revalidate');res.type('application/javascript').sendFile(path.join(__dirname,'storefront.js'));});
+app.get('/legacy.html',(_req,res)=>res.sendFile(path.join(__dirname,'legacy.html')));
 app.get('/assets/soko-commerce-refresh.css',(_req,res)=>{
   res.set('Cache-Control','public, max-age=300, must-revalidate');
   res.type('text/css').sendFile(path.join(__dirname,'assets','soko-commerce-refresh.css'));
