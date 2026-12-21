@@ -33,6 +33,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/soko-commerce-refresh.css?v=20261221" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -930,6 +931,13 @@
       </div>
     </section>
   </main>
+
+  <nav id="soko-mobile-dock" aria-label="Urambazaji wa simu">
+    <button type="button" data-dock="home" aria-current="page" onclick="navigateTo('home')"><span class="dock-icon" aria-hidden="true">⌂</span><span>Nyumbani</span></button>
+    <button type="button" data-dock="shop" onclick="navigateTo('shop')"><span class="dock-icon" aria-hidden="true">⌕</span><span>Nunua</span></button>
+    <button type="button" data-dock="traders" onclick="handleNavTraderStudioClick(event)"><span class="dock-icon" aria-hidden="true">▦</span><span>Studio</span></button>
+    <button type="button" data-dock="orders" onclick="openOrdersModal()"><span class="dock-icon" aria-hidden="true">▤</span><span>Oda</span></button>
+  </nav>
 
   <!-- ==================== ENTERPRISE FOOTER ==================== -->
   <footer class="bg-soko-emeraldDeep text-emerald-100 border-t border-emerald-900 mt-16">
@@ -2796,5 +2804,31 @@
   <script src="/studio.js"></script>
   <script src="/studio-extensions.js"></script>
   <script src="/studio-dashboard.js"></script>
+  <script>
+    (function(){
+      const dock=document.getElementById('soko-mobile-dock');
+      if(!dock)return;
+      function syncDock(){
+        const active=document.querySelector('.view-section:not(.hidden)');
+        const key=active&&active.id==='view-shop'?'shop':active&&active.id==='view-traders'?'traders':'home';
+        dock.querySelectorAll('[data-dock]').forEach(btn=>{
+          if(btn.dataset.dock===key)btn.setAttribute('aria-current','page');
+          else btn.removeAttribute('aria-current');
+        });
+      }
+      const main=document.getElementById('main-content');
+      if(main&&window.MutationObserver){
+        new MutationObserver(syncDock).observe(main,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+      }
+      document.querySelectorAll('.soko-search-form').forEach(form=>{
+        form.addEventListener('submit',()=>{
+          const source=form.querySelector('input');
+          const target=document.getElementById('shop-search');
+          if(target&&source)target.value=source.value.trim();
+        });
+      });
+      syncDock();
+    })();
+  </script>
 </body>
 </html>
