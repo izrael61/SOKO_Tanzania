@@ -378,6 +378,14 @@ app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-p
   const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
   return res.status(201).json({ok:true,post:await toPost(row)});
 }));
+app.patch('/api/posts/:id/wholesale',auth,rateLimit({windowMs:60000,max:20,keyPrefix:'post-wholesale'}),asyncHandler(async(req,res)=>{
+  const b=req.body||{},enabled=b.allowWholesale===true||b.allowWholesale==='true';
+  const minimum=enabled?Number(b.minimumOrderQty||1):1,increment=enabled?Number(b.quantityIncrement||1):1;
+  if(!Number.isSafeInteger(minimum)||minimum<1||minimum>1000000||!Number.isSafeInteger(increment)||increment<1||increment>1000000)return res.status(400).json({ok:false,error:'Weka kiwango cha chini na ongezeko sahihi la oda ya jumla.'});
+  const row=(await query('UPDATE public.posts SET allow_wholesale=$1,minimum_order_qty=$2,quantity_increment=$3 WHERE id=$4 AND business_id=$5 AND expires_at::timestamptz>now() RETURNING id,allow_wholesale,minimum_order_qty,quantity_increment',[enabled,minimum,increment,req.params.id,req.trader.id])).rows[0];
+  if(!row)return res.status(404).json({ok:false,error:'Tangazo halipo, si lako au muda wake umeisha.'});
+  return res.json({ok:true,wholesale:{id:row.id,enabled:row.allow_wholesale,minimumOrderQty:row.minimum_order_qty,quantityIncrement:row.quantity_increment}});
+}));
 app.get('/api/advertising/subscriptions',auth,asyncHandler(async(req,res)=>res.json({ok:true,...await adSummary(req.trader.id)})));
 
 app.post('/api/orders',auth,rateLimit({windowMs:300000,max:10,keyPrefix:'orders'}),asyncHandler(async(req,res)=>{
