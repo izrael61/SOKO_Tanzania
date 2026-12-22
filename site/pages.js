@@ -83,7 +83,32 @@ async tangaza(){const form=$('#post'),f=form.elements;f.category.innerHTML=optio
   const posts=await getPosts().catch(()=>[]),mine=me?posts.filter(p=>p.businessId===me.id):[];
   const at=!me?1:slots?3:mine.length?4:2;[1,2,3,4].forEach(i=>$('#g'+i).classList.toggle('on',i<=at));
   $('#seller-next').innerHTML=!me?'<h3>Anza hapa</h3><p>Fungua akaunti ya biashara, kisha rudi kulipia.</p><a class="btn green" href="/akaunti?fungua=1&rudi=/tangaza">Fungua akaunti</a>':'<h3>Habari, '+esc(me.name)+'</h3><p>Nafasi zilizobaki: picha '+(me.availableImageSlots||0)+', video '+(me.availableVideoSlots||0)+'.</p>'+(slots?'<a class="btn orange" href="#weka">Weka tangazo sasa</a>':'<p>Chagua kifurushi hapa chini ili uweke tangazo.</p>');
-  const paid=store.get('payment','');if(paid&&me)api('/api/payments/'+encodeURIComponent(paid)).then(d=>{const s=d.payment.status;$('#seller-next').insertAdjacentHTML('beforeend','<p><span class="status">Malipo '+esc(paid)+': '+(s==='SUCCESS'?'yamethibitishwa':s==='PENDING'?'yanasubiri uthibitisho':'hayakukamilika')+'</span></p>');if(s!=='PENDING')store.set('payment','')}).catch(()=>{});
+  const paid=store.get('payment','');
+  if(paid&&me){
+    const paymentStatus=document.createElement('p');paymentStatus.className='status';paymentStatus.setAttribute('role','status');paymentStatus.textContent='Malipo '+paid+': tunasubiri uthibitisho wa Snippe…';$('#seller-next').append(paymentStatus);
+    let checks=0,finished=false;
+    const checkPayment=async()=>{
+      if(finished)return;
+      checks++;
+      try{
+        const d=await api('/api/payments/'+encodeURIComponent(paid)),payment=d.payment||{},status=String(payment.status||'');
+        if(status==='SUCCESS'&&payment.subscription){
+          finished=true;paymentStatus.textContent='Malipo yamethibitishwa. Nafasi zako za matangazo zinawezeshwa sasa…';
+          store.set('payment','');window.setTimeout(()=>location.reload(),500);return;
+        }
+        if(status==='AMOUNT_MISMATCH'){
+          finished=true;paymentStatus.textContent='Malipo yamepokelewa lakini kiasi kinahitaji ukaguzi wa msimamizi. Rejea: '+paid;store.set('payment','');return;
+        }
+        if(status==='FAILED'||status==='CANCELLED'){
+          finished=true;paymentStatus.textContent='Malipo hayajakamilika. Unaweza kujaribu tena. Rejea: '+paid;store.set('payment','');return;
+        }
+        paymentStatus.textContent='Malipo '+paid+': '+(status==='SUCCESS'?'yamethibitishwa; tunakamilisha kuwezesha nafasi…':'yanasubiri uthibitisho wa Snippe…');
+      }catch(error){paymentStatus.textContent='Tunathibitisha malipo '+paid+'…';}
+      if(!finished&&checks<45)window.setTimeout(checkPayment,4000);
+      else if(!finished)paymentStatus.textContent='Bado hatujapata uthibitisho. Ukimaliza malipo, unaweza kuangalia tena hapa au kuwasiliana na SOKO kwa rejea '+paid+'.';
+    };
+    checkPayment();
+  }
   $$('[data-buy]').forEach(b=>b.onclick=async()=>{if(!await needLogin())return;b.disabled=true;$('#pay-msg').textContent='';try{const d=await api('/api/payments/initiate',{packageId:b.dataset.buy});store.set('payment',d.refCode);location.assign(d.paymentLinkUrl)}catch(x){$('#pay-msg').textContent=x.message;b.disabled=false}});
   let preview='';
   form.addEventListener('input',e=>{$('#pv-title').textContent=f.productTitle.value||'Jina la bidhaa';$('#pv-price').textContent=money(f.priceTzs.value);if(e.target===f.file&&f.file.files[0]){URL.revokeObjectURL(preview);const file=f.file.files[0];preview=URL.createObjectURL(file);if(file.type.startsWith('video'))f.mediaType.value='video';else f.mediaType.value='image';$('#pv-media').innerHTML=file.type.startsWith('video')?'<video src="'+preview+'" muted autoplay loop playsinline></video>':'<img src="'+preview+'" alt="">'}});

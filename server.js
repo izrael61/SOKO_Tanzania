@@ -248,6 +248,10 @@ async function grantAd(client,traderId,payment,completedAt){
   if(pkg.imageCount)await client.query("INSERT INTO public.ad_subscription_items(item_id,subscription_id,trader_id,media_type,status,starts_at,expires_at) VALUES($1,$2,$3,'image','AVAILABLE',$4,$5)",['SLOT-'+crypto.randomBytes(10).toString('hex'),id,traderId,starts,expires]);
   if(pkg.videoCount)await client.query("INSERT INTO public.ad_subscription_items(item_id,subscription_id,trader_id,media_type,status,starts_at,expires_at) VALUES($1,$2,$3,'video','AVAILABLE',$4,$5)",['SLOT-'+crypto.randomBytes(10).toString('hex'),id,traderId,starts,expires]);
   await client.query('UPDATE public.traders SET ad_access_paid=1,ad_plan_name=$1,ad_expires_at=$2 WHERE id=$3',[pkg.name,expires,traderId]);
+  await client.query('INSERT INTO public.notifications(id,user_id,type,title,body,data) VALUES($1,$2,$3,$4,$5,$6::jsonb)',
+    ['NTF-'+crypto.randomBytes(10).toString('hex').toUpperCase(),traderId,'advertising_subscription_activated','Malipo yamethibitishwa — matangazo yamewezeshwa',
+      pkg.name+' imewezeshwa hadi '+new Date(expires).toLocaleDateString('sw-TZ')+'. Sasa unaweza kuchapisha nafasi ulizonunua.',
+      JSON.stringify({subscriptionId:id,paymentRef:payment.ref_code,packageId:payment.package_id,startsAt:starts,expiresAt:expires,imageSlots:pkg.imageCount,videoSlots:pkg.videoCount,videoMinutes:pkg.videoMinutes})]);
 }
 async function applyWebhook(event,raw){
   const eventId=getSnippeEventId(event,raw),type=String(event.type||''),data=event.data||{};
