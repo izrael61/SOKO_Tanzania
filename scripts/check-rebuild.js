@@ -15,8 +15,9 @@ assert.ok(server.includes("app.get(/^") && server.includes("rebuild(?:"), 'deep 
 assert.ok(html.includes('/rebuild/app.mjs'), 'new shell must load the rebuild app');
 assert.ok(api.includes('/api/auth/session'), 'new app must resolve the authenticated session');
 
-const studioStart = server.indexOf("app.get('/rebuild/studio'");
-const studioEnd = server.indexOf('app.get(/^', studioStart);
+const guardStatement = server.indexOf('const trader=await getTrader(req);');
+const studioStart = server.lastIndexOf('app.get(', guardStatement);
+const studioEnd = server.indexOf('}));', guardStatement) + 4;
 assert.ok(studioStart >= 0 && studioEnd > studioStart, 'protected Studio route must be registered before the SPA fallback');
 const studioRoute = server.slice(studioStart, studioEnd);
 assert.ok(studioRoute.includes('getTrader(req)'), 'Studio route must resolve the signed server session');
