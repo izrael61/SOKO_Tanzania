@@ -4,7 +4,7 @@ const path = require('node:path');
 const htmlPath = path.join(__dirname, '..', 'index.html');
 const html = fs.readFileSync(htmlPath, 'utf8');
 const localScripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)].map(match => match[1]);
-if (!localScripts.includes('/storefront.js?v=1')) throw new Error('New storefront JavaScript is not linked from index.html.');
+if (!localScripts.includes('/storefront.js?v=2')) throw new Error('New storefront JavaScript is not linked from index.html.');
 const storefrontPath = path.join(__dirname, '..', 'storefront.js');
 if (!fs.existsSync(storefrontPath)) throw new Error('storefront.js is missing.');
 new Function(fs.readFileSync(storefrontPath, 'utf8'));

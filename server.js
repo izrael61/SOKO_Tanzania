@@ -66,7 +66,7 @@ const PACKAGES = Object.freeze({
   VIDEO_MONTHLY:{amountTzs:30000,imageCount:0,videoCount:1,videoMinutes:1,name:'Usajili wa Video 1 (Dakika 1)'},
   COMBO_MONTHLY:{amountTzs:35000,imageCount:1,videoCount:1,videoMinutes:1,name:'Usajili wa Picha 1 + Video 1 (Dakika 1)'}
 });
-const REGIONS = new Set(['Dar es Salaam','Dodoma','Arusha','Mwanza','Mbeya','Zanzibar','Morogoro','Kilimanjaro','Tanga','Iringa','Kagera','Geita','Kigoma','Lindi','Manyara','Mara','Mtwara','Njombe','Pwani','Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora']);
+const REGIONS = new Set(['Dar es Salaam','Dodoma','Arusha','Mwanza','Mbeya','Zanzibar','Morogoro','Kilimanjaro','Tanga','Iringa','Kagera','Geita','Kigoma','Lindi','Manyara','Mara','Mtwara','Njombe','Pwani','Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora','Katavi']);
 const INDUSTRIES = new Set(['Fashion & Footwear','Phones & Electronics','Vehicles & Motors','Food & Agribusiness','Home & Living','Beauty & Cosmetics','Education & Books','Health & Medical','Construction & Hardware','Services & Real Estate','Sports & Kids']);
 
 function rateLimit({windowMs,max,keyPrefix}) {
