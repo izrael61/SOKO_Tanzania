@@ -59,3 +59,16 @@ export const cartCount = () => cartItems().reduce((sum,item)=>sum+Number(item.qt
 export function postBusiness(post) {
   return post?.business || {id:post?.businessId||post?.business_id||'',name:post?.trader_name||post?.shop_name||'Duka la SOKO',city:post?.trader_city||'Tanzania',phone:post?.trader_phone||'',logoUrl:post?.trader_logo||''};
 }
+
+export function wishlistIds() {
+  try {
+    const value=JSON.parse(localStorage.getItem('soko:wish')||'[]');
+    return Array.isArray(value)?value.map(String):[];
+  } catch { return []; }
+}
+export function toggleWishlist(id) {
+  const ids=wishlistIds(),key=String(id),exists=ids.includes(key);
+  const next=exists?ids.filter(x=>x!==key):[...ids,key];
+  localStorage.setItem('soko:wish',JSON.stringify(next));
+  return !exists;
+}
