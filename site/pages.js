@@ -3,7 +3,7 @@ const SORTS={new:(a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt),hot:(a,b
 const sorted=(l,s)=>[...l].sort(SORTS[s]);
 const pressed=(sel,key,val)=>$$(sel).forEach(b=>b.setAttribute('aria-pressed',b.dataset[key]===val));
 function storesOf(posts){const m=new Map();for(const p of posts){const s=m.get(p.businessId)||{...p.business,items:[]};s.items.push(p);m.set(p.businessId,s)}return [...m.values()]}
-const storeCard=s=>'<a class="cat" href="/duka?id='+encodeURIComponent(s.id)+'"><img src="'+esc(s.logoUrl||img('store'))+'" alt="">'+esc(s.name)+'<div class="sub">'+esc(s.city||'Tanzania')+' · bidhaa '+s.items.length+'</div></a>';
+const storeCard=s=>'<a class="cat store-card" href="/duka?id='+encodeURIComponent(s.id)+'">'+(s.logoUrl?'<img src="'+esc(s.logoUrl)+'" alt="">':'<span class="store-placeholder">'+esc(String(s.name||'D').trim().charAt(0).toUpperCase())+'</span>')+esc(s.name)+'<div class="sub">'+esc(s.city||'Tanzania')+' · bidhaa '+s.items.length+'</div></a>';
 const loadFail=el=>{el.innerHTML=emptyState('Bidhaa hazikupakia','Angalia mtandao wako kisha jaribu tena.','search','<button type="button" class="btn green" onclick="location.reload()">Jaribu tena</button>')};
 const fileData=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(new Error('Faili halikusomeka.'));r.readAsDataURL(f)});
 
@@ -47,7 +47,7 @@ async p(){const box=$('#product');let posts;try{posts=await getPosts()}catch{ret
   const p=posts.find(x=>x.id===qs('id'));if(!p){box.innerHTML='<section class="block">'+emptyState('Bidhaa haipatikani','Huenda tangazo limeisha muda.','search','<a class="btn green" href="/bidhaa">Tazama bidhaa nyingine</a>')+'</section>';return}
   document.title=p.productTitle+' | SOKO Tanzania';store.set('recent',[p.id,...store.get('recent',[]).filter(i=>i!==p.id)].slice(0,10));
   const c=cat(p.category),phone=String(p.business?.phone||'').replace(/\D/g,''),link=location.origin+'/p?id='+encodeURIComponent(p.id),share=encodeURIComponent(p.productTitle+', '+money(p.priceTzs)+' kwenye SOKO Tanzania: '+link);
-  const media=p.mediaType==='video'&&p.videoUrl?'<video controls preload="metadata" src="'+esc(p.videoUrl)+'"></video>':'<div class="shot" title="Bofya kukuza">'+(p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="'+esc(p.productTitle)+'">':'<img class="ph" src="'+img(c[2])+'" alt="">')+'</div>';
+  const media=p.mediaType==='video'&&p.videoUrl?'<video controls preload="metadata" src="'+esc(p.videoUrl)+'"></video>':'<div class="shot" title="Bofya kukuza">'+(p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="'+esc(p.productTitle)+'">':'<span class="photo-placeholder">Picha haijawekwa</span>')+'</div>';
   box.innerHTML='<p class="sub"><a href="/">Mwanzo</a> / <a href="/bidhaa?kundi='+encodeURIComponent(p.category)+'">'+esc(c[1])+'</a></p><div class="split two"><div class="gallery">'+media+'</div><div class="panel"><h1>'+esc(p.productTitle)+'</h1><p class="price" style="font-size:2rem">'+money(p.priceTzs)+' <small>/ '+esc(unit(p))+'</small></p><p style="white-space:pre-wrap">'+esc(p.caption)+'</p>'+(p.allowWholesale?'<p class="status">Bei za jumla · kuanzia '+Number(p.minimumOrderQty||1).toLocaleString('en-TZ')+' '+esc(unit(p))+'</p>':'')+'<p><a href="/duka?id='+encodeURIComponent(p.businessId)+'"><b>'+esc(p.business?.name)+'</b></a>, '+esc(p.business?.city||'Tanzania')+'</p><div class="row"><label>Idadi<input class="qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn orange" id="addq">Weka kikapuni</button><button type="button" class="btn green" id="buy">Agiza sasa</button></div><div class="row" style="margin-top:12px">'+(phone?'<a class="btn line sm" href="tel:+'+phone+'">Piga simu</a>':'')+'<a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/?text='+share+'">Shiriki WhatsApp</a><a class="btn line sm" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link)+'">Facebook</a><button type="button" class="btn line sm" id="copy">Nakili kiungo</button><button type="button" class="btn line sm" id="like">Penda ('+p.likes+')</button></div></div></div>'
     +'<section class="block split two"><form class="panel" id="uliza"><h2>Muulize muuzaji</h2><label>Ujumbe<textarea name="body" rows="3" required maxlength="5000">Habari, ninaulizia bidhaa: '+esc(p.productTitle)+'</textarea></label><button class="btn green">Tuma ujumbe</button><p class="msg" role="status"></p></form><div class="panel"><h2>Maoni</h2><div id="comments">Inapakia…</div><form id="comment"><label>Maoni yako<input name="text" required maxlength="2000"></label><button class="btn line">Tuma maoni</button><p class="msg" role="status"></p></form></div></section>'
     +'<section class="block"><div class="sechead"><h2>Bidhaa zinazofanana</h2></div><div class="grid">'+grid(posts.filter(x=>x.category===p.category&&x.id!==p.id).slice(0,5),'Hakuna nyingine kwa sasa','Tuma ombi la bei kwa wauzaji wa kundi hili.')+'</div></section>';
@@ -148,7 +148,7 @@ async ombi(){
       neededBy:f.neededBy.value||null,validDays:Number(f.validDays.value)
     });
     form.reset();toast('Ombi la bei limechapishwa.');pressed('[data-rfq-tab]','rfqTab','mine');
-    box.innerHTML='<div class="empty"><img src="'+img('handshake')+'" alt=""><h3>Ombi lako limechapishwa</h3><p>Wauzaji wanaweza sasa kukutumia nukuu.</p><button type="button" class="btn green" data-rfq-open="'+esc(d.request.id)+'">Tazama nukuu</button></div>';
+    box.innerHTML='<div class="empty"><span class="empty-rule" aria-hidden="true"></span><h3>Ombi lako limechapishwa</h3><p>Wauzaji wanaweza sasa kukutumia nukuu.</p><button type="button" class="btn green" data-rfq-open="'+esc(d.request.id)+'">Tazama nukuu</button></div>';
   });
   await browse();
 },
@@ -220,7 +220,7 @@ async kikapu(){const me=await getSession(),box=$('#items'),form=$('#checkout'),f
   if(me){f.buyerName.value=me.name||'';f.buyerPhone.value=me.phone||''}
   const lines=()=>cart.items().map(i=>({...i,p:posts.find(p=>p.id===i.id)}));
   const draw=()=>{const l=lines().filter(i=>i.p);cart.save(l.map(({id,qty})=>({id,qty})));form.hidden=!l.length;
-    box.innerHTML=l.length?l.map(i=>'<div class="line-item"><img src="'+esc(i.p.imageUrl||img(cat(i.p.category)[2]))+'" alt=""><div class="grow"><a href="/p?id='+encodeURIComponent(i.id)+'"><b>'+esc(i.p.productTitle)+'</b></a><div class="sub">'+esc(i.p.business?.name)+'</div><div class="price">'+money(i.p.priceTzs*i.qty)+'</div></div><input class="qty" type="number" min="1" max="10000" value="'+i.qty+'" data-qty="'+esc(i.id)+'" aria-label="Idadi"><button type="button" class="btn line sm" data-remove="'+esc(i.id)+'">Ondoa</button></div>').join(''):emptyState('Kikapu chako ni kitupu','Ongeza bidhaa ukipitia sokoni.','cart','<a class="btn green" href="/bidhaa">Anza kununua</a>');
+    box.innerHTML=l.length?l.map(i=>'<div class="line-item">'+(i.p.imageUrl?'<img src="'+esc(i.p.imageUrl)+'" alt="">':'<span class="photo-placeholder small">Hakuna picha</span>')+'<div class="grow"><a href="/p?id='+encodeURIComponent(i.id)+'"><b>'+esc(i.p.productTitle)+'</b></a><div class="sub">'+esc(i.p.business?.name)+'</div><div class="price">'+money(i.p.priceTzs*i.qty)+'</div></div><input class="qty" type="number" min="1" max="10000" value="'+i.qty+'" data-qty="'+esc(i.id)+'" aria-label="Idadi"><button type="button" class="btn line sm" data-remove="'+esc(i.id)+'">Ondoa</button></div>').join(''):emptyState('Kikapu chako ni kitupu','Ongeza bidhaa ukipitia sokoni.','cart','<a class="btn green" href="/bidhaa">Anza kununua</a>');
     $('#sum').textContent='Jumla '+money(l.reduce((s,i)=>s+i.p.priceTzs*i.qty,0))};
   box.addEventListener('change',e=>{const id=e.target.dataset.qty;if(!id)return;cart.save(cart.items().map(i=>i.id===id?{id,qty:Math.min(10000,Math.max(1,Math.floor(+e.target.value)||1))}:i));draw()});
   box.addEventListener('click',e=>{const id=e.target.dataset.remove;if(id){cart.save(cart.items().filter(i=>i.id!==id));draw()}});
@@ -231,24 +231,91 @@ async kikapu(){const me=await getSession(),box=$('#items'),form=$('#checkout'),f
     $('#k2').classList.add('on');$('#k3').classList.add('on');draw();box.innerHTML=emptyState('Oda '+sent.length+' zimetumwa',failed.length?'Hazikutumwa: '+esc(failed.join('; ')):'Muuzaji atawasiliana nawe. Fuatilia kwenye Akaunti.','truck','<a class="btn green" href="/akaunti">Fuatilia oda</a>');form.hidden=true});
   draw()},
 
-async akaunti(){getPosts().then(posts=>{const l=posts.filter(p=>wishes().includes(p.id));$('#wish-grid').innerHTML=l.length?l.map(card).join(''):emptyState('Bado hujahifadhi bidhaa','Bofya alama ya moyo kwenye bidhaa.','gift','<a class="btn green" href="/bidhaa">Tazama bidhaa</a>')}).catch(()=>loadFail($('#wish-grid')));
-  const me=await getSession(),box=$('#account'),back=()=>{const u=new URL(qs('rudi')||'/akaunti',location.origin);location.assign(u.origin===location.origin?u.href:'/akaunti')};
-  if(!me){box.innerHTML='<section class="block split two"><div class="banner o" style="grid-template-columns:1fr"><div><img src="'+img('store')+'" alt=""><h2>Akaunti moja ya kununua na kuuza</h2><p>Fuatilia oda, zungumza na wauzaji na tangaza biashara yako.</p></div></div><div class="panel"><div class="seg" style="margin-bottom:14px"><button type="button" data-tab="login">Ingia</button><button type="button" data-tab="register">Fungua akaunti</button></div>'
-    +'<form id="login"><label>Barua pepe au simu<input name="identifier" autocomplete="username" required></label><label>Nywila<input name="password" type="password" autocomplete="current-password" minlength="8" required></label><button class="btn green">Ingia</button><p class="msg" role="status"></p></form>'
-    +'<form id="register"><label>Aina ya akaunti<select name="accountType"><option value="customer">Mnunuzi</option><option value="retailer">Muuzaji wa rejareja</option><option value="wholesaler">Muuzaji wa jumla</option></select></label><label>Jina lako au la biashara<input name="name" required minlength="3" maxlength="80"></label><label>Barua pepe<input name="email" type="email" required></label><label>Simu<input name="phone" type="tel" required placeholder="07XX XXX XXX"></label><label>Mkoa<select name="country">'+options(REGIONS)+'</select></label><label>Sekta<select name="industry">'+options(CATS)+'</select></label><label>Nywila (herufi 8+, kubwa, ndogo na namba)<input name="password" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn orange">Tuma msimbo</button><p class="msg" role="status"></p></form>'
-    +'<form id="otp" hidden><label>Msimbo uliotumwa kwa barua pepe<input name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn green">Thibitisha</button><p class="msg" role="status"></p></form></div></section>';
-    const tab=t=>{pressed('[data-tab]','tab',t);$('#login').hidden=t!=='login';$('#register').hidden=t!=='register';$('#otp').hidden=true};$$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));tab(qs('fungua')?'register':'login');
-    let data,challenge;onSubmit($('#login'),async f=>{await api('/api/auth/login',Object.fromEntries(new FormData(f)));back()});
+async akaunti(){
+  const me=await getSession(),box=$('#account'),wishSection=$('#vipendwa');
+  const back=()=>{const u=new URL(qs('rudi')||'/akaunti',location.origin);location.assign(u.origin===location.origin?u.href:'/akaunti')};
+  if(!me){
+    wishSection.hidden=true;
+    box.innerHTML='<section class="account-login-layout"><div class="account-login-story"><span class="eyebrow">SOKO TANZANIA · AKAUNTI SALAMA</span><h1>Biashara na manunuzi yako, sehemu moja.</h1><p>Ingia kufuatilia oda, kuwasiliana na maduka au kutumia zana za kusimamia biashara yako.</p><img src="https://images.unsplash.com/photo-1687422808311-a776f467a468?auto=format&fit=crop&fm=jpg&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8YWZyaWNhbiUyMGJ1c2luZXNzJTIwd29tYW58ZW58MHx8MHx8fDA%3D&ixlib=rb-4.1.0&q=85&w=1200" alt="Mfanyabiashara katika duka lake, Dar es Salaam" loading="lazy"><small>Picha: Ali Mkumbwa / Unsplash</small></div>'
+      +'<div class="panel account-auth-panel"><div class="account-auth-tabs"><button type="button" data-tab="login">Ingia</button><button type="button" data-tab="register">Fungua akaunti</button></div>'
+      +'<form id="login"><h2>Karibu tena</h2><label>Barua pepe au simu<input name="identifier" autocomplete="username" required></label><label>Nywila<span class="password-row"><input id="login-password" name="password" type="password" autocomplete="current-password" minlength="8" required><button type="button" data-password-toggle="login-password">Onyesha</button></span></label><button class="btn orange full">Ingia kwenye akaunti</button><p class="msg" role="status"></p></form>'
+      +'<form id="register" hidden><h2>Fungua akaunti ya SOKO</h2><label>Aina ya akaunti<select name="accountType"><option value="customer">Mnunuzi</option><option value="retailer">Muuzaji wa rejareja</option><option value="wholesaler">Muuzaji wa jumla</option></select></label><label>Jina lako au la biashara<input name="name" required minlength="3" maxlength="80"></label><label>Barua pepe<input name="email" type="email" required></label><label>Simu<input name="phone" type="tel" required placeholder="07XX XXX XXX"></label><label>Mkoa<select name="country">'+options(REGIONS)+'</select></label><label>Sekta ya biashara<select name="industry">'+options(CATS)+'</select></label><label>Nywila (herufi 8+, kubwa, ndogo na namba)<span class="password-row"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" required><button type="button" data-password-toggle="register-password">Onyesha</button></span></label><button class="btn orange full">Endelea na uthibitisho</button><p class="msg" role="status"></p></form>'
+      +'<form id="otp" hidden><h2>Thibitisha akaunti</h2><p class="sub">Weka msimbo wa tarakimu sita uliotumwa kwenye barua pepe yako.</p><label>Msimbo wa uthibitisho<input name="otpCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn orange full">Thibitisha na fungua akaunti</button><p class="msg" role="status"></p></form><p class="auth-privacy">Taarifa na sehemu za biashara huonekana baada ya kuingia kwenye akaunti.</p></div></section>';
+    const tab=t=>{pressed('[data-tab]','tab',t);$('#login').hidden=t!=='login';$('#register').hidden=t!=='register';$('#otp').hidden=true};
+    $$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+    $$('[data-password-toggle]').forEach(b=>b.onclick=()=>{const input=$('#'+b.dataset.passwordToggle);if(!input)return;input.type=input.type==='password'?'text':'password';b.textContent=input.type==='password'?'Onyesha':'Ficha'});
+    tab(qs('fungua')?'register':'login');
+    let data,challenge;
+    onSubmit($('#login'),async f=>{await api('/api/auth/login',Object.fromEntries(new FormData(f)));back()});
     onSubmit($('#register'),async f=>{data=Object.fromEntries(new FormData(f));const d=await api('/api/auth/request-otp',data);challenge=d.challengeId;f.hidden=true;$('#otp').hidden=false;toast(d.devPreviewCode?'Msimbo wa majaribio: '+d.devPreviewCode:'Msimbo umetumwa kwa '+data.email)});
-    onSubmit($('#otp'),async f=>{await api('/api/auth/verify-register',{...data,challengeId:challenge,otpCode:f.elements.otpCode.value});back()});return}
-  box.innerHTML='<div class="page-head"><div><h1>'+esc(me.name)+'</h1><p>'+esc(me.country||'Tanzania')+'</p><div class="row"><a class="btn orange sm" href="/tangaza">Kituo cha muuzaji</a><a class="btn white sm" href="/legacy.html#trader-studio">Trader Studio</a><button type="button" class="btn white sm" id="out">Toka</button></div></div><img src="'+esc(me.logoUrl||img('store'))+'" alt=""></div><section class="block split two"><div class="panel"><h2>Oda</h2><div id="orders">Inapakia…</div></div><div class="panel"><h2>Ujumbe</h2><div id="chats">Inapakia…</div><div id="thread"></div></div></section>';
+    onSubmit($('#otp'),async f=>{await api('/api/auth/verify-register',{...data,challengeId:challenge,otpCode:f.elements.otpCode.value});back()});
+    return;
+  }
+  wishSection.hidden=false;
+  getPosts().then(posts=>{const saved=posts.filter(post=>wishes().includes(post.id));$('#wish-grid').innerHTML=saved.length?saved.map(card).join(''):emptyState('Bado hujahifadhi bidhaa','Tumia alama ya moyo kuhifadhi bidhaa unazopenda.','', '<a class="btn orange" href="/bidhaa">Tazama bidhaa</a>')}).catch(()=>loadFail($('#wish-grid')));
+  const isBusiness=['retailer','wholesaler'].includes(String(me.accountType||'').toLowerCase());
+  const accountLabel=String(me.accountType||'').toLowerCase()==='wholesaler'?'Muuzaji wa jumla':String(me.accountType||'').toLowerCase()==='retailer'?'Muuzaji wa rejareja':'Mnunuzi';
+  const avatar=me.logoUrl?'<img src="'+esc(me.logoUrl)+'" alt="Nembo ya '+esc(me.name)+'">':'<span class="account-avatar-initial">'+esc(String(me.name||'S').trim().charAt(0).toUpperCase())+'</span>';
+  box.innerHTML='<section class="account-profile"><div class="account-avatar">'+avatar+'</div><div class="account-profile-copy"><span class="eyebrow">AKAUNTI YA SOKO TANZANIA</span><h1>'+esc(me.name)+'</h1><p>'+esc(accountLabel)+' · '+esc(me.country||'Tanzania')+'</p></div><div class="account-profile-actions">'+(isBusiness?'<a class="btn line sm" href="/tangaza">Matangazo</a>':'')+'<button type="button" class="btn line sm" id="out">Toka</button></div></section>'
+    +(isBusiness?'<nav class="account-tabs" aria-label="Sehemu za akaunti"><button type="button" data-account-tab="studio">Trader Studio</button><button type="button" data-account-tab="account">Akaunti, oda na ujumbe</button></nav>':'')
+    +(isBusiness?'<section id="account-studio-panel" class="account-studio-panel"><iframe id="account-studio-frame" title="Trader Studio — usimamizi wa biashara" loading="eager" referrerpolicy="same-origin"></iframe></section>':'')
+    +'<section id="account-personal-panel" class="account-personal-panel"><div class="account-two-columns"><div class="panel"><div class="panel-heading"><div><span class="eyebrow">MAAGIZO</span><h2>Oda zangu</h2></div><a class="text-link" href="/kikapu">Kikapu →</a></div><div id="orders">Inapakia...</div></div><div class="panel"><div class="panel-heading"><div><span class="eyebrow">MAWASILIANO</span><h2>Ujumbe na maduka</h2></div><a class="text-link" href="/maduka">Maduka →</a></div><div id="chats">Inapakia...</div><div id="thread"></div></div></div></section>';
+
+  const frame=$('#account-studio-frame');
+  const loadStudio=()=>{if(frame&&!frame.dataset.loaded){frame.dataset.loaded='1';frame.src='/legacy.html?embed=studio#trader-studio'}};
+  let personalLoaded=false;
+  const loadPersonal=()=>{
+    if(personalLoaded)return;
+    personalLoaded=true;
+    const orders=async()=>{
+      try{
+        const rows=(await api('/api/orders')).orders;
+        $('#orders').innerHTML=rows.length?rows.map(o=>{
+          const buyer=o.buyer_id===me.id,s=o.status;
+          const button=(to,label)=>'<button type="button" class="btn line sm" data-order="'+esc(o.id)+'" data-to="'+to+'">'+label+'</button>';
+          const actions=buyer?(s==='Imetumwa'?button('Imepokelewa','Nimepokea'):'')+(s==='Oda Imetumwa Dukani'||s==='Inashughulikiwa'?button('Imeghairiwa','Ghairi'):''):(s==='Oda Imetumwa Dukani'?button('Inashughulikiwa','Anza kushughulikia')+button('Imeghairiwa','Kataa'):s==='Inashughulikiwa'?button('Imetumwa','Nimetuma'):'');
+          return '<div class="line-item account-order"><div class="grow"><b>'+esc(o.title)+'</b> × '+Number(o.qty)+'</div><div class="sub">'+(buyer?'Kutoka '+esc(o.shop_name):'Kwa '+esc(o.buyer_name)+', '+esc(o.buyer_phone)+', '+esc(o.destination))+'</div><div class="row account-order-foot"><strong>'+money(o.total_tzs)+'</strong><span class="status">'+esc(s)+'</span>'+actions+'</div></div>';
+        }).join(''):'<p class="sub">Bado huna oda.</p>';
+      }catch(error){$('#orders').textContent=error.message}
+    };
+    $('#orders').addEventListener('click',async event=>{
+      const button=event.target.closest('[data-to]');if(!button)return;button.disabled=true;
+      try{await api('/api/orders/'+encodeURIComponent(button.dataset.order)+'/status',{status:button.dataset.to},'PATCH');await orders()}
+      catch(error){toast(error.message);button.disabled=false}
+    });
+    orders();
+    const thread=async id=>{
+      const url='/api/conversations/'+encodeURIComponent(id)+'/messages',d=await api(url);
+      $('#thread').innerHTML=d.messages.map(m=>'<div class="bubble'+(m.sender_id===me.id?' me':'')+'">'+esc(m.body).replace(/\n/g,'<br>')+'</div>').join('')
+        +'<form id="reply" class="account-reply"><input name="body" required aria-label="Jibu" placeholder="Andika jibu"><button class="btn orange">Tuma</button><p class="msg"></p></form>';
+      onSubmit($('#reply'),async f=>{await api(url,{body:f.elements.body.value});await thread(id)});
+    };
+    api('/api/conversations').then(d=>{
+      $('#chats').innerHTML=d.conversations.length?d.conversations.map(c=>'<button type="button" class="account-chat" data-chat="'+esc(c.id)+'"><strong>'+esc(c.customer_id===me.id?c.trader_name:c.customer_name)+'</strong><span>'+esc((c.subject||'').slice(0,70))+'</span></button>').join(''):'<p class="sub">Bado huna ujumbe. Ujumbe kutoka kwa wanunuzi na wauzaji utaonekana hapa.</p>';
+      $$('[data-chat]').forEach(b=>b.onclick=()=>thread(b.dataset.chat).catch(error=>toast(error.message)));
+    }).catch(error=>{$('#chats').textContent=error.message});
+  };
+  const setAccountTab=t=>{
+    if(!isBusiness)return;
+    pressed('[data-account-tab]','accountTab',t);
+    $('#account-studio-panel').hidden=t!=='studio';
+    $('#account-personal-panel').hidden=t!=='account';
+    if(t==='studio')loadStudio();
+    if(t==='account')loadPersonal();
+    try{history.replaceState(null,'',t==='studio'?'/akaunti?tab=studio':'/akaunti?tab=account')}catch{}
+  };
+  if(isBusiness){
+    $$('[data-account-tab]').forEach(b=>b.onclick=()=>setAccountTab(b.dataset.accountTab));
+    setAccountTab(qs('tab')==='account'?'account':'studio');
+  } else {
+    loadPersonal();
+  }
   $('#out').onclick=async()=>{await api('/api/auth/logout',{});location.assign('/')};
-  const orders=async()=>{try{const rows=(await api('/api/orders')).orders;$('#orders').innerHTML=rows.length?rows.map(o=>{const buyer=o.buyer_id===me.id,s=o.status,b=(to,t)=>'<button type="button" class="btn line sm" data-order="'+esc(o.id)+'" data-to="'+to+'">'+t+'</button>';
-      const acts=buyer?(s==='Imetumwa'?b('Imepokelewa','Nimepokea'):'')+(s==='Oda Imetumwa Dukani'||s==='Inashughulikiwa'?b('Imeghairiwa','Ghairi'):''):(s==='Oda Imetumwa Dukani'?b('Inashughulikiwa','Anza kushughulikia')+b('Imeghairiwa','Kataa'):s==='Inashughulikiwa'?b('Imetumwa','Nimetuma'):'');
-      return '<div class="line-item"><div class="grow"><b>'+esc(o.title)+'</b> × '+o.qty+'<div class="sub">'+(buyer?'Kutoka '+esc(o.shop_name):'Kwa '+esc(o.buyer_name)+', '+esc(o.buyer_phone)+', '+esc(o.destination))+'</div>'+money(o.total_tzs)+' <span class="status">'+esc(s)+'</span></div><div class="row">'+acts+'</div></div>'}).join(''):'<p class="sub">Bado huna oda.</p>'}catch(x){$('#orders').textContent=x.message}};
-  $('#orders').addEventListener('click',async e=>{const b=e.target.closest('[data-to]');if(!b)return;b.disabled=true;try{await api('/api/orders/'+encodeURIComponent(b.dataset.order)+'/status',{status:b.dataset.to},'PATCH');await orders()}catch(x){toast(x.message);b.disabled=false}});orders();
-  const thread=async id=>{const url='/api/conversations/'+encodeURIComponent(id)+'/messages',d=await api(url);$('#thread').innerHTML=d.messages.map(m=>'<div class="bubble'+(m.sender_id===me.id?' me':'')+'">'+esc(m.body).replace(/\n/g,'<br>')+'</div>').join('')+'<form id="reply"><input name="body" required aria-label="Jibu" placeholder="Andika jibu"><button class="btn green">Tuma</button><p class="msg"></p></form>';onSubmit($('#reply'),async f=>{await api(url,{body:f.elements.body.value});await thread(id)})};
-  api('/api/conversations').then(d=>{$('#chats').innerHTML=d.conversations.length?d.conversations.map(c=>'<button type="button" class="btn line sm full" style="margin-bottom:6px" data-chat="'+esc(c.id)+'">'+esc(c.customer_id===me.id?c.trader_name:c.customer_name)+': '+esc((c.subject||'').slice(0,40))+'</button>').join(''):'<p class="sub">Bado huna ujumbe.</p>';$$('[data-chat]').forEach(b=>b.onclick=()=>thread(b.dataset.chat).catch(x=>toast(x.message)))}).catch(x=>{$('#chats').textContent=x.message})},
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow||event.data?.type!=='soko-studio-resize')return;
+    const height=Math.max(900,Math.min(16000,Number(event.data.height)||1200));frame.style.height=height+'px';
+  });
+},
 
 msaada(){}
 };
