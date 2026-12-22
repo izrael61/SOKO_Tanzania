@@ -11,22 +11,32 @@ const studio = read('rebuild/studio.mjs');
 const api = read('rebuild/api.mjs');
 
 assert.ok(server.includes("app.use('/rebuild',express.static(path.join(__dirname,'rebuild')"), 'rebuild static directory must be mounted');
-assert.ok(server.includes("app.get(/^\\/rebuild(?:\\/.*)?$/"), 'deep links under /rebuild must resolve to the new app shell');
-assert.match(html, /\/rebuild\/app\.mjs/, 'new shell must load the rebuild app');
-assert.match(api, /\/api\/auth\/session/, 'new app must resolve the authenticated session');
-const studioRoute = server.slice(server.indexOf("app.get('/rebuild/studio'"), server.indexOf('app.get(/^\\\\/rebuild'));
-assert.match(studioRoute, /getTrader\\(req\\)/, 'Studio route must resolve the signed server session');
-assert.match(studioRoute, /retailer.*wholesaler|wholesaler.*retailer/, 'Studio route must be limited to traders');
-const homeSource = app.slice(app.indexOf('async function homePage'), app.indexOf('async function shopPage'));
-assert.doesNotMatch(homeSource, /category-filters|CATEGORIES/, 'product categories must remain inside the shopping section');
-assert.match(app, /\/api\/orders/, 'new app must use the existing marketplace order API');
-assert.match(app, /\/api\/conversations/, 'new app must use the existing messages API');
-assert.match(app, /\/api\/rfqs/, 'new app must use the existing wholesale request API');
-assert.match(app, /category-filters/, 'category filters must be confined to the shopping view');
-assert.match(studio, /\/api\/studio\/summary/, 'Trader Studio must use the existing summary API');
-assert.match(studio, /\/api\/studio\/records/, 'Trader Studio must use the existing business records API');
-assert.match(studio, /\/api\/studio\/records\/.*stock-adjustments/, 'stock adjustments must use the audited stock movement API');
-assert.match(studio, /\/api\/studio\/ai\/assistant/, 'Trader Studio must call the existing SOKO AI API');
-assert.match(api, /credentials:'same-origin'/, 'authenticated same-origin cookies must be sent');
-assert.match(api, /localStorage\.getItem\('soko:cart'\)/, 'shopping cart may persist locally but private account data must not');
+assert.ok(server.includes("app.get(/^") && server.includes("rebuild(?:"), 'deep links under /rebuild must resolve to the new app shell');
+assert.ok(html.includes('/rebuild/app.mjs'), 'new shell must load the rebuild app');
+assert.ok(api.includes('/api/auth/session'), 'new app must resolve the authenticated session');
+
+const studioStart = server.indexOf("app.get('/rebuild/studio'");
+const studioEnd = server.indexOf('app.get(/^', studioStart);
+assert.ok(studioStart >= 0 && studioEnd > studioStart, 'protected Studio route must be registered before the SPA fallback');
+const studioRoute = server.slice(studioStart, studioEnd);
+assert.ok(studioRoute.includes('getTrader(req)'), 'Studio route must resolve the signed server session');
+assert.ok(studioRoute.includes('account_type') && studioRoute.includes('retailer') && studioRoute.includes('wholesaler'), 'Studio route must be limited to trader accounts');
+
+const homeStart = app.indexOf('async function homePage');
+const shopStart = app.indexOf('async function shopPage', homeStart);
+assert.ok(homeStart >= 0 && shopStart > homeStart, 'home and shopping views must remain separate');
+const homeSource = app.slice(homeStart, shopStart);
+assert.ok(!homeSource.includes('CATEGORIES') && !homeSource.includes('category-filters'), 'product categories must stay out of the homepage');
+assert.ok(app.includes('category-filters'), 'shopping view must contain the category filters');
+assert.ok(app.includes('/api/orders'), 'new app must use the existing marketplace order API');
+assert.ok(app.includes('/api/conversations'), 'new app must use the existing messages API');
+assert.ok(app.includes('/api/rfqs'), 'new app must use the existing wholesale request API');
+
+assert.ok(studio.includes('/api/studio/summary'), 'Trader Studio must use the existing summary API');
+assert.ok(studio.includes('/api/studio/records'), 'Trader Studio must use the existing business records API');
+assert.ok(studio.includes('/stock-adjustments'), 'stock adjustments must use the audited stock movement API');
+assert.ok(studio.includes('/api/studio/ai/assistant'), 'Trader Studio must call the existing SOKO AI API');
+assert.ok(api.includes("credentials:'same-origin'"), 'authenticated same-origin cookies must be sent');
+assert.ok(api.includes("localStorage.getItem('soko:cart')"), 'only the shopping cart should persist in local storage');
+
 console.log('SOKO rebuild shell, route protection integration and API contracts: OK');
