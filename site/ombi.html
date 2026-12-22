@@ -2,18 +2,52 @@
 <html lang="sw">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Omba bei | SOKO Tanzania</title>
-<meta name="description" content="SOKO Tanzania: nunua, uza na tangaza bidhaa na huduma za wafanyabiashara wa Tanzania.">
-
+<title>Omba bei ya jumla | SOKO Tanzania</title>
+<meta name="description" content="Tuma ombi la ununuzi wa jumla, pokea nukuu kutoka kwa wafanyabiashara wa Tanzania na ukubali bei inayokufaa.">
 <meta name="theme-color" content="#052e24">
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="apple-touch-icon" href="/favicon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/site.css?v=2">
+<link rel="stylesheet" href="/site/site.css?v=3">
 </head>
 <body data-page="ombi">
 <main id="main" class="wrap">
-<div class="page-head"><div><h1>Omba bei</h1><p>Andika unachohitaji mara moja, utume kwa wauzaji kadhaa.</p></div><img src="/site/img/handshake.webp" alt=""></div><ol class="steps"><li class="on" id="st1">Eleza hitaji</li><li id="st2">Chagua wauzaji</li><li id="st3">Subiri majibu</li></ol><div class="split two"><form class="panel" id="rfq"><label>Kundi<select name="kundi" required></select></label><label>Bidhaa au huduma<input name="what" required maxlength="120" placeholder="Mfano: mifuko ya saruji"></label><label>Kiasi<input name="qty" required maxlength="60" placeholder="Mfano: mifuko 50"></label><label>Bajeti (si lazima)<input name="budget" maxlength="60" placeholder="TZS"></label><label>Mahali pa kupokea<input name="where" required maxlength="120"></label><button class="btn green">Tafuta wauzaji</button><p class="msg" role="status"></p></form><div class="panel" id="sellers"><h3>Wauzaji watakaopokea</h3><p class="sub">Jaza fomu ili kuona wauzaji wa kundi lako.</p></div></div>
+  <div class="page-head"><div><h1>Omba bei ya jumla</h1><p>Eleza kiasi unachohitaji. Wauzaji watakutumia nukuu za bei, usafirishaji na muda wa kuleta bidhaa.</p></div><img src="/site/img/handshake.webp" alt=""></div>
+  <div class="split two rfq-layout">
+    <section class="panel">
+      <h2>Tuma ombi jipya</h2>
+      <p class="sub">Ombi litakuwa wazi kwa wauzaji kwa muda utakaochagua. Hakuna malipo yanayokatwa hapa.</p>
+      <form id="rfq">
+        <label>Kundi la bidhaa<select name="kundi" required></select></label>
+        <label>Bidhaa unayotafuta<input name="what" required minlength="2" maxlength="160" placeholder="Mfano: mifuko 50 ya saruji"></label>
+        <div class="split two rfq-fields">
+          <label>Kiasi<input name="quantity" type="number" min="1" max="10000" step="1" required placeholder="50"></label>
+          <label>Kipimo<input name="unit" required maxlength="32" value="mfuko" placeholder="mfuko, kg, boksi"></label>
+        </div>
+        <label>Maelezo na ubora unaohitaji<textarea name="specifications" rows="3" maxlength="2000" placeholder="Aina, ukubwa, rangi au vipimo..."></textarea></label>
+        <label>Bajeti yako (TZS, si lazima)<input name="budget" type="number" min="1" max="1000000000000" step="1" placeholder="Mfano: 380000"></label>
+        <div class="split two rfq-fields">
+          <label>Mkoa wa kupokea<select name="region" required></select></label>
+          <label>Wilaya / eneo<input name="district" maxlength="80" placeholder="Mfano: Dodoma mjini"></label>
+        </div>
+        <div class="split two rfq-fields">
+          <label>Tarehe ya kuhitaji<input name="neededBy" type="date"></label>
+          <label>Ombi liwe wazi kwa<select name="validDays"><option value="7">Siku 7</option><option value="14">Siku 14</option><option value="30">Siku 30</option></select></label>
+        </div>
+        <button class="btn green">Chapisha ombi</button>
+        <p class="msg" role="status"></p>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="sechead"><div><h2>Ununuzi wa jumla</h2><p>Angalia maombi, nukuu zako na majibu ya wauzaji.</p></div></div>
+      <div class="rfq-tabs" id="rfq-actions">
+        <button type="button" class="btn line sm" data-rfq-tab="browse">Maombi mapya</button>
+        <button type="button" class="btn line sm" data-rfq-tab="mine">Ombi langu</button>
+        <button type="button" class="btn line sm" data-rfq-tab="quotes">Nukuu nilizotuma</button>
+      </div>
+      <div id="sellers" aria-live="polite"><p class="sub">Inapakia maombi ya jumla...</p></div>
+    </section>
+  </div>
 </main>
-<script src="/site/core.js?v=1" defer></script><script src="/site/pages.js?v=1" defer></script>
+<script src="/site/core.js?v=2" defer></script><script src="/site/pages.js?v=3" defer></script>
 </body></html>

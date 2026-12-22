@@ -8,6 +8,7 @@ const { query, transaction, pool } = require('./lib/db');
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { registerStudioRoutes } = require('./lib/studio');
+const { registerRfqRoutes } = require('./lib/marketplace-rfqs');
 const { recordMarketplaceOrderCreated, linkMarketplacePostToInventory, dispatchMarketplaceOrder, completeMarketplaceOrder, recordMarketplaceInquiry, transitionError, STATUS } = require('./lib/studio-automation');
 const {resolveGatewayChatModel,formatGatewayCompletionFailure}=require('./lib/ai-gateway');
 const {PACKAGES,addMonth,getSnippePaymentReference,getSnippeSessionReference,getSnippeProviderReference,getSnippeEventId,getSnippeAmount,isSupportedSnippeEvent}=require('./lib/ad-billing');
@@ -346,7 +347,7 @@ async function resolveMedia(value){
 async function toPost(row){
   const [image,video]=await Promise.all([resolveMedia(row.image_url),resolveMedia(row.video_url)]);
   return {id:row.id,businessId:row.business_id,productTitle:row.product_title,category:row.category,priceTzs:Number(row.price_tzs),caption:row.caption,unit:row.unit,mediaType:row.media_type,imageUrl:image,videoUrl:video,
-    likes:Number(row.likes||0),impressions:Number(row.impressions||0),createdAt:row.created_at,expiresAt:row.expires_at,sponsored:Boolean(row.sponsored),liked:Boolean(row.liked),comments:[],
+    likes:Number(row.likes||0),impressions:Number(row.impressions||0),createdAt:row.created_at,expiresAt:row.expires_at,sponsored:Boolean(row.sponsored),allowWholesale:Boolean(row.allow_wholesale),minimumOrderQty:Number(row.minimum_order_qty||1),quantityIncrement:Number(row.quantity_increment||1),liked:Boolean(row.liked),comments:[],
     business:{id:row.business_id,name:row.trader_name,handle:row.trader_handle,country:row.trader_country,city:row.trader_city,industry:row.trader_industry,logoUrl:row.trader_logo||'',phone:row.trader_phone||''}};
 }
 app.get('/api/posts/public',asyncHandler(async(_req,res)=>{
@@ -357,7 +358,11 @@ app.get('/api/posts/public',asyncHandler(async(_req,res)=>{
 }));
 app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-post'}),asyncHandler(async(req,res)=>{
   const b=req.body||{},title=String(b.productTitle||'').trim().slice(0,120),caption=String(b.caption||'').trim().slice(0,2000),category=String(b.category||''),price=Number(b.priceTzs),type=String(b.mediaType||'image');
+  const allowWholesale=b.allowWholesale===true||b.allowWholesale==='true';
+  const minimumOrderQty=allowWholesale?Number(b.minimumOrderQty||1):1;
+  const quantityIncrement=allowWholesale?Number(b.quantityIncrement||1):1;
   if(!title||!caption||!Number.isSafeInteger(price)||price<500||price>1000000000)return res.status(400).json({ok:false,error:'Jaza jina, maelezo na bei sahihi ya bidhaa.'});
+  if(!Number.isSafeInteger(minimumOrderQty)||minimumOrderQty<1||minimumOrderQty>1000000||!Number.isSafeInteger(quantityIncrement)||quantityIncrement<1||quantityIncrement>1000000)return res.status(400).json({ok:false,error:'Weka kiwango cha chini na ongezeko sahihi la oda ya jumla.'});
   if(!['image','video'].includes(type)||!INDUSTRIES.has(category))return res.status(400).json({ok:false,error:'Chagua aina na sekta sahihi ya tangazo.'});
   const now=new Date().toISOString(),available=await query("SELECT * FROM public.ad_subscription_items WHERE trader_id=$1 AND media_type=$2 AND status='AVAILABLE' AND expires_at>$3::timestamptz ORDER BY expires_at,created_at LIMIT 1",[req.trader.id,type,now]);
   if(!available.rows.length)return res.status(402).json({ok:false,error:type==='image'?'Huna usajili wa picha uliobaki. Lipia Picha 1 au Combo.':'Huna usajili wa video uliobaki. Lipia Video ya dakika 1 au Combo.'});
@@ -366,12 +371,20 @@ app.post('/api/posts',auth,rateLimit({windowMs:300000,max:12,keyPrefix:'trader-p
   try{await transaction(async(c)=>{
     const lock=(await c.query("SELECT item_id FROM public.ad_subscription_items WHERE item_id=$1 AND trader_id=$2 AND status='AVAILABLE' AND expires_at>$3::timestamptz FOR UPDATE",[item.item_id,req.trader.id,now])).rows[0];
     if(!lock)throw new Error('AD_SLOT_ALREADY_USED');
-    await c.query('INSERT INTO public.posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,subscription_item_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,$11,$12)',[id,req.trader.id,title,category,price,caption,String(b.unit||'Kipande 1 / Huduma').slice(0,60),type,image,video,item.item_id,item.expires_at]);
+    await c.query('INSERT INTO public.posts(id,business_id,product_title,category,price_tzs,caption,unit,media_type,image_url,video_url,sponsored,subscription_item_id,expires_at,allow_wholesale,minimum_order_qty,quantity_increment) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,1,$11,$12,$13,$14,$15)',[id,req.trader.id,title,category,price,caption,String(b.unit||'Kipande 1 / Huduma').slice(0,60),type,image,video,item.item_id,item.expires_at,allowWholesale,minimumOrderQty,quantityIncrement]);
     await c.query("UPDATE public.ad_subscription_items SET status='ASSIGNED',post_id=$1 WHERE item_id=$2",[id,item.item_id]);
     await linkMarketplacePostToInventory(c,req.trader.id,{id,product_title:title});
   });}catch(e){if(media.startsWith('s3://')){const key=media.slice(('s3://'+BUCKET+'/').length);await s3.send(new DeleteObjectCommand({Bucket:BUCKET,Key:key})).catch(()=>{});}if(e.message==='AD_SLOT_ALREADY_USED')return res.status(409).json({ok:false,error:'Nafasi hii ya usajili imeshatumika. Jaribu tena.'});throw e;}
   const row=(await query("SELECT p.*,t.name AS trader_name,t.handle AS trader_handle,t.country AS trader_country,t.city AS trader_city,t.industry AS trader_industry,t.logo_url AS trader_logo,t.phone AS trader_phone FROM public.posts p JOIN public.traders t ON t.id=p.business_id WHERE p.id=$1",[id])).rows[0];
   return res.status(201).json({ok:true,post:await toPost(row)});
+}));
+app.patch('/api/posts/:id/wholesale',auth,rateLimit({windowMs:60000,max:20,keyPrefix:'post-wholesale'}),asyncHandler(async(req,res)=>{
+  const b=req.body||{},enabled=b.allowWholesale===true||b.allowWholesale==='true';
+  const minimum=enabled?Number(b.minimumOrderQty||1):1,increment=enabled?Number(b.quantityIncrement||1):1;
+  if(!Number.isSafeInteger(minimum)||minimum<1||minimum>1000000||!Number.isSafeInteger(increment)||increment<1||increment>1000000)return res.status(400).json({ok:false,error:'Weka kiwango cha chini na ongezeko sahihi la oda ya jumla.'});
+  const row=(await query('UPDATE public.posts SET allow_wholesale=$1,minimum_order_qty=$2,quantity_increment=$3 WHERE id=$4 AND business_id=$5 AND expires_at::timestamptz>now() RETURNING id,allow_wholesale,minimum_order_qty,quantity_increment',[enabled,minimum,increment,req.params.id,req.trader.id])).rows[0];
+  if(!row)return res.status(404).json({ok:false,error:'Tangazo halipo, si lako au muda wake umeisha.'});
+  return res.json({ok:true,wholesale:{id:row.id,enabled:row.allow_wholesale,minimumOrderQty:row.minimum_order_qty,quantityIncrement:row.quantity_increment}});
 }));
 app.get('/api/advertising/subscriptions',auth,asyncHandler(async(req,res)=>res.json({ok:true,...await adSummary(req.trader.id)})));
 
@@ -521,6 +534,7 @@ app.put('/api/business/profile',auth,asyncHandler(async(req,res)=>{
   return res.json({ok:true,profile:row});
 }));
 registerStudioRoutes(app,{auth,query,transaction,rateLimit});
+registerRfqRoutes(app,{auth,query,transaction,rateLimit,regions:REGIONS,categories:INDUSTRIES,status:STATUS,recordMarketplaceOrderCreated,normalizePhone});
 
 app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai'}),asyncHandler(async(req,res)=>{
   const prompt=String(req.body.prompt||'').trim().slice(0,6000);if(!prompt)return res.status(400).json({ok:false,error:'Andika swali la msaidizi.'});

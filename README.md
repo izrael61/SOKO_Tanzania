@@ -115,6 +115,15 @@ Optional provider settings:
 - SMS: `SMS_API_URL`, `SMS_API_KEY`, `SMS_SENDER_ID`.
 - Snippe: `SNIPPE_LINK_KEY`, `SNIPPE_WEBHOOK_SECRET`.
 
+
+## Wholesale RFQs and seller quotations
+
+The public **Omba bei ya jumla** page uses the existing PostgreSQL `rfqs` and `rfq_quotes` tables; it does not create a parallel RFQ schema. Buyers can publish a product request with a category, quantity, destination region, budget, needed-by date, and expiry. Sellers can browse open requests and quote against one of their own active listings that has wholesale enabled.
+
+For a wholesale listing, the seller sets a minimum order quantity and an allowed quantity increment. The server validates both values again when the quote is submitted and when it is accepted. Quotes have their own validity window, bounded by the request expiry. Only the request's buyer can view every quote or accept one; sellers can see only their own quote for another trader's request.
+
+Accepting a live quote creates a normal SOKO marketplace order, links it to the RFQ and quote, records an order event, and notifies both parties. The order continues through the existing seller-ships / buyer-confirms-receipt flow. Inventory checks happen at dispatch, and Trader Studio sale/invoice records are created after receipt confirmation. This RFQ feature does not collect payment, escrow funds, or book a courier; those steps remain between the buyer and seller.
+
 ## Checks
 
 - `npm run build` checks server, database helper, Neon Function and inline browser JavaScript syntax.

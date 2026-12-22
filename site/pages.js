@@ -47,7 +47,7 @@ async p(){const box=$('#product');let posts;try{posts=await getPosts()}catch{ret
   document.title=p.productTitle+' | SOKO Tanzania';store.set('recent',[p.id,...store.get('recent',[]).filter(i=>i!==p.id)].slice(0,10));
   const c=cat(p.category),phone=String(p.business?.phone||'').replace(/\D/g,''),link=location.origin+'/p?id='+encodeURIComponent(p.id),share=encodeURIComponent(p.productTitle+', '+money(p.priceTzs)+' kwenye SOKO Tanzania: '+link);
   const media=p.mediaType==='video'&&p.videoUrl?'<video controls preload="metadata" src="'+esc(p.videoUrl)+'"></video>':'<div class="shot" title="Bofya kukuza">'+(p.imageUrl?'<img src="'+esc(p.imageUrl)+'" alt="'+esc(p.productTitle)+'">':'<img class="ph" src="'+img(c[2])+'" alt="">')+'</div>';
-  box.innerHTML='<p class="sub"><a href="/">Mwanzo</a> / <a href="/bidhaa?kundi='+encodeURIComponent(p.category)+'">'+esc(c[1])+'</a></p><div class="split two"><div class="gallery">'+media+'</div><div class="panel"><h1>'+esc(p.productTitle)+'</h1><p class="price" style="font-size:2rem">'+money(p.priceTzs)+' <small>/ '+esc(unit(p))+'</small></p><p style="white-space:pre-wrap">'+esc(p.caption)+'</p><p><a href="/duka?id='+encodeURIComponent(p.businessId)+'"><b>'+esc(p.business?.name)+'</b></a>, '+esc(p.business?.city||'Tanzania')+'</p><div class="row"><label>Idadi<input class="qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn orange" id="addq">Weka kikapuni</button><button type="button" class="btn green" id="buy">Agiza sasa</button></div><div class="row" style="margin-top:12px">'+(phone?'<a class="btn line sm" href="tel:+'+phone+'">Piga simu</a>':'')+'<a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/?text='+share+'">Shiriki WhatsApp</a><a class="btn line sm" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link)+'">Facebook</a><button type="button" class="btn line sm" id="copy">Nakili kiungo</button><button type="button" class="btn line sm" id="like">Penda ('+p.likes+')</button></div></div></div>'
+  box.innerHTML='<p class="sub"><a href="/">Mwanzo</a> / <a href="/bidhaa?kundi='+encodeURIComponent(p.category)+'">'+esc(c[1])+'</a></p><div class="split two"><div class="gallery">'+media+'</div><div class="panel"><h1>'+esc(p.productTitle)+'</h1><p class="price" style="font-size:2rem">'+money(p.priceTzs)+' <small>/ '+esc(unit(p))+'</small></p><p style="white-space:pre-wrap">'+esc(p.caption)+'</p>'+(p.allowWholesale?'<p class="status">Bei za jumla · kuanzia '+Number(p.minimumOrderQty||1).toLocaleString('en-TZ')+' '+esc(unit(p))+'</p>':'')+'<p><a href="/duka?id='+encodeURIComponent(p.businessId)+'"><b>'+esc(p.business?.name)+'</b></a>, '+esc(p.business?.city||'Tanzania')+'</p><div class="row"><label>Idadi<input class="qty" type="number" min="1" max="10000" value="1"></label><button type="button" class="btn orange" id="addq">Weka kikapuni</button><button type="button" class="btn green" id="buy">Agiza sasa</button></div><div class="row" style="margin-top:12px">'+(phone?'<a class="btn line sm" href="tel:+'+phone+'">Piga simu</a>':'')+'<a class="btn line sm" target="_blank" rel="noopener" href="https://wa.me/?text='+share+'">Shiriki WhatsApp</a><a class="btn line sm" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(link)+'">Facebook</a><button type="button" class="btn line sm" id="copy">Nakili kiungo</button><button type="button" class="btn line sm" id="like">Penda ('+p.likes+')</button></div></div></div>'
     +'<section class="block split two"><form class="panel" id="uliza"><h2>Muulize muuzaji</h2><label>Ujumbe<textarea name="body" rows="3" required maxlength="5000">Habari, ninaulizia bidhaa: '+esc(p.productTitle)+'</textarea></label><button class="btn green">Tuma ujumbe</button><p class="msg" role="status"></p></form><div class="panel"><h2>Maoni</h2><div id="comments">Inapakia…</div><form id="comment"><label>Maoni yako<input name="text" required maxlength="2000"></label><button class="btn line">Tuma maoni</button><p class="msg" role="status"></p></form></div></section>'
     +'<section class="block"><div class="sechead"><h2>Bidhaa zinazofanana</h2></div><div class="grid">'+grid(posts.filter(x=>x.category===p.category&&x.id!==p.id).slice(0,5),'Hakuna nyingine kwa sasa','Tuma ombi la bei kwa wauzaji wa kundi hili.')+'</div></section>';
   $('.gallery .shot')?.addEventListener('click',e=>{const s=e.currentTarget;s.classList.toggle('zoom')});
@@ -68,17 +68,92 @@ async duka(){const box=$('#shop');let posts;try{posts=await getPosts()}catch{ret
   const phone=String(s.phone||'').replace(/\D/g,'');document.title=s.name+' | SOKO Tanzania';
   box.innerHTML='<div class="page-head"><div><h1>'+esc(s.name)+'</h1><p>'+esc(s.city||'Tanzania')+' · '+esc(cat(s.industry)[1])+'</p><div class="row">'+(phone?'<a class="btn white sm" href="tel:+'+phone+'">Piga simu</a>':'')+'<a class="btn orange sm" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Tembelea duka la '+s.name+' kwenye SOKO: '+location.href)+'">Shiriki duka</a></div></div><img src="'+esc(s.logoUrl||img('store'))+'" alt=""></div><section class="block"><div class="grid">'+grid(s.items)+'</div></section>'},
 
-async ombi(){const f=$('#rfq').elements;f.kundi.innerHTML=options(CATS,'Chagua kundi');
-  const step=n=>[1,2,3].forEach(i=>$('#st'+i).classList.toggle('on',i<=n));
-  onSubmit($('#rfq'),async()=>{const me=await getSession();const sellers=storesOf(await getPosts()).filter(s=>s.items.some(p=>p.category===f.kundi.value)&&s.id!==me?.id);const box=$('#sellers');
-    if(!sellers.length){box.innerHTML=emptyState('Hakuna muuzaji kwenye kundi hili kwa sasa','Tupigie na tutakusaidia kutafuta.','search','<a class="btn green" href="tel:+255784700984">Piga simu</a>');return}
-    step(2);box.innerHTML='<h3>Chagua wauzaji (hadi 5)</h3>'+sellers.map((s,i)=>'<label class="line-item"><input type="checkbox" value="'+esc(s.id)+'"'+(i<5?' checked':'')+'><span class="grow">'+esc(s.name)+'<br><span class="sub">'+esc(s.city)+'</span></span></label>').join('')+'<button type="button" class="btn orange full" id="send">Tuma ombi</button>';
-    $('#send').onclick=async e=>{const ids=$$('input:checked',box).map(i=>i.value);if(!ids.length||ids.length>5)return toast('Chagua muuzaji 1 hadi 5.');const btn=e.currentTarget;if(!await needLogin())return;btn.disabled=true;
-      const text='OMBI LA BEI\nBidhaa: '+f.what.value+'\nKiasi: '+f.qty.value+(f.budget.value?'\nBajeti: '+f.budget.value:'')+'\nMahali: '+f.where.value;let ok=0,last='';
-      for(const id of ids)try{const c=await api('/api/conversations',{traderId:id,subject:'Ombi la bei: '+f.what.value});await api('/api/conversations/'+encodeURIComponent(c.conversation.id)+'/messages',{body:text});ok++}catch(x){last=x.message}
-      if(ok){step(3);box.innerHTML=emptyState('Ombi limetumwa kwa wauzaji '+ok+(ok<ids.length?' kati ya '+ids.length:''),'Majibu yataonekana kwenye Akaunti yako.','handshake','<a class="btn green" href="/akaunti">Fungua ujumbe</a>')}else{btn.disabled=false;toast(last)}}})},
+async ombi(){
+  const form=$('#rfq'),f=form.elements,box=$('#sellers'),me=await getSession();
+  f.kundi.innerHTML=options(CATS,'Chagua kundi');f.region.innerHTML=options(REGIONS,'Chagua mkoa');
+  const date=v=>v?new Date(v).toLocaleDateString('sw-TZ'):'—';
+  const state=v=>({open:'Liko wazi',awarded:'Nukuu imekubaliwa',closed:'Limefungwa',cancelled:'Limeghairiwa',expired:'Muda umeisha',pending:'Linasubiri',accepted:'Limekubaliwa',declined:'Limekataliwa',withdrawn:'Limeondolewa'}[v]||v||'');
+  const card=r=>'<article class="rfq-card"><div class="row"><h3>'+esc(r.product_name)+'</h3><span class="rfq-status">'+esc(state(r.status))+'</span></div>'
+    +'<div class="rfq-meta"><span>'+esc(r.category)+'</span><span>'+Number(r.quantity).toLocaleString('en-TZ')+' '+esc(r.unit)+'</span><span>'+esc(r.destination_region)+(r.destination_district?', '+esc(r.destination_district):'')+'</span></div>'
+    +(r.target_price_tzs?'<p>Bajeti: <b>'+money(r.target_price_tzs)+'</b></p>':'')+(r.specifications?'<p>'+esc(r.specifications)+'</p>':'')
+    +'<div class="rfq-meta"><span>Nukuu: '+Number(r.quote_count||0)+'</span><span>Inaisha: '+date(r.expires_at)+'</span></div>'
+    +'<div class="rfq-actions"><button type="button" class="btn line sm" data-rfq-open="'+esc(r.id)+'">Ona nukuu</button>'
+    +(r.status==='open'&&r.buyer_id!==me?.id?'<button type="button" class="btn orange sm" data-rfq-quote="'+esc(r.id)+'">Tuma bei</button>':'')+'</div></article>';
+  const browse=async()=>{
+    pressed('[data-rfq-tab]','rfqTab','browse');box.innerHTML='<p class="sub">Inapakia maombi...</p>';
+    try{const d=await api('/api/rfqs');box.innerHTML=d.requests.length?'<div class="rfq-list">'+d.requests.map(card).join('')+'</div>':emptyState('Hakuna ombi jipya','Rudi tena baadaye au chapisha ombi lako.','handshake')}
+    catch(e){box.innerHTML='<p class="msg">'+esc(e.message)+'</p>'}
+  };
+  const mine=async()=>{
+    if(!await needLogin())return;pressed('[data-rfq-tab]','rfqTab','mine');box.innerHTML='<p class="sub">Inapakia maombi yako...</p>';
+    try{const d=await api('/api/rfqs?mine=1');box.innerHTML=d.requests.length?'<div class="rfq-list">'+d.requests.map(card).join('')+'</div>':emptyState('Bado hujachapisha ombi','Tuma ombi jipya kwa fomu iliyo upande wa kushoto.','handshake')}
+    catch(e){box.innerHTML='<p class="msg">'+esc(e.message)+'</p>'}
+  };
+  const quotesMine=async()=>{
+    if(!await needLogin())return;pressed('[data-rfq-tab]','rfqTab','quotes');box.innerHTML='<p class="sub">Inapakia nukuu zako...</p>';
+    try{const d=await api('/api/my/rfq-quotes');box.innerHTML=d.quotes.length?'<div class="rfq-list">'+d.quotes.map(q=>'<article class="rfq-card"><h3>'+esc(q.product_name)+'</h3><p>'+Number(q.quantity).toLocaleString('en-TZ')+' '+esc(q.unit)+' · '+esc(q.destination_region)+'</p><p>Bidhaa: <b>'+esc(q.post_title)+'</b> · Bei: <b>'+money(q.unit_price_tzs)+'</b> / kipimo</p><p>Usafirishaji: '+money(q.delivery_fee_tzs)+' · Hali: '+esc(state(q.status))+' · Inaisha: '+date(q.valid_until)+'</p><button class="btn line sm" type="button" data-rfq-open="'+esc(q.rfq_id)+'">Ona ombi na nukuu</button></article>').join('')+'</div>':emptyState('Bado hujatuma nukuu','Chagua ombi jipya na tuma bei kwa bidhaa yako ya jumla.','handshake')}
+    catch(e){box.innerHTML='<p class="msg">'+esc(e.message)+'</p>'}
+  };
+  const showQuotes=async id=>{
+    if(!await needLogin())return;box.innerHTML='<p class="sub">Inapakia nukuu...</p>';
+    try{
+      const d=await api('/api/rfqs/'+encodeURIComponent(id)+'/quotes'),isBuyer=d.request.buyer_id===me?.id;
+      box.innerHTML='<div class="row"><div><h3>'+esc(d.request.product_name)+'</h3><p class="sub">Linganisha bei na masharti ya wauzaji.</p></div><button type="button" class="btn line sm" data-rfq-back="mine">Rudi</button></div>'
+      +(d.quotes.length?'<div class="rfq-list">'+d.quotes.map(q=>{
+        const canAccept=isBuyer&&q.status==='pending'&&new Date(q.valid_until).getTime()>Date.now();
+        return '<article class="rfq-card"><div class="row"><h3>'+esc(q.seller_name)+'</h3><span class="rfq-status">'+esc(state(q.status))+'</span></div>'
+        +'<p>Bidhaa: <b>'+esc(q.post_title)+'</b></p><p>Bei: <b>'+money(q.unit_price_tzs)+'</b> / '+esc(q.post_unit||d.request.unit)+' · MOQ: '+Number(q.minimum_order_qty||1)+'</p>'
+        +'<p>Usafirishaji: '+money(q.delivery_fee_tzs)+' · Siku: '+Number(q.delivery_days||0)+'</p>'+(q.notes?'<p>'+esc(q.notes)+'</p>':'')
+        +'<div class="rfq-meta"><span>Bei halali hadi: '+date(q.valid_until)+'</span></div>'
+        +(canAccept?'<button type="button" class="btn orange sm" data-rfq-accept="'+esc(q.id)+'" data-rfq-id="'+esc(id)+'">Kubali nukuu na unda oda</button>':'')+'</article>';
+      }).join('')+'</div>':emptyState('Bado hakuna nukuu','Nukuu za wauzaji zitaonekana hapa.','handshake'));
+    }catch(e){box.innerHTML='<p class="msg">'+esc(e.message)+'</p>'}
+  };
+  const quoteForm=async id=>{
+    if(!await needLogin())return;
+    try{
+      const products=(await getPosts()).filter(p=>p.businessId===me?.id&&p.allowWholesale);
+      if(!products.length){box.innerHTML=emptyState('Washa mauzo ya jumla kwanza','Chapisha tangazo jipya na chagua “Ruhusu oda za jumla”.','store','<a class="btn orange" href="/tangaza#weka">Washa mauzo ya jumla</a>');return}
+      box.innerHTML='<div class="row"><h3>Tuma nukuu</h3><button class="btn line sm" type="button" data-rfq-back="browse">Rudi</button></div>'
+      +'<form id="rfq-quote-form" class="rfq-quote-form"><label>Bidhaa yako<select name="postId" required>'+options(products.map(p=>[p.id,p.productTitle+' · MOQ '+(p.minimumOrderQty||1)]),'Chagua bidhaa')+'</select></label>'
+      +'<label>Bei kwa kila kipimo (TZS)<input name="unitPriceTzs" type="number" min="1" step="1" required></label>'
+      +'<div class="split two rfq-fields"><label>Siku za kuleta<input name="deliveryDays" type="number" min="0" max="365" value="7" required></label><label>Gharama ya usafirishaji (TZS)<input name="deliveryFeeTzs" type="number" min="0" value="0" required></label></div>'
+      +'<label>Nukuu iwe halali kwa<select name="validDays"><option value="7">Siku 7</option><option value="14">Siku 14</option><option value="30">Siku 30</option></select></label>'
+      +'<label>Masharti / maelezo<textarea name="notes" rows="3" maxlength="1500"></textarea></label><button class="btn orange">Tuma nukuu</button><p class="msg" role="status"></p></form>';
+      onSubmit($('#rfq-quote-form',box),async qf=>{
+        await api('/api/rfqs/'+encodeURIComponent(id)+'/quotes',{
+          postId:qf.elements.postId.value,unitPriceTzs:Number(qf.elements.unitPriceTzs.value),
+          deliveryDays:Number(qf.elements.deliveryDays.value),deliveryFeeTzs:Number(qf.elements.deliveryFeeTzs.value),
+          validDays:Number(qf.elements.validDays.value),notes:qf.elements.notes.value
+        });
+        toast('Nukuu yako imetumwa.');await quotesMine();
+      });
+    }catch(e){box.innerHTML='<p class="msg">'+esc(e.message)+'</p>'}
+  };
+  box.addEventListener('click',async e=>{
+    const open=e.target.closest('[data-rfq-open]');if(open){await showQuotes(open.dataset.rfqOpen);return}
+    const quote=e.target.closest('[data-rfq-quote]');if(quote){await quoteForm(quote.dataset.rfqQuote);return}
+    const accept=e.target.closest('[data-rfq-accept]');
+    if(accept){accept.disabled=true;try{await api('/api/rfqs/'+encodeURIComponent(accept.dataset.rfqId)+'/quotes/'+encodeURIComponent(accept.dataset.rfqAccept)+'/accept',{});toast('Nukuu imekubaliwa na oda imeundwa.');await showQuotes(accept.dataset.rfqId)}catch(error){toast(error.message);accept.disabled=false}return}
+    const back=e.target.closest('[data-rfq-back]');if(back){if(back.dataset.rfqBack==='mine')await mine();else await browse()}
+  });
+  $$('[data-rfq-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.rfqTab==='mine')mine();else if(b.dataset.rfqTab==='quotes')quotesMine();else browse()});
+  onSubmit(form,async()=>{
+    if(!await needLogin())return;
+    const d=await api('/api/rfqs',{
+      productName:f.what.value,category:f.kundi.value,quantity:Number(f.quantity.value),unit:f.unit.value,
+      specifications:f.specifications.value,targetPriceTzs:f.budget.value?Number(f.budget.value):null,
+      destinationRegion:f.region.value,destinationDistrict:f.district.value,
+      neededBy:f.neededBy.value||null,validDays:Number(f.validDays.value)
+    });
+    form.reset();toast('Ombi la bei limechapishwa.');pressed('[data-rfq-tab]','rfqTab','mine');
+    box.innerHTML='<div class="empty"><img src="'+img('handshake')+'" alt=""><h3>Ombi lako limechapishwa</h3><p>Wauzaji wanaweza sasa kukutumia nukuu.</p><button type="button" class="btn green" data-rfq-open="'+esc(d.request.id)+'">Tazama nukuu</button></div>';
+  });
+  await browse();
+},
 
 async tangaza(){const form=$('#post'),f=form.elements;f.category.innerHTML=options(CATS);
+  const wholesaleFields=$('#wholesale-fields'),syncWholesale=()=>{wholesaleFields.hidden=!f.allowWholesale.checked;};f.allowWholesale.addEventListener('change',syncWholesale);syncWholesale();
   const me=await getSession(),slots=(me?.availableImageSlots||0)+(me?.availableVideoSlots||0);
   const posts=await getPosts().catch(()=>[]),mine=me?posts.filter(p=>p.businessId===me.id):[];
   const at=!me?1:slots?3:mine.length?4:2;[1,2,3,4].forEach(i=>$('#g'+i).classList.toggle('on',i<=at));
@@ -113,7 +188,7 @@ async tangaza(){const form=$('#post'),f=form.elements;f.category.innerHTML=optio
   let preview='';
   form.addEventListener('input',e=>{$('#pv-title').textContent=f.productTitle.value||'Jina la bidhaa';$('#pv-price').textContent=money(f.priceTzs.value);if(e.target===f.file&&f.file.files[0]){URL.revokeObjectURL(preview);const file=f.file.files[0];preview=URL.createObjectURL(file);if(file.type.startsWith('video'))f.mediaType.value='video';else f.mediaType.value='image';$('#pv-media').innerHTML=file.type.startsWith('video')?'<video src="'+preview+'" muted autoplay loop playsinline></video>':'<img src="'+preview+'" alt="">'}});
   onSubmit(form,async()=>{if(!await needLogin())return;const file=f.file.files[0],video=f.mediaType.value==='video';if(file.size>(video?10:8)*1048576)throw new Error('Faili limezidi ukubwa unaoruhusiwa.');
-    const d=await api('/api/posts',{mediaType:f.mediaType.value,mediaUrl:await fileData(file),productTitle:f.productTitle.value,category:f.category.value,priceTzs:+f.priceTzs.value,unit:f.unit.value,caption:f.caption.value});location.assign('/p?id='+encodeURIComponent(d.post.id))});
+    const d=await api('/api/posts',{mediaType:f.mediaType.value,mediaUrl:await fileData(file),productTitle:f.productTitle.value,category:f.category.value,priceTzs:+f.priceTzs.value,unit:f.unit.value,caption:f.caption.value,allowWholesale:f.allowWholesale.checked,minimumOrderQty:f.allowWholesale.checked?Number(f.minimumOrderQty.value):1,quantityIncrement:f.allowWholesale.checked?Number(f.quantityIncrement.value):1});location.assign('/p?id='+encodeURIComponent(d.post.id))});
   const pf=$('#poster').elements,cv=$('canvas.poster'),x=cv.getContext('2d');let photo;
   const fit=(t,y,size,max=960)=>{do{x.font='800 '+size+'px "Plus Jakarta Sans",sans-serif';size-=2}while(x.measureText(t).width>max&&size>20);x.fillText(t,540,y)};
   const paint=()=>{const [a,b]=pf.theme.value.split(','),g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,1080,1080);x.fillStyle='#ffffff18';for(const [cx,cy,r] of [[960,130,260],[90,900,200]]){x.beginPath();x.arc(cx,cy,r,0,7);x.fill()}
@@ -123,7 +198,21 @@ async tangaza(){const form=$('#post'),f=form.elements;f.category.innerHTML=optio
   $('#poster').addEventListener('input',e=>{if(e.target===pf.photo&&pf.photo.files[0]){const i=new Image();i.onload=()=>{photo=i;paint()};i.src=URL.createObjectURL(pf.photo.files[0])}else paint()});
   onSubmit($('#poster'),async()=>{paint();const a=document.createElement('a');a.download='bango-soko.png';a.href=cv.toDataURL('image/png');a.click()});paint();document.fonts.ready.then(paint);
   onSubmit($('#ai'),async form=>{if(!await needLogin())return;$('#ai-out').textContent='Inaandika…';try{const d=await api('/api/ai/assistant',{prompt:'Andika maelezo mafupi ya tangazo kwa Kiswahili, bila kubuni bei wala sifa ambazo hazikutajwa: '+form.elements.what.value});$('#ai-out').textContent=d.reply}catch(x){$('#ai-out').textContent='';throw x}});
-  $('#stats').innerHTML=!me?'<p class="sub">Ingia kuona takwimu zako.</p>':!mine.length?'<p class="sub">Huna tangazo linaloendelea.</p>':'<div class="table-scroll"><table><tr><th>Tangazo</th><th>Mara lilivyoonekana</th><th>Waliopenda</th><th>Linaisha</th></tr>'+mine.map(p=>'<tr><td><a href="/p?id='+encodeURIComponent(p.id)+'">'+esc(p.productTitle)+'</a></td><td>'+p.impressions+'</td><td>'+p.likes+'</td><td>'+new Date(p.expiresAt).toLocaleDateString('sw-TZ')+'</td></tr>').join('')+'</table></div>';
+  $('#stats').innerHTML=!me?'<p class="sub">Ingia kuona takwimu zako.</p>':!mine.length?'<p class="sub">Huna tangazo linaloendelea.</p>':'<div class="table-scroll"><table><tr><th>Tangazo</th><th>Mara lilivyoonekana</th><th>Waliopenda</th><th>Linaisha</th><th>Mauzo ya jumla</th><th>Kiwango cha chini</th><th>Ongezeko</th><th></th></tr>'+mine.map(p=>'<tr><td><a href="/p?id='+encodeURIComponent(p.id)+'">'+esc(p.productTitle)+'</a></td><td>'+p.impressions+'</td><td>'+p.likes+'</td><td>'+new Date(p.expiresAt).toLocaleDateString('sw-TZ')+'</td><td><label><input type="checkbox" data-wholesale-enabled '+(p.allowWholesale?'checked':'')+'> Washa</label></td><td><input data-wholesale-min type="number" min="1" max="1000000" value="'+(p.minimumOrderQty||1)+'" aria-label="Kiasi cha chini"></td><td><input data-wholesale-increment type="number" min="1" max="1000000" value="'+(p.quantityIncrement||1)+'" aria-label="Ongezeko la oda"></td><td><button type="button" class="btn line sm" data-wholesale-save="'+esc(p.id)+'">Hifadhi</button></td></tr>').join('')+'</table></div>';
+  $('#stats').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-wholesale-save]');
+    if(!button)return;
+    const row=button.closest('tr'),enabled=row.querySelector('[data-wholesale-enabled]').checked;
+    const minimum=Number(row.querySelector('[data-wholesale-min]').value),increment=Number(row.querySelector('[data-wholesale-increment]').value);
+    button.disabled=true;
+    try{
+      const d=await api('/api/posts/'+encodeURIComponent(button.dataset.wholesaleSave)+'/wholesale',{
+        allowWholesale:enabled,minimumOrderQty:minimum,quantityIncrement:increment
+      },'PATCH');
+      toast(d.wholesale.enabled?'Mauzo ya jumla yamewashwa.':'Mauzo ya jumla yamezimwa.');
+    }catch(error){toast(error.message)}
+    finally{button.disabled=false}
+  });
   if(location.hash)$(location.hash)?.scrollIntoView()},
 
 async kikapu(){const me=await getSession(),box=$('#items'),form=$('#checkout'),f=form.elements;let posts;try{posts=await getPosts()}catch{return loadFail(box)}
