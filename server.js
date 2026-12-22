@@ -225,7 +225,7 @@ function addMonth(value){const s=new Date(value),m=s.getUTCMonth()+1,last=new Da
 function isSnippeUrl(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&(u.hostname==='snippe.me'||u.hostname.endsWith('.snippe.me'));}catch{return false;}}
 async function createSnippeSession(payment,pkg){
   const key=String(process.env.SNIPPE_LINK_KEY||'').trim();if(!key.startsWith('plk_'))throw new Error('SNIPPE_LINK_KEY_NOT_CONFIGURED');
-  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/#trader-studio',webhook_url:PUBLIC_URL+'/webhooks/snippe',
+  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/tangaza',webhook_url:PUBLIC_URL+'/webhooks/snippe',
     description:'SOKO Tanzania - '+pkg.name+' - '+payment.ref_code,metadata:{soko_payment_ref:payment.ref_code,soko_subscription_type:payment.package_id,source:'soko-tanzania'},expires_in:3600};
   let r;try{r=await fetch('https://api.snippe.sh/api/v1/sessions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}
   catch(e){throw new Error(e&&e.name==='TimeoutError'?'SNIPPE_SESSION_TIMEOUT':'SNIPPE_API_UNAVAILABLE');}
@@ -518,8 +518,9 @@ app.get('/health',asyncHandler(async(_req,res)=>{
   return res.json({ok:true,service:'soko-tanzania',database:'postgresql',databaseName:r.rows[0].database_name,databaseRole:r.rows[0].database_role,
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
-app.get('/storefront.css',(_req,res)=>{res.set('Cache-Control','public, max-age=300, must-revalidate');res.type('text/css').sendFile(path.join(__dirname,'storefront.css'));});
-app.get('/storefront.js',(_req,res)=>{res.set('Cache-Control','public, max-age=300, must-revalidate');res.type('application/javascript').sendFile(path.join(__dirname,'storefront.js'));});
+app.use('/site',express.static(path.join(__dirname,'site'),{maxAge:'5m'}));
+const SITE_PAGES=['bidhaa','p','maduka','duka','ombi','tangaza','kikapu','akaunti','msaada'];
+for(const name of SITE_PAGES)app.get('/'+name,(_req,res)=>res.sendFile(path.join(__dirname,'site',name+'.html')));
 app.get('/legacy.html',(_req,res)=>res.sendFile(path.join(__dirname,'legacy.html')));
 app.get('/assets/soko-commerce-refresh.css',(_req,res)=>{
   res.set('Cache-Control','public, max-age=300, must-revalidate');
@@ -546,7 +547,7 @@ app.get('/sitemap.xml',(_req,res)=>{
   const lastmod=new Date().toISOString().slice(0,10);
   const xml='<?xml version="1.0" encoding="UTF-8"?>'+
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-    '<url><loc>'+origin+'/</loc><lastmod>'+lastmod+'</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>'+
+    ['/','/bidhaa','/maduka','/ombi','/tangaza','/msaada'].map(p=>'<url><loc>'+origin+p+'</loc><lastmod>'+lastmod+'</lastmod><changefreq>daily</changefreq></url>').join('')+
     '</urlset>';
   res.set('Cache-Control','public, max-age=3600');
   return res.type('application/xml').send(xml);
