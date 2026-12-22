@@ -198,7 +198,21 @@ async tangaza(){const form=$('#post'),f=form.elements;f.category.innerHTML=optio
   $('#poster').addEventListener('input',e=>{if(e.target===pf.photo&&pf.photo.files[0]){const i=new Image();i.onload=()=>{photo=i;paint()};i.src=URL.createObjectURL(pf.photo.files[0])}else paint()});
   onSubmit($('#poster'),async()=>{paint();const a=document.createElement('a');a.download='bango-soko.png';a.href=cv.toDataURL('image/png');a.click()});paint();document.fonts.ready.then(paint);
   onSubmit($('#ai'),async form=>{if(!await needLogin())return;$('#ai-out').textContent='Inaandika…';try{const d=await api('/api/ai/assistant',{prompt:'Andika maelezo mafupi ya tangazo kwa Kiswahili, bila kubuni bei wala sifa ambazo hazikutajwa: '+form.elements.what.value});$('#ai-out').textContent=d.reply}catch(x){$('#ai-out').textContent='';throw x}});
-  $('#stats').innerHTML=!me?'<p class="sub">Ingia kuona takwimu zako.</p>':!mine.length?'<p class="sub">Huna tangazo linaloendelea.</p>':'<div class="table-scroll"><table><tr><th>Tangazo</th><th>Mara lilivyoonekana</th><th>Waliopenda</th><th>Linaisha</th></tr>'+mine.map(p=>'<tr><td><a href="/p?id='+encodeURIComponent(p.id)+'">'+esc(p.productTitle)+'</a></td><td>'+p.impressions+'</td><td>'+p.likes+'</td><td>'+new Date(p.expiresAt).toLocaleDateString('sw-TZ')+'</td></tr>').join('')+'</table></div>';
+  $('#stats').innerHTML=!me?'<p class="sub">Ingia kuona takwimu zako.</p>':!mine.length?'<p class="sub">Huna tangazo linaloendelea.</p>':'<div class="table-scroll"><table><tr><th>Tangazo</th><th>Mara lilivyoonekana</th><th>Waliopenda</th><th>Linaisha</th><th>Mauzo ya jumla</th><th>Kiwango cha chini</th><th>Ongezeko</th><th></th></tr>'+mine.map(p=>'<tr><td><a href="/p?id='+encodeURIComponent(p.id)+'">'+esc(p.productTitle)+'</a></td><td>'+p.impressions+'</td><td>'+p.likes+'</td><td>'+new Date(p.expiresAt).toLocaleDateString('sw-TZ')+'</td><td><label><input type="checkbox" data-wholesale-enabled '+(p.allowWholesale?'checked':'')+'> Washa</label></td><td><input data-wholesale-min type="number" min="1" max="1000000" value="'+(p.minimumOrderQty||1)+'" aria-label="Kiasi cha chini"></td><td><input data-wholesale-increment type="number" min="1" max="1000000" value="'+(p.quantityIncrement||1)+'" aria-label="Ongezeko la oda"></td><td><button type="button" class="btn line sm" data-wholesale-save="'+esc(p.id)+'">Hifadhi</button></td></tr>').join('')+'</table></div>';
+  $('#stats').addEventListener('click',async event=>{
+    const button=event.target.closest('[data-wholesale-save]');
+    if(!button)return;
+    const row=button.closest('tr'),enabled=row.querySelector('[data-wholesale-enabled]').checked;
+    const minimum=Number(row.querySelector('[data-wholesale-min]').value),increment=Number(row.querySelector('[data-wholesale-increment]').value);
+    button.disabled=true;
+    try{
+      const d=await api('/api/posts/'+encodeURIComponent(button.dataset.wholesaleSave)+'/wholesale',{
+        allowWholesale:enabled,minimumOrderQty:minimum,quantityIncrement:increment
+      },'PATCH');
+      toast(d.wholesale.enabled?'Mauzo ya jumla yamewashwa.':'Mauzo ya jumla yamezimwa.');
+    }catch(error){toast(error.message)}
+    finally{button.disabled=false}
+  });
   if(location.hash)$(location.hash)?.scrollIntoView()},
 
 async kikapu(){const me=await getSession(),box=$('#items'),form=$('#checkout'),f=form.elements;let posts;try{posts=await getPosts()}catch{return loadFail(box)}
