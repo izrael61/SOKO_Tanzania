@@ -136,7 +136,7 @@ async function accountPage(){
  const orderRows=orders.map(o=>'<div class="record-row"><div><strong>'+esc(o.title)+'</strong><small>'+esc(o.id)+' · '+dateLabel(o.created_at)+'</small></div><div style="text-align:right"><strong>'+money(o.total_tzs)+'</strong><small>'+esc(statusLabel(o.status))+'</small></div></div>').join('');
  const chats=conversations.map(c=>'<a class="record-row" href="'+url('messages/'+encodeURIComponent(c.id))+'"><span><strong>'+esc(c.subject||'Mazungumzo ya SOKO')+'</strong><small>'+esc(c.customer_name||c.trader_name||'Mteja')+'</small></span><span class="text-link">Fungua →</span></a>').join('');
  return '<div class="wrap"><div class="account-head"><div><span class="eyebrow">AKAUNTI YANGU</span><h1 style="font-size:31px">'+esc(currentUser.name)+'</h1><p>'+esc(currentUser.email||currentUser.phone)+' · '+esc(currentUser.accountType)+'</p></div><button class="btn btn-outline" data-logout>Toka</button></div>'+
- '<div class="account-grid"><nav class="surface account-nav"><a class="active" href="'+url('account')+'">Muhtasari</a><a href="#orders">Oda zangu</a><a href="#messages">Mazungumzo</a>'+(isSeller?'<a href="'+url('studio')+'">Trader Studio</a><a href="'+url('rfq')+'">Ombi la jumla</a>':'')+'</nav><div>'+
+ '<div class="account-grid"><nav class="surface account-nav"><a class="active" href="'+url('account')+'">Muhtasari</a><a href="#orders">Oda zangu</a><a href="#messages">Mazungumzo</a><a href="'+url('wishlist')+'">Vipendwa</a><a href="'+url('advertise')+'">Tangaza bidhaa</a>'+(isSeller?'<a href="'+url('studio')+'">Trader Studio</a><a href="'+url('rfq')+'">Ombi la jumla</a>':'')+'</nav><div>'+
  '<section class="surface account-panel"><h2 style="font-size:21px">Karibu kwenye SOKO</h2><p style="margin:7px 0 16px">Oda zako na mawasiliano yako yanapatikana hapa.</p><div class="how-grid"><div class="how-card"><span class="num">AKAUNTI</span><h3>'+esc(currentUser.accountType)+'</h3><p>'+esc(currentUser.phone||'Simu haijawekwa')+'</p></div><div class="how-card"><span class="num">USALAMA</span><h3>Imelindwa</h3><p>Sehemu binafsi zinafunguliwa baada ya kuingia.</p></div><div class="how-card"><span class="num">ENEO</span><h3>Tanzania</h3><p>Bei zinaonyeshwa kwa Shilingi za Tanzania.</p></div></div></section>'+
  '<section class="surface account-panel" id="orders" style="margin-top:15px"><h2 style="font-size:19px;margin-bottom:13px">Oda zangu</h2><div class="record-list">'+(orderRows||emptyState('Bado hakuna oda','Bidhaa utakazoagiza zitaonekana hapa.'))+'</div></section>'+
  '<section class="surface account-panel" id="messages" style="margin-top:15px"><h2 style="font-size:19px;margin-bottom:13px">Mazungumzo</h2><div class="record-list">'+(chats||emptyState('Hakuna mazungumzo bado','Fungua bidhaa na utume swali kwa muuzaji.'))+'</div></section>'+
@@ -237,6 +237,24 @@ async function render(){
  }catch(error){content='<div class="wrap section">'+emptyState('Ukurasa haujapakia',esc(error.message||'Jaribu tena.'),'<button class="btn btn-primary" onclick="location.reload()">Jaribu tena</button>')+'</div>';}
  root.innerHTML=header()+'<main id="main-content">'+content+'</main>'+footer()+'<div id="toast-region" aria-live="polite" aria-atomic="true"></div>';
  if(route==='shop')activateShopFilters();
+ if(route==='advertise'){
+  const form=document.getElementById('advertise-form');
+  if(form)form.elements.file.addEventListener('change',()=>{
+   const file=form.elements.file.files[0],preview=document.getElementById('ad-preview');if(!file||!preview)return;
+   const reader=new FileReader();
+   reader.onload=()=>{
+    preview.replaceChildren();
+    const label=document.createElement('span');label.className='eyebrow';label.textContent='MUONEKANO WA TANGAZO';preview.append(label);
+    const frame=document.createElement('div');frame.className='ad-preview-card';
+    const media=document.createElement(file.type.startsWith('video/')?'video':'img');media.src=String(reader.result||'');
+    if(media.tagName==='VIDEO'){media.controls=true;media.muted=true;}else media.alt='Muonekano wa tangazo';
+    frame.append(media);preview.append(frame);
+    const title=document.createElement('strong');title.textContent=form.elements.productTitle.value||'Jina la bidhaa';preview.append(title);
+    const p=document.createElement('p');p.textContent=money(form.elements.priceTzs.value)+' · '+form.elements.category.value;preview.append(p);
+   };
+   reader.readAsDataURL(file);
+  });
+ }
  if(route==='studio'&&currentUser&&['retailer','wholesaler'].includes(currentUser.accountType))await initStudio(document.getElementById('studio-root'),currentUser,toast);
 }
 root.addEventListener('click',async event=>{
