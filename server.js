@@ -554,7 +554,13 @@ app.get('/health',asyncHandler(async(_req,res)=>{
 app.use('/site',express.static(path.join(__dirname,'site'),{maxAge:'5m'}));
 const SITE_PAGES=['bidhaa','p','maduka','duka','ombi','tangaza','kikapu','akaunti','msaada'];
 for(const name of SITE_PAGES)app.get('/'+name,(_req,res)=>res.sendFile(path.join(__dirname,'site',name+'.html')));
-app.get('/legacy.html',(_req,res)=>res.sendFile(path.join(__dirname,'legacy.html')));
+app.get('/legacy.html',asyncHandler(async(req,res)=>{
+  const trader=await getTrader(req);
+  if(!trader)return res.redirect(302,'/akaunti?rudi='+encodeURIComponent('/akaunti?tab=studio'));
+  if(!['retailer','wholesaler'].includes(String(trader.account_type||'').toLowerCase()))return res.status(403).type('text/plain').send('Trader Studio inapatikana kwa akaunti za biashara zilizoingia pekee.');
+  if(req.query.embed!=='studio')return res.redirect(302,'/akaunti?tab=studio');
+  return res.sendFile(path.join(__dirname,'legacy.html'));
+}));
 app.get('/assets/soko-commerce-refresh.css',(_req,res)=>{
   res.set('Cache-Control','public, max-age=300, must-revalidate');
   res.type('text/css').sendFile(path.join(__dirname,'assets','soko-commerce-refresh.css'));
