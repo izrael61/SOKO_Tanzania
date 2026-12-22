@@ -221,7 +221,7 @@ app.post('/api/auth/logout',asyncHandler(async(req,res)=>{
 function isSnippeUrl(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&(u.hostname==='snippe.me'||u.hostname.endsWith('.snippe.me'));}catch{return false;}}
 async function createSnippeSession(payment,pkg){
   const key=String(process.env.SNIPPE_LINK_KEY||'').trim();if(!key.startsWith('plk_'))throw new Error('SNIPPE_LINK_KEY_NOT_CONFIGURED');
-  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/tangaza',webhook_url:PUBLIC_URL+'/webhooks/snippe',
+  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/rebuild/advertise?payment='+encodeURIComponent(payment.ref_code),webhook_url:PUBLIC_URL+'/webhooks/snippe',
     description:'SOKO Tanzania - '+pkg.name+' - '+payment.ref_code,metadata:{soko_payment_ref:payment.ref_code,soko_subscription_type:payment.package_id,source:'soko-tanzania'},expires_in:3600};
   let r;try{r=await fetch('https://api.snippe.sh/api/v1/sessions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}
   catch(e){throw new Error(e&&e.name==='TimeoutError'?'SNIPPE_SESSION_TIMEOUT':'SNIPPE_API_UNAVAILABLE');}
