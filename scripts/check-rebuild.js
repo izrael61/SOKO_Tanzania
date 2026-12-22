@@ -32,6 +32,13 @@ assert.ok(app.includes('category-filters'), 'shopping view must contain the cate
 assert.ok(app.includes('/api/orders'), 'new app must use the existing marketplace order API');
 assert.ok(app.includes('/api/conversations'), 'new app must use the existing messages API');
 assert.ok(app.includes('/api/rfqs'), 'new app must use the existing wholesale request API');
+assert.ok(app.includes('/api/payments/initiate'), 'new app must retain Snippe advertising payment initiation');
+assert.ok(app.includes('IMAGE_MONTHLY') && app.includes('VIDEO_MONTHLY') && app.includes('COMBO_MONTHLY'), 'new app must expose the three existing ad packages');
+assert.ok(app.includes('/api/advertising/subscriptions'), 'new app must read existing ad subscription slots');
+assert.ok(app.includes('/api/posts/') && app.includes('/like'), 'new app must use existing product like API');
+assert.ok(app.includes('/comments'), 'new app must use existing product comment API');
+assert.ok(app.includes('soko:wish'), 'wishlist must persist using the existing SOKO key');
+assert.ok(app.includes("route==='advertise'") && app.includes("route==='wishlist'"), 'advertising and wishlist views must be registered');
 
 assert.ok(studio.includes('/api/studio/summary'), 'Trader Studio must use the existing summary API');
 assert.ok(studio.includes('/api/studio/records'), 'Trader Studio must use the existing business records API');
