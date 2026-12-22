@@ -206,6 +206,15 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
+
+<style id="soko-studio-embed-style">
+html.soko-studio-embed,html.soko-studio-embed body{margin:0!important;padding:0!important;min-width:0!important;background:#f4f7f5!important;overflow-x:hidden!important}
+html.soko-studio-embed header,html.soko-studio-embed .soko-category-strip,html.soko-studio-embed #view-home,html.soko-studio-embed #view-shop,html.soko-studio-embed #soko-mobile-dock,html.soko-studio-embed footer,html.soko-studio-embed #cookie-banner,html.soko-studio-embed #toast-container{display:none!important}
+html.soko-studio-embed #main-content{min-height:0!important;margin:0!important;padding:0!important}
+html.soko-studio-embed #view-traders{display:block!important;visibility:visible!important;padding:0!important;margin:0!important}
+html.soko-studio-embed #view-traders>div{max-width:none!important;margin:0!important;padding:0!important}
+html.soko-studio-embed .soko-studio-shell{border-radius:0!important;border:0!important;box-shadow:none!important;min-height:100vh!important}
+</style>
 </head>
 
 <body class="font-sans antialiased selection:bg-soko-tangerine selection:text-white overflow-x-hidden">
@@ -2830,5 +2839,16 @@
       syncDock();
     })();
   </script>
+
+<script>
+(function(){
+  if(new URLSearchParams(location.search).get('embed')!=='studio')return;
+  document.documentElement.classList.add('soko-studio-embed');
+  const send=function(){try{window.parent.postMessage({type:'soko-studio-resize',height:Math.ceil(document.documentElement.scrollHeight)},location.origin)}catch(e){}};
+  const watch=function(){if(window.ResizeObserver&&document.body)new ResizeObserver(send).observe(document.body);send();[150,500,1200,2500].forEach(function(ms){setTimeout(send,ms)})};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
+  window.addEventListener('load',send);window.addEventListener('resize',send);
+})();
+</script>
 </body>
 </html>
