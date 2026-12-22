@@ -221,7 +221,7 @@ app.post('/api/auth/logout',asyncHandler(async(req,res)=>{
 function isSnippeUrl(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&(u.hostname==='snippe.me'||u.hostname.endsWith('.snippe.me'));}catch{return false;}}
 async function createSnippeSession(payment,pkg){
   const key=String(process.env.SNIPPE_LINK_KEY||'').trim();if(!key.startsWith('plk_'))throw new Error('SNIPPE_LINK_KEY_NOT_CONFIGURED');
-  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/tangaza',webhook_url:PUBLIC_URL+'/webhooks/snippe',
+  const body={amount:pkg.amountTzs,currency:'TZS',allowed_methods:['mobile_money'],redirect_url:PUBLIC_URL+'/rebuild/advertise?payment='+encodeURIComponent(payment.ref_code),webhook_url:PUBLIC_URL+'/webhooks/snippe',
     description:'SOKO Tanzania - '+pkg.name+' - '+payment.ref_code,metadata:{soko_payment_ref:payment.ref_code,soko_subscription_type:payment.package_id,source:'soko-tanzania'},expires_in:3600};
   let r;try{r=await fetch('https://api.snippe.sh/api/v1/sessions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});}
   catch(e){throw new Error(e&&e.name==='TimeoutError'?'SNIPPE_SESSION_TIMEOUT':'SNIPPE_API_UNAVAILABLE');}
@@ -551,6 +551,14 @@ app.get('/health',asyncHandler(async(_req,res)=>{
   return res.json({ok:true,service:'soko-tanzania',database:'postgresql',databaseName:r.rows[0].database_name,databaseRole:r.rows[0].database_role,
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),aiGatewayConfigured:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
+app.use('/rebuild',express.static(path.join(__dirname,'rebuild'),{maxAge:'5m'}));
+app.get(/^\/rebuild\/studio(?:\/.*)?$/,asyncHandler(async(req,res)=>{
+  const trader=await getTrader(req);
+  if(!trader)return res.redirect('/rebuild/account');
+  if(!['retailer','wholesaler'].includes(String(trader.account_type||'').toLowerCase()))return res.status(403).send('Trader Studio inapatikana kwa akaunti za biashara pekee.');
+  return res.sendFile(path.join(__dirname,'rebuild','index.html'));
+}));
+app.get(/^\/rebuild(?:\/.*)?$/,(_req,res)=>res.sendFile(path.join(__dirname,'rebuild','index.html')));
 app.use('/site',express.static(path.join(__dirname,'site'),{maxAge:'5m'}));
 const SITE_PAGES=['bidhaa','p','maduka','duka','ombi','tangaza','kikapu','akaunti','msaada'];
 for(const name of SITE_PAGES)app.get('/'+name,(_req,res)=>res.sendFile(path.join(__dirname,'site',name+'.html')));
