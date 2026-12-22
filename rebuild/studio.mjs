@@ -4,6 +4,7 @@ const TYPES = [
   ['dashboard','Muhtasari'],
   ['orders','Oda za SOKO'],
   ['product','Bidhaa na stoo'],
+  ['stock','Historia ya stock'],
   ['sale','Mauzo / POS'],
   ['customer','Wateja'],
   ['invoice','Invoices'],
@@ -21,9 +22,11 @@ const TYPES = [
 ];
 const TYPE_NAMES={product:'Bidhaa',customer:'Wateja',supplier:'Suppliers',branch:'Matawi',employee:'Timu',sale:'Mauzo',purchase:'Manunuzi',invoice:'Invoices',delivery:'Uwasilishaji',expense:'Matumizi',income:'Mapato',promotion:'Matangazo'};
 const nextStatus={'Oda Imetumwa Dukani':'Inashughulikiwa','Inashughulikiwa':'Imetumwa','Imetumwa':'Imepokelewa'};
+const statusLabel=value=>({'Oda Imetumwa Dukani':'Oda mpya','Inashughulikiwa':'Inashughulikiwa','Imetumwa':'Imetumwa','Imepokelewa':'Imepokelewa','Imeghairiwa':'Imeghairiwa'}[value]||value||'—');
 let selected='dashboard',cache={},summary=null,orders=[],posts=[];
 
 const field=(name,label,type='text',opts={})=>{
+ if(type&&typeof type==='object'){opts=type;type='text';}
  const required=opts.required===false?'':' required';
  const attrs=(opts.attrs||'');
  if(type==='select')return '<label class="field"><span>'+label+'</span><select name="'+name+'"'+required+attrs+'>'+(opts.options||[]).map(x=>'<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>').join('')+'</select></label>';
@@ -66,7 +69,11 @@ function selectedData(type,record){
 }
 function recordRows(type,records){
  if(!records.length)return '<div class="empty-state"><h3>Bado hakuna '+esc(TYPE_NAMES[type]||'rekodi')+'</h3><p>Rekodi mpya utakazoongeza zitaonekana hapa.</p></div>';
- return '<div class="record-list">'+records.map(r=>'<div class="record-row"><div><strong>'+esc(r.data?.name||r.data?.title||r.data?.productName||r.data?.saleNo||r.data?.invoiceNo||r.data?.purchaseNo||r.data?.category||r.id)+'</strong><small>'+esc(r.id)+' · '+dateLabel(r.createdAt)+'</small><div class="record-attributes">'+selectedData(type,r)+'</div></div><span class="status-pill">'+esc(r.data?.status||r.data?.paymentStatus||'Haiwekwa')+'</span></div>').join('')+'</div>';
+ return '<div class="record-list">'+records.map(r=>{
+  const d=r.data||{},financial=['sale','purchase','invoice'].includes(type),balance=Math.max(0,Number(d.totalTzs||0)-Number(d.paidTzs||0));
+  const payment=financial&&balance>0?'<form class="studio-payment" data-payment-id="'+esc(r.id)+'"><input name="amountTzs" type="number" min="1" max="'+balance+'" placeholder="Malipo (TZS)" required><select name="paymentMethod"><option value="cash">Taslimu</option><option value="mobile_money">Mobile money</option><option value="bank">Benki</option><option value="other">Nyingine</option></select><button class="btn btn-outline btn-small">Rekodi malipo</button><p class="form-message"></p></form>':'';
+  return '<div class="record-row"><div><strong>'+esc(d.name||d.title||d.productName||d.saleNo||d.invoiceNo||d.purchaseNo||d.category||r.id)+'</strong><small>'+esc(r.id)+' · '+dateLabel(r.createdAt)+'</small><div class="record-attributes">'+selectedData(type,r)+'</div>'+payment+'</div><span class="status-pill">'+esc(d.status||d.paymentStatus||'Haiwekwa')+'</span></div>';
+ }).join('')+'</div>';
 }
 function kpi(label,value){return '<div class="kpi"><small>'+label+'</small><strong>'+value+'</strong></div>';}
 function dashboardHtml(){
@@ -147,7 +154,7 @@ export async function initStudio(root,user,toast){
    if(tab==='ai'){main.innerHTML='<section class="surface studio-module"><div class="studio-module-head"><h2>SOKO AI Business Assistant</h2><span class="status-pill">Msaidizi wa biashara</span></div><div class="studio-ai"><p>Uliza kuhusu taarifa zako za biashara, stock, mauzo na hatua za uendeshaji. Jibu hutegemea data iliyopo kwenye akaunti yako.</p><form id="studio-ai-form" style="margin-top:12px"><label class="field"><span>Swali lako</span><textarea name="prompt" required placeholder="Ni bidhaa zipi zinakaribia kuisha?"></textarea></label><button class="btn btn-primary" style="margin-top:10px">Uliza SOKO AI</button><p class="form-message"></p></form><div id="studio-ai-answer"></div></div></section>';return;}
    if(tab==='wholesale'){main.innerHTML=wholesaleModule();cache.posts=await api('/api/posts/public').then(x=>x.posts||[]).catch(()=>[]);await loadRfq(main.querySelector('#rfq-results'));return;}
    if(tab==='notifications'){const data=await api('/api/studio/notifications?limit=40');main.innerHTML=notificationsModule(data.notifications||[]);return;}
-   if(tab==='stock'){return;}
+   if(tab==='stock'){const data=await api('/api/studio/stock-movements');const rows=data.movements||[];main.innerHTML='<section class="surface studio-module"><div class="studio-module-head"><h2>Historia ya stock</h2><span class="status-pill">'+rows.length+' mabadiliko</span></div>'+(rows.length?'<div class="studio-table-wrap"><table class="studio-table"><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Aina</th><th>Mabadiliko</th><th>Stock baada</th><th>Rejea</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+dateLabel(x.created_at)+'</td><td>'+esc(x.product_name)+'</td><td>'+esc(x.movement_type)+'</td><td>'+esc(x.quantity_change)+'</td><td>'+esc(x.quantity_after)+'</td><td>'+esc(x.reference_id||x.note||'—')+'</td></tr>').join('')+'</tbody></table></div>':emptyState('Hakuna mabadiliko ya stock','Mauzo, manunuzi na marekebisho yataonekana hapa.'))+'</section>';return;}
    const [data,products,customers,suppliers]=await Promise.all([
     api('/api/studio/records?type='+encodeURIComponent(tab)+'&limit=250'),
     ['sale','purchase','invoice','product'].includes(tab)?api('/api/studio/records?type=product&limit=250').then(x=>x.records||[]):Promise.resolve([]),
@@ -158,7 +165,7 @@ export async function initStudio(root,user,toast){
    const related={customers,suppliers};
    main.innerHTML=recordModule(tab,cache[tab],products,related);
    if(tab==='product')main.insertAdjacentHTML('beforeend','<section class="surface studio-module"><div class="studio-module-head"><h2>Mabadiliko ya stock</h2><span class="status-pill">Rekodi ya hesabu</span></div><div class="record-list">'+cache.product.map(p=>'<form class="record-row" data-stock-form="'+esc(p.id)+'"><div><strong>'+esc(p.data.name)+'</strong><small>Stock: '+esc(p.data.stockQty)+' · Reorder: '+esc(p.data.reorderLevel)+'</small></div><div style="display:flex;gap:6px;align-items:center"><input name="quantityChange" class="input" style="width:100px" type="number" step="0.001" required placeholder="+ / −"><button class="btn btn-outline btn-small">Badili</button></div><p class="form-message"></p></form>').join('')+'</div><p class="subtle-note">Stock haisogezwi kwa kubadilisha namba tu. Kila marekebisho huandikwa kwenye historia ya stock.</p></section>');
-   if(tab==='sale'||tab==='purchase'||tab==='invoice')main.insertAdjacentHTML('beforeend','<section class="surface studio-module"><div class="studio-module-head"><h2>Rekodi za sasa</h2><span class="status-pill">'+cache[tab].length+'</span></div>'+recordRows(tab,cache[tab])+'</section>');
+   if(tab==='employee')main.insertAdjacentHTML('afterbegin','<div class="notice">Hapa unasimamia taarifa na jukumu la mfanyakazi. Uwezo wa mfanyakazi kuingia kwa akaunti yake tofauti haujawezeshwa kwenye backend ya sasa.</div>');
   }catch(error){main.innerHTML='<div class="notice error">'+esc(error.message)+'</div>';}
  };
  root.addEventListener('click',async event=>{
@@ -173,7 +180,8 @@ export async function initStudio(root,user,toast){
   const type=form.dataset.recordForm;
   const stockId=form.dataset.stockForm;
   const quoteId=form.dataset.quoteForm;
-  if(!type&&!stockId&&!quoteId&&form.id!=='studio-ai-form')return;
+  const paymentId=form.dataset.paymentId;
+  if(!type&&!stockId&&!quoteId&&!paymentId&&form.id!=='studio-ai-form')return;
   event.preventDefault();
   const btn=form.querySelector('button[type=submit],button:not([type])'),msg=form.querySelector('.form-message');
   const show=(text,error=false)=>{if(msg){msg.className='form-message'+(error?' notice error':' notice');msg.textContent=text;}else toast(text,error);};
@@ -204,6 +212,10 @@ export async function initStudio(root,user,toast){
     const data={...values,unitPriceTzs:Number(values.unitPriceTzs),deliveryDays:Number(values.deliveryDays||7),deliveryFeeTzs:Number(values.deliveryFeeTzs||0),validDays:Number(values.validDays||7)};
     await api('/api/rfqs/'+encodeURIComponent(quoteId)+'/quotes',data);
     show('Nukuu imetumwa.');form.reset();return;
+   }
+   if(paymentId){
+    await api('/api/studio/records/'+encodeURIComponent(paymentId)+'/payments',{amountTzs:Number(values.amountTzs),paymentMethod:values.paymentMethod});
+    toast('Malipo yamehifadhiwa na salio limesasishwa.');await load(selected);return;
    }
    if(form.id==='studio-ai-form'){
     const result=await api('/api/studio/ai/assistant',{prompt:values.prompt});
