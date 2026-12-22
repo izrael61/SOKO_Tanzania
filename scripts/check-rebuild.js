@@ -45,6 +45,7 @@ assert.ok(studio.includes('/api/studio/records'), 'Trader Studio must use the ex
 assert.ok(studio.includes('/stock-adjustments'), 'stock adjustments must use the audited stock movement API');
 assert.ok(studio.includes('/api/studio/ai/assistant'), 'Trader Studio must call the existing SOKO AI API');
 assert.ok(api.includes("credentials:'same-origin'"), 'authenticated same-origin cookies must be sent');
-assert.ok(api.includes("localStorage.getItem('soko:cart')"), 'only the shopping cart should persist in local storage');
+assert.ok(api.includes("localStorage.getItem('soko:cart')"), 'shopping cart state must persist locally');
+assert.ok(server.includes("/rebuild/advertise?payment="), 'Snippe must return sellers to the new advertising page');
 
 console.log('SOKO rebuild shell, route protection integration and API contracts: OK');
