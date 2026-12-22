@@ -37,7 +37,7 @@ assert.ok(app.includes('IMAGE_MONTHLY') && app.includes('VIDEO_MONTHLY') && app.
 assert.ok(app.includes('/api/advertising/subscriptions'), 'new app must read existing ad subscription slots');
 assert.ok(app.includes('/api/posts/') && app.includes('/like'), 'new app must use existing product like API');
 assert.ok(app.includes('/comments'), 'new app must use existing product comment API');
-assert.ok(app.includes('soko:wish'), 'wishlist must persist using the existing SOKO key');
+assert.ok(api.includes('soko:wish'), 'wishlist must persist using the existing SOKO key');
 assert.ok(app.includes("route==='advertise'") && app.includes("route==='wishlist'"), 'advertising and wishlist views must be registered');
 
 assert.ok(studio.includes('/api/studio/summary'), 'Trader Studio must use the existing summary API');
