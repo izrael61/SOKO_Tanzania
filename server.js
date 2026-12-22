@@ -10,6 +10,7 @@ const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const { registerStudioRoutes } = require('./lib/studio');
 const { recordMarketplaceOrderCreated, linkMarketplacePostToInventory, dispatchMarketplaceOrder, completeMarketplaceOrder, recordMarketplaceInquiry, transitionError, STATUS } = require('./lib/studio-automation');
 const {resolveGatewayChatModel,formatGatewayCompletionFailure}=require('./lib/ai-gateway');
+const {PACKAGES,addMonth,getSnippePaymentReference,getSnippeSessionReference,getSnippeProviderReference,getSnippeEventId,getSnippeAmount,isSupportedSnippeEvent}=require('./lib/ad-billing');
 
 const app = express();
 app.disable('x-powered-by');
@@ -61,11 +62,6 @@ app.use((req,res,next)=>{
 });
 
 const asyncHandler = fn => (req,res,next) => Promise.resolve(fn(req,res,next)).catch(next);
-const PACKAGES = Object.freeze({
-  IMAGE_MONTHLY:{amountTzs:5000,imageCount:1,videoCount:0,videoMinutes:0,name:'Usajili wa Picha 1'},
-  VIDEO_MONTHLY:{amountTzs:30000,imageCount:0,videoCount:1,videoMinutes:1,name:'Usajili wa Video 1 (Dakika 1)'},
-  COMBO_MONTHLY:{amountTzs:35000,imageCount:1,videoCount:1,videoMinutes:1,name:'Usajili wa Picha 1 + Video 1 (Dakika 1)'}
-});
 const REGIONS = new Set(['Dar es Salaam','Dodoma','Arusha','Mwanza','Mbeya','Zanzibar','Morogoro','Kilimanjaro','Tanga','Iringa','Kagera','Geita','Kigoma','Lindi','Manyara','Mara','Mtwara','Njombe','Pwani','Rukwa','Ruvuma','Shinyanga','Simiyu','Singida','Songwe','Tabora','Katavi']);
 const INDUSTRIES = new Set(['Fashion & Footwear','Phones & Electronics','Vehicles & Motors','Food & Agribusiness','Home & Living','Beauty & Cosmetics','Education & Books','Health & Medical','Construction & Hardware','Services & Real Estate','Sports & Kids']);
 
@@ -221,7 +217,6 @@ app.post('/api/auth/logout',asyncHandler(async(req,res)=>{
   res.setHeader('Set-Cookie','soko_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'+(NODE_ENV==='production'?'; Secure':''));return res.json({ok:true});
 }));
 
-function addMonth(value){const s=new Date(value),m=s.getUTCMonth()+1,last=new Date(Date.UTC(s.getUTCFullYear(),m+1,0)).getUTCDate();return new Date(Date.UTC(s.getUTCFullYear(),m,Math.min(s.getUTCDate(),last),s.getUTCHours(),s.getUTCMinutes(),s.getUTCSeconds(),s.getUTCMilliseconds())).toISOString();}
 function isSnippeUrl(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&(u.hostname==='snippe.me'||u.hostname.endsWith('.snippe.me'));}catch{return false;}}
 async function createSnippeSession(payment,pkg){
   const key=String(process.env.SNIPPE_LINK_KEY||'').trim();if(!key.startsWith('plk_'))throw new Error('SNIPPE_LINK_KEY_NOT_CONFIGURED');
@@ -241,7 +236,10 @@ function verifyWebhook(req){
   if(Math.abs(Math.floor(Date.now()/1000)-Number(ts))>300)throw new Error('WEBHOOK_TIMESTAMP_OUT_OF_RANGE');
   const expected=crypto.createHmac('sha256',secret).update(ts+'.'+req.rawBody.toString('utf8')).digest('hex');
   if(!/^[a-f0-9]{64}$/i.test(sig)||!crypto.timingSafeEqual(Buffer.from(sig,'hex'),Buffer.from(expected,'hex')))throw new Error('INVALID_WEBHOOK_SIGNATURE');
-  return JSON.parse(req.rawBody.toString('utf8'));
+  const event=JSON.parse(req.rawBody.toString('utf8'));
+  const headerType=String(req.headers['x-webhook-event']||'').trim();
+  if(headerType && headerType!==String(event.type||''))throw new Error('WEBHOOK_EVENT_TYPE_MISMATCH');
+  return event;
 }
 async function grantAd(client,traderId,payment,completedAt){
   const pkg=PACKAGES[payment.package_id];if(!pkg)throw new Error('PAYMENT_SUBSCRIPTION_PACKAGE_NOT_FOUND');
@@ -252,22 +250,39 @@ async function grantAd(client,traderId,payment,completedAt){
   await client.query('UPDATE public.traders SET ad_access_paid=1,ad_plan_name=$1,ad_expires_at=$2 WHERE id=$3',[pkg.name,expires,traderId]);
 }
 async function applyWebhook(event,raw){
-  const eventId=String(event.id||crypto.createHash('sha256').update(raw).digest('hex')),type=String(event.type||''),data=event.data||{};
-  if(!['payment.completed','payment.failed','payment.voided','payment.expired'].includes(type))return {ignored:true};
-  const meta=data.metadata||{},urlMeta=meta.url_metadata||{},ownRef=String(meta.soko_payment_ref||urlMeta.soko_payment_ref||data.external_reference||''),session=String(data.session_reference||''),providerRef=String(data.reference||'');
+  const eventId=getSnippeEventId(event,raw),type=String(event.type||''),data=event.data||{};
+  if(!isSupportedSnippeEvent(type))return {ignored:true};
+  const ownRef=getSnippePaymentReference(data),session=getSnippeSessionReference(data),providerRef=getSnippeProviderReference(data);
   return transaction(async(c)=>{
-    const p=(await c.query('SELECT * FROM public.soko_payments WHERE ref_code=$1 OR provider_reference=$2 OR provider_payment_reference=$3 LIMIT 1 FOR UPDATE',[ownRef||'__none__',session||'__none__',providerRef||'__none__'])).rows[0];
-    if(!p)throw new Error('PAYMENT_REFERENCE_NOT_FOUND');if(ownRef&&ownRef!==p.ref_code)throw new Error('PAYMENT_REFERENCE_MISMATCH');
-    if((await c.query('SELECT 1 FROM public.snippe_webhook_events WHERE event_id=$1',[eventId])).rows.length)return {duplicate:true,refCode:p.ref_code};
-    const amount=data.amount&&typeof data.amount==='object'?Number(data.amount.value):Number(data.amount);
-    const currency=data.amount&&typeof data.amount==='object'?String(data.amount.currency||''):String(data.currency||'');
-    const matches=Number.isSafeInteger(amount)&&amount===Number(p.amount_tzs)&&currency==='TZS';
+    let p=null;
+    if(ownRef)p=(await c.query('SELECT * FROM public.soko_payments WHERE ref_code=$1 FOR UPDATE',[ownRef])).rows[0]||null;
+    else if(session)p=(await c.query("SELECT * FROM public.soko_payments WHERE provider='snippe' AND provider_reference=$1 FOR UPDATE",[session])).rows[0]||null;
+    else if(providerRef){
+      p=(await c.query("SELECT * FROM public.soko_payments WHERE provider='snippe' AND provider_payment_reference=$1 FOR UPDATE",[providerRef])).rows[0]||null;
+      if(!p)p=(await c.query("SELECT * FROM public.soko_payments WHERE provider='snippe' AND provider_reference=$1 FOR UPDATE",[providerRef])).rows[0]||null;
+    }
+    if(!p)throw new Error('PAYMENT_REFERENCE_NOT_FOUND');
+    if(p.provider!=='snippe')throw new Error('PAYMENT_PROVIDER_MISMATCH');
     const hash=crypto.createHash('sha256').update(raw).digest('hex');
-    await c.query('INSERT INTO public.snippe_webhook_events(event_id,event_type,payment_ref,payload_sha256) VALUES($1,$2,$3,$4)',[eventId,type,p.ref_code,hash]);
+    const recorded=await c.query('INSERT INTO public.snippe_webhook_events(event_id,event_type,payment_ref,payload_sha256) VALUES($1,$2,$3,$4) ON CONFLICT(event_id) DO NOTHING RETURNING event_id',[eventId,type,p.ref_code,hash]);
+    if(!recorded.rows.length)return {duplicate:true,refCode:p.ref_code};
+    const {amount,currency}=getSnippeAmount(data),matches=Number.isSafeInteger(amount)&&amount===Number(p.amount_tzs)&&currency==='TZS';
     if(type==='payment.completed'){
-      if(!matches){await c.query("INSERT INTO public.snippe_payment_exceptions(event_id,payment_ref,expected_amount_tzs,received_amount_tzs,received_currency) VALUES($1,$2,$3,$4,$5)",[eventId,p.ref_code,p.amount_tzs,Number.isSafeInteger(amount)?amount:null,currency]);await c.query('UPDATE public.snippe_webhook_events SET processed_at=now() WHERE event_id=$1',[eventId]).catch(()=>{});return {refCode:p.ref_code,status:'AMOUNT_MISMATCH'};}
-      if(p.status!=='SUCCESS'){await c.query("UPDATE public.soko_payments SET status='SUCCESS',provider_payment_reference=$1,confirmed_at=now() WHERE ref_code=$2",[providerRef||null,p.ref_code]);await grantAd(c,p.trader_id,p,data.completed_at||event.created_at||null);}
-    }else if(p.status==='PENDING'){await c.query('UPDATE public.soko_payments SET status=$1,provider_payment_reference=COALESCE($2,provider_payment_reference) WHERE ref_code=$3',[type==='payment.voided'?'CANCELLED':'FAILED',providerRef||null,p.ref_code]);}
+      if(!matches){
+        await c.query("INSERT INTO public.snippe_payment_exceptions(event_id,payment_ref,expected_amount_tzs,received_amount_tzs,received_currency) VALUES($1,$2,$3,$4,$5)",[eventId,p.ref_code,p.amount_tzs,Number.isSafeInteger(amount)?amount:null,currency]);
+        await c.query('UPDATE public.snippe_webhook_events SET processed_at=now() WHERE event_id=$1',[eventId]);
+        return {refCode:p.ref_code,status:'AMOUNT_MISMATCH'};
+      }
+      if(p.status!=='SUCCESS'){
+        await c.query("UPDATE public.soko_payments SET status='SUCCESS',provider_payment_reference=COALESCE($1,provider_payment_reference),confirmed_at=COALESCE(confirmed_at,now()) WHERE ref_code=$2",[providerRef||null,p.ref_code]);
+        await grantAd(c,p.trader_id,p,data.completed_at||event.created_at||null);
+      }else{
+        const existing=(await c.query('SELECT subscription_id FROM public.ad_subscriptions WHERE payment_ref=$1',[p.ref_code])).rows[0];
+        if(!existing)await grantAd(c,p.trader_id,p,data.completed_at||event.created_at||null);
+      }
+    }else if(p.status==='PENDING'){
+      await c.query('UPDATE public.soko_payments SET status=$1,provider_payment_reference=COALESCE($2,provider_payment_reference) WHERE ref_code=$3',[type==='payment.voided'?'CANCELLED':'FAILED',providerRef||null,p.ref_code]);
+    }
     await c.query('UPDATE public.snippe_webhook_events SET processed_at=now() WHERE event_id=$1',[eventId]);
     return {refCode:p.ref_code,status:type==='payment.completed'?'SUCCESS':type};
   });
@@ -516,7 +531,7 @@ app.post('/api/ai/assistant',auth,rateLimit({windowMs:60000,max:10,keyPrefix:'ai
 app.get('/health',asyncHandler(async(_req,res)=>{
   const r=await query('SELECT current_database() database_name,current_user database_role,now() checked_at');
   return res.json({ok:true,service:'soko-tanzania',database:'postgresql',databaseName:r.rows[0].database_name,databaseRole:r.rows[0].database_role,
-    objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
+    objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),aiGatewayConfigured:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
 app.use('/site',express.static(path.join(__dirname,'site'),{maxAge:'5m'}));
 const SITE_PAGES=['bidhaa','p','maduka','duka','ombi','tangaza','kikapu','akaunti','msaada'];

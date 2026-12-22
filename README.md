@@ -85,7 +85,7 @@ SOKO's current advertising packages remain:
 - Video: TZS 30,000 for one video up to 60 seconds per calendar month.
 - Combo: TZS 35,000 for one image and one video up to 60 seconds per calendar month.
 
-Every payment creates a new hosted Snippe session. The webhook checks the timestamp and HMAC signature, matches the internal payment reference, amount and TZS currency, rejects duplicate events, then grants the one-calendar-month media slots.
+Every payment creates a new hosted Snippe session. The webhook checks the timestamp and HMAC signature, matches the internal payment reference (including Snippe payment-link URL metadata), verifies the provider, amount and TZS currency, rejects duplicate events idempotently, then grants the exact image/video slots purchased for one calendar month. Payment-link/session expiry does not shorten an entitlement after a verified payment. A duplicate successful callback cannot create additional slots.
 
 Configure these values in Render's Environment page before enabling paid advertising:
 - `SNIPPE_LINK_KEY`: rotated Snippe Link Key beginning with `plk_`.
@@ -96,7 +96,7 @@ No live Snippe transaction or provider webhook has been verified in this migrati
 
 ## Required Render environment variables
 
-The Neon connection and Neon service variables are stored privately in Render. Do not copy credentials into source control.
+The Neon connection and Neon service variables are stored privately in Render. Do not copy credentials into source control. Both `NEON_AI_GATEWAY_BASE_URL` and `NEON_AI_GATEWAY_TOKEN` are required for the assistant; the app discovers enabled text models at runtime and reports missing credits/model access without blocking marketplace or Trader Studio features.
 
 Required application settings:
 - `DATABASE_URL` — pooled Neon URL for `soko_app`, with `sslmode=verify-full`.
