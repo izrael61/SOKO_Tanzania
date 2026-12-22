@@ -17,11 +17,9 @@ function carousel(){const root=$('.carousel'),slides=$$('.slide',root),dots=$('.
   show(0);run()}
 
 const PAGES={
-async home(){carousel();
-  $('#cats').innerHTML=CATS.map(c=>'<a class="cat" href="/bidhaa?kundi='+encodeURIComponent(c[0])+'"><img src="'+img(c[2])+'" alt="">'+c[1]+'</a>').join('');
-  const paths={buy:[['search','Tafuta','Tumia utafutaji au makundi.','/bidhaa','Tafuta bidhaa'],['chat','Uliza','Tuma ujumbe au piga simu kwa muuzaji.','/maduka','Angalia maduka'],['cart','Agiza','Weka kikapuni kisha tuma oda.','/kikapu','Fungua kikapu'],['truck','Pokea','Fuatilia oda na thibitisha ukipokea.','/akaunti','Oda zangu']],
-    sell:[['store','Fungua akaunti','Jisajili kwa jina la biashara yako.','/akaunti?fungua=1','Jisajili'],['money','Lipia','Chagua kifurushi cha picha au video.','/tangaza','Vifurushi'],['camera','Tangaza','Pakia bidhaa na bei yake.','/tangaza#weka','Weka tangazo'],['rocket','Sambaza','Tengeneza bango na ulitume WhatsApp.','/tangaza#bango','Tengeneza bango']]};
-  const showPath=k=>{pressed('[data-path]','path',k);$('#paths').innerHTML=paths[k].map(p=>'<div class="path"><img src="'+img(p[0])+'" alt=""><h3>'+p[1]+'</h3><p>'+p[2]+'</p><a href="'+p[3]+'">'+p[4]+' →</a></div>').join('')};
+async home(){
+  const paths={buy:[['01','Tafuta','Tafuta bidhaa kwa jina, duka au aina ya bidhaa.','/bidhaa','Tafuta bidhaa'],['02','Linganisha','Angalia bei na taarifa za bidhaa.','/bidhaa','Vinjari bidhaa'],['03','Wasiliana','Uliza muuzaji maswali kabla ya kuagiza.','/maduka','Angalia maduka'],['04','Fuatilia','Tazama oda zako kupitia akaunti.','/akaunti','Akaunti yangu']],sell:[['01','Fungua akaunti','Sajili akaunti ya biashara yako.','/akaunti?fungua=1','Fungua akaunti'],['02','Chagua kifurushi','Lipa tangazo kwa njia salama ya Snippe.','/tangaza','Vifurushi'],['03','Chapisha bidhaa','Pakia picha halisi, bei na maelezo.','/tangaza#weka','Weka tangazo'],['04','Simamia biashara','Tumia zana za biashara ndani ya Trader Studio.','/akaunti?tab=studio','Fungua akaunti'] ]};
+  const showPath=k=>{pressed('[data-path]','path',k);$('#paths').innerHTML=paths[k].map(p=>'<div class="path"><span class="path-number">'+p[0]+'</span><h3>'+p[1]+'</h3><p>'+p[2]+'</p><a href="'+p[3]+'">'+p[4]+' →</a></div>').join('')};
   $$('[data-path]').forEach(b=>b.onclick=()=>showPath(b.dataset.path));showPath('buy');
   let posts;try{posts=await getPosts()}catch{return loadFail($('#home-grid'))}
   const show=s=>{pressed('[data-sort]','sort',s);$('#home-grid').innerHTML=grid(sorted(posts,s).slice(0,10))};$$('[data-sort]').forEach(b=>b.onclick=()=>show(b.dataset.sort));show('new');
@@ -31,11 +29,14 @@ async home(){carousel();
 
 async bidhaa(){const f=$('#filters').elements;f.kundi.innerHTML=options(CATS,'Makundi yote');f.mkoa.innerHTML=options(REGIONS,'Mikoa yote');f.q.value=qs('q');f.kundi.value=qs('kundi');
   let posts;try{posts=await getPosts()}catch{return loadFail($('#grid'))}
+  $('#shop-categories').innerHTML='<button type="button" data-shop-category="" aria-pressed="'+(!f.kundi.value)+'">Makundi yote</button>'+CATS.map(item=>'<button type="button" data-shop-category="'+esc(item[0])+'" aria-pressed="'+(f.kundi.value===item[0])+'">'+esc(item[1])+'</button>').join('');
   let limit=12;const picked=new Set();
   const draw=()=>{const q=f.q.value.trim().toLowerCase(),list=sorted(posts.filter(p=>(!q||[p.productTitle,p.caption,cat(p.category)[1],p.business?.name,p.business?.city].join(' ').toLowerCase().includes(q))&&(!f.kundi.value||p.category===f.kundi.value)&&(!f.mkoa.value||p.business?.city===f.mkoa.value)&&(!f.min.value||p.priceTzs>=+f.min.value)&&(!f.max.value||p.priceTzs<=+f.max.value)&&(!f.aina.value||p.mediaType===f.aina.value)),$('#sort').value);
     $('#count').textContent='Bidhaa '+list.length;$('#grid').innerHTML=grid(list.slice(0,limit),'Hakuna bidhaa zinazolingana','Badilisha vichujio, au tuma ombi la bei kwa wauzaji.');$('#more').hidden=list.length<=limit;
+    $('#shop-categories').querySelectorAll('[data-shop-category]').forEach(button=>button.setAttribute('aria-pressed',button.dataset.shopCategory===f.kundi.value));
     $$('#grid .card').forEach((c,i)=>$('.info',c).insertAdjacentHTML('beforeend','<label class="cmp"><input type="checkbox" value="'+esc(list[i].id)+'"'+(picked.has(list[i].id)?' checked':'')+'> Linganisha</label>'))};
   $('#filters').addEventListener('input',()=>{limit=12;draw()});$('#filters').addEventListener('submit',e=>e.preventDefault());$('#filters').addEventListener('reset',()=>setTimeout(()=>{f.q.value=f.kundi.value='';draw()}));
+  $('#shop-categories').addEventListener('click',event=>{const button=event.target.closest('[data-shop-category]');if(!button)return;f.kundi.value=button.dataset.shopCategory;limit=12;draw()});
   $('#sort').onchange=draw;$('#more').onclick=()=>{limit+=12;draw()};$('#view').onclick=e=>{const list=$('#grid').classList.toggle('list-view');e.target.textContent=list?'Gridi':'Orodha'};
   $('#grid').addEventListener('change',e=>{const c=e.target;if(c.checked){if(picked.size===3){c.checked=false;return toast('Linganisha hadi bidhaa tatu.')}picked.add(c.value)}else picked.delete(c.value);$('#cbar').hidden=!picked.size;$('#cbar span').textContent='Umechagua '+picked.size});
   $('#cbar button').onclick=()=>{const l=posts.filter(p=>picked.has(p.id));const row=(h,fn)=>'<tr><th scope="row">'+h+'</th>'+l.map(p=>'<td>'+fn(p)+'</td>').join('')+'</tr>';$('#cmp-body').innerHTML='<table>'+row('Bidhaa',p=>'<a href="/p?id='+encodeURIComponent(p.id)+'">'+esc(p.productTitle)+'</a>')+row('Bei',p=>money(p.priceTzs))+row('Kipimo',p=>esc(unit(p)))+row('Muuzaji',p=>esc(p.business?.name))+row('Mkoa',p=>esc(p.business?.city))+row('Maelezo',p=>esc(p.caption))+'</table>';$('#cmp').showModal()};
