@@ -36,4 +36,4 @@ assert.equal(validatePostQuantity({minimum_order_qty:20,quantity_increment:10},5
 assert.equal(validatePostQuantity({minimum_order_qty:20,quantity_increment:10},55),false);
 assert.equal(validatePostQuantity({minimum_order_qty:60,quantity_increment:10},50),false);
 
-process.stdout.write('Marketplace wholesale RFQ checks passed.\\n');
+process.stdout.write('Marketplace wholesale RFQ checks passed.\n');
