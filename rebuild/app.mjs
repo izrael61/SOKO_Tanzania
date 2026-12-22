@@ -1,6 +1,6 @@
 import {
   REGIONS,CATEGORIES,esc,money,dateLabel,safeImage,api,getSession,setSession,
-  getPosts,cartItems,saveCart,addToCart,cartCount,postBusiness
+  getPosts,cartItems,saveCart,addToCart,cartCount,postBusiness,wishlistIds,toggleWishlist
 } from './api.mjs';
 import {mountStudio,initStudio} from './studio.mjs';
 
@@ -38,13 +38,14 @@ function header(){
  '<a href="'+url('shop')+'" '+(routeName()==='shop'?'aria-current="page"':'')+'>Nunua bidhaa</a>'+
  '<a href="'+url('stores')+'" '+(routeName()==='stores'?'aria-current="page"':'')+'>Maduka</a>'+
  '<a href="'+url('rfq')+'" '+(routeName()==='rfq'?'aria-current="page"':'')+'>Omba bei</a>'+
+ '<a href="'+url('advertise')+'" '+(routeName()==='advertise'?'aria-current="page"':'')+'>Tangaza</a>'+
  '<a class="sell-link" href="'+url('account?mode=register')+'">Uza kwenye SOKO ↗</a></nav></div></header>';
 }
 function footer(){
  return '<footer class="footer"><div class="wrap"><div class="footer-grid">'+
  '<div><a class="brand" href="'+url()+'"><img src="/favicon.png" alt=""><span class="brand-text">SOKO<small>TANZANIA</small></span></a><p style="margin-top:14px;max-width:290px">Tunawakutanisha wanunuzi na wafanyabiashara wa Tanzania — kwa uwazi, urahisi na nafasi ya kukua.</p></div>'+
  '<div><h3>Nunua</h3><a href="'+url('shop')+'">Vinjari bidhaa</a><a href="'+url('stores')+'">Maduka</a><a href="'+url('rfq')+'">Omba bei ya jumla</a><a href="'+url('cart')+'">Kikapu changu</a></div>'+
- '<div><h3>Uza</h3><a href="'+url('account?mode=register')+'">Fungua akaunti ya biashara</a><a href="'+url('studio')+'">Trader Studio</a><a href="'+url('account')+'">Akaunti yangu</a></div>'+
+ '<div><h3>Uza</h3><a href="'+url('account?mode=register')+'">Fungua akaunti ya biashara</a><a href="'+url('advertise')+'">Tangaza bidhaa</a><a href="'+url('studio')+'">Trader Studio</a><a href="'+url('account')+'">Akaunti yangu</a></div>'+
  '<div><h3>Msaada</h3><a href="tel:+255784700984">+255 784 700 984</a><a href="tel:+255759840867">+255 759 840 867</a><a href="mailto:support@soko-tanzania.com">support@soko-tanzania.com</a><a href="https://www.soko-tanzania.com/msaada#sheria">Faragha na masharti</a></div>'+
  '</div><div class="footer-bottom"><span>© '+new Date().getFullYear()+' SOKO Tanzania. Haki zote zimehifadhiwa.</span><span>Tanzania · TZS · Kiswahili / English</span></div></div></footer>';
 }
@@ -56,7 +57,8 @@ function emptyState(title,body,action=''){
 }
 function productCard(post){
  const business=postBusiness(post),image=safeImage(post.imageUrl||post.image_url||''),title=post.productTitle||post.product_title||'Bidhaa ya SOKO';
- return '<article class="product-card"><a class="product-image" href="'+url('product/'+encodeURIComponent(post.id))+'">'+(image?'<img loading="lazy" src="'+esc(image)+'" alt="'+esc(title)+'">':'<span class="image-fallback">Picha ya bidhaa<br>haijawekwa</span>')+'</a><div class="product-content">'+
+ const saved=currentUser&&wishlistIds().includes(String(post.id));
+ return '<article class="product-card"><div class="product-media-wrap"><a class="product-image" href="'+url('product/'+encodeURIComponent(post.id))+'">'+(image?'<img loading="lazy" src="'+esc(image)+'" alt="'+esc(title)+'">':'<span class="image-fallback">Picha ya bidhaa<br>haijawekwa</span>')+'</a>'+(currentUser?'<button class="wish-button" type="button" data-wish="'+esc(post.id)+'" aria-pressed="'+Boolean(saved)+'" aria-label="'+(saved?'Ondoa kwenye vipendwa':'Hifadhi kwenye vipendwa')+'">'+(saved?'♥':'♡')+'</button>':'')+'</div><div class="product-content">'+
  '<span class="product-seller">'+esc(business.name)+' · '+esc(business.city||'Tanzania')+'</span><a class="product-name" href="'+url('product/'+encodeURIComponent(post.id))+'">'+esc(title)+'</a>'+
  '<div class="product-price">'+money(post.priceTzs||post.price_tzs)+'</div><div class="product-meta"><span>'+esc(post.unit||'Kipande')+'</span><span>Tanzania</span></div>'+
  '<button class="btn btn-outline btn-small add-button" type="button" data-add="'+esc(post.id)+'">+ Weka kikapuni</button></div></article>';
@@ -101,10 +103,14 @@ async function productPage(id){
  const post=posts.find(p=>String(p.id)===decodeURIComponent(id||''));
  if(!post)return pageIntro('SOKO / BIDHAA','Bidhaa haipatikani','Huenda tangazo limeisha muda au limeondolewa.')+'<div class="wrap section">'+emptyState('Bidhaa haipo hewani','Chagua bidhaa nyingine kutoka sokoni.','<a class="btn btn-primary" href="'+url('shop')+'">Vinjari bidhaa</a>')+'</div>';
  const business=postBusiness(post),image=safeImage(post.imageUrl||post.image_url||'');
+ let comments=[];try{comments=(await api('/api/posts/'+encodeURIComponent(post.id)+'/comments')).comments||[];}catch{}
+ const saved=currentUser&&wishlistIds().includes(String(post.id));
  return '<div class="wrap"><div class="breadcrumbs"><a href="'+url()+'">Mwanzo</a> / <a href="'+url('shop')+'">Bidhaa</a> / '+esc(post.productTitle)+'</div><section class="product-detail"><div class="product-detail-image">'+(image?'<img src="'+esc(image)+'" alt="'+esc(post.productTitle)+'">':'<div class="image-fallback">Picha ya bidhaa haijawekwa</div>')+'</div><div class="product-detail-copy"><span class="eyebrow">BIDHAA YA SOKO TANZANIA</span><h1>'+esc(post.productTitle)+'</h1><div class="detail-price">'+money(post.priceTzs)+'</div><p>'+esc(post.caption||'Muuzaji hajaongeza maelezo zaidi.')+'</p>'+
+ '<div class="product-social-row"><button class="btn btn-quiet" type="button" data-like="'+esc(post.id)+'" aria-pressed="false">♡ Penda ('+Number(post.likes||0)+')</button>'+(currentUser?'<button class="btn btn-outline" type="button" data-wish="'+esc(post.id)+'" aria-pressed="'+Boolean(saved)+'">'+(saved?'♥ Imehifadhiwa':'♡ Hifadhi')+'</button>':'')+'</div>'+
  '<div class="seller-summary"><span class="store-avatar">'+(safeImage(business.logoUrl)?'<img src="'+esc(safeImage(business.logoUrl))+'" alt="">':esc(String(business.name||'S').slice(0,1)))+'</span><div><strong>'+esc(business.name)+'</strong><small>'+esc(business.city||'Tanzania')+' · Muuzaji wa SOKO</small><a class="text-link" href="'+url('stores/'+encodeURIComponent(business.id))+'">Angalia duka →</a></div></div>'+
  '<div class="detail-actions"><button class="btn btn-primary" data-add="'+esc(post.id)+'">Weka kwenye kikapu</button><a class="btn btn-outline" href="'+url('stores/'+encodeURIComponent(business.id))+'">Tazama duka</a></div>'+
- '<form class="surface" id="ask-seller-form" style="padding:16px"><h3 style="font-size:15px;margin-bottom:10px">Uliza muuzaji</h3><input type="hidden" name="traderId" value="'+esc(business.id)+'"><input type="hidden" name="subject" value="Swali kuhusu '+esc(post.productTitle)+'"><label class="field"><span>Ujumbe wako</span><textarea name="body" required placeholder="Habari, naomba maelezo zaidi kuhusu bidhaa hii..."></textarea></label><button class="btn btn-outline" type="submit" style="margin-top:10px">Tuma ujumbe</button><p class="form-message"></p></form><p style="font-size:10px;margin-top:12px">Bei na taarifa za bidhaa hutolewa na muuzaji. Thibitisha upatikanaji, usafirishaji na masharti kabla ya kukamilisha makubaliano.</p></div></section></div>';
+ '<form class="surface" id="ask-seller-form" style="padding:16px"><h3 style="font-size:15px;margin-bottom:10px">Uliza muuzaji</h3><input type="hidden" name="traderId" value="'+esc(business.id)+'"><input type="hidden" name="subject" value="Swali kuhusu '+esc(post.productTitle)+'"><label class="field"><span>Ujumbe wako</span><textarea name="body" required placeholder="Habari, naomba maelezo zaidi kuhusu bidhaa hii..."></textarea></label><button class="btn btn-outline" type="submit" style="margin-top:10px">Tuma ujumbe</button><p class="form-message"></p></form></div></section>'+
+ '<section class="section product-comments"><div class="section-head"><div><span class="eyebrow">JUMUIYA YA SOKO</span><h2>Maswali na maoni</h2><p>Maoni yanahusiana na tangazo hili. Weka ujumbe wenye heshima na taarifa za kweli.</p></div></div><div class="surface" style="padding:18px"><div class="comment-list">'+(comments.length?comments.map(c=>'<article class="comment"><strong>'+esc(c.author)+'</strong><p>'+esc(c.text)+'</p><small>'+dateLabel(c.created_at)+'</small></article>').join(''):emptyState('Bado hakuna maoni','Kuwa wa kwanza kuuliza au kutoa maoni kuhusu bidhaa hii.'))+'</div><form id="comment-form" style="margin-top:16px"><label class="field"><span>Andika maoni au swali lako</span><textarea name="text" required maxlength="2000"></textarea></label><button class="btn btn-primary" style="margin-top:10px">Tuma maoni</button><p class="form-message"></p></form></div></section><p style="font-size:10px;margin-bottom:30px;color:#718078">Bei na taarifa za bidhaa hutolewa na muuzaji. Thibitisha upatikanaji, usafirishaji na masharti kabla ya kukamilisha makubaliano.</p></div>';
 }
 async function cartPage(){
  const items=cartItems().map(x=>({...x,post:posts.find(p=>String(p.id)===String(x.id))})).filter(x=>x.post);
@@ -136,6 +142,35 @@ async function accountPage(){
  '<section class="surface account-panel" id="messages" style="margin-top:15px"><h2 style="font-size:19px;margin-bottom:13px">Mazungumzo</h2><div class="record-list">'+(chats||emptyState('Hakuna mazungumzo bado','Fungua bidhaa na utume swali kwa muuzaji.'))+'</div></section>'+
  (isSeller?'<section class="seller-band" style="margin-top:15px"><div class="seller-copy"><span class="eyebrow" style="color:#c9dba9">BIASHARA YAKO</span><h2>Fungua Trader Studio.</h2><p>Simamia bidhaa, stoo, mauzo, wateja, fedha na oda kutoka sehemu moja.</p><a class="btn btn-secondary" href="'+url('studio')+'">Fungua Trader Studio →</a></div><img src="'+photoShop+'" alt="Duka la mfanyabiashara" loading="lazy"></section>':'')+'</div></div></div>';
 }
+async function wishlistPage(){
+ if(!await getSession())return pageIntro('AKAUNTI / VIPENDWA','Hifadhi bidhaa unazopenda','Ingia ili uweze kuhifadhi orodha yako ya bidhaa.')+'<div class="wrap section">'+emptyState('Ingia ili kuona vipendwa','Orodha ya bidhaa ulizohifadhi itaonekana ndani ya akaunti yako.','<a class="btn btn-primary" href="'+url('account')+'">Ingia</a>')+'</div>';
+ const saved=new Set(wishlistIds()),items=posts.filter(p=>saved.has(String(p.id)));
+ return pageIntro('AKAUNTI / ORODHA YANGU','Bidhaa ulizohifadhi','Rudi kwenye bidhaa ulizoweka kwenye orodha yako ya vipendwa.')+'<section class="section"><div class="wrap">'+productGrid(items)+'</div></section>';
+}
+async function advertisePage(){
+ const trader=await getSession();let subs={subscriptions:[],slots:[],availableImageSlots:0,availableVideoSlots:0};
+ if(trader){try{subs=await api('/api/advertising/subscriptions');}catch(error){return pageIntro('SOKO / MATANGAZO','Kituo cha matangazo','Simamia usajili na uchapishe bidhaa zako.')+'<div class="wrap section">'+emptyState('Taarifa za matangazo hazijapatikana',esc(error.message),'<a class="btn btn-outline" href="'+url('account')+'">Akaunti yangu</a>')+'</div>';}}
+ const isSeller=trader&&['retailer','wholesaler'].includes(String(trader.accountType||'').toLowerCase()),paymentRef=localStorage.getItem('soko:adPayment')||'';
+ const plans=[['IMAGE_MONTHLY','Picha','5,000','Tangazo moja la picha','Linaonekana sokoni na kwenye duka lako.'],['VIDEO_MONTHLY','Video','30,000','Video moja ya hadi dakika 1','Inacheza kwenye ukurasa wa bidhaa.'],['COMBO_MONTHLY','Picha + Video','35,000','Picha moja na video moja','Njia ya kuonyesha bidhaa kwa picha na video.']];
+ const activeSlots=(subs.slots||[]).filter(x=>x.status==='AVAILABLE');
+ const slotNotice=isSeller?'<div class="notice">Nafasi zilizobaki: picha <strong>'+Number(subs.availableImageSlots||0)+'</strong> · video <strong>'+Number(subs.availableVideoSlots||0)+'</strong>. Kila nafasi hutumika kwa tangazo moja kwa mwezi mmoja.</div>':trader?'<div class="notice error">Akaunti hii si ya muuzaji. Tumia akaunti ya retailer/wholesaler ili kuchapisha matangazo.</div>':'<div class="notice">Unaweza kuona vifurushi hapa. Ingia au fungua akaunti ya biashara ili kununua na kuchapisha tangazo.</div>';
+ const planHtml=plans.map(p=>'<article class="ad-plan surface"><span class="eyebrow">'+p[1]+'</span><h3>'+p[3]+'</h3><div class="ad-price">TSh '+p[2]+'</div><p>'+p[4]+'</p><span class="ad-period">Mwezi 1 · Malipo kupitia Snippe</span><button class="btn '+(p[0]==='COMBO_MONTHLY'?'btn-primary':'btn-outline')+' btn-block" type="button" data-buy="'+p[0]+'" '+(!isSeller?'disabled':'')+'>Nunua kifurushi</button></article>').join('');
+ const paymentHtml=paymentRef?'<div class="surface ad-payment-status" id="ad-payment-status"><strong>Rejea ya malipo: '+esc(paymentRef)+'</strong><p>Thibitisha hali ya malipo baada ya kukamilisha kwenye Snippe.</p><button class="btn btn-outline btn-small" type="button" data-check-payment="'+esc(paymentRef)+'">Angalia hali ya malipo</button><p class="form-message"></p></div>':'';
+ const subsHtml=(subs.subscriptions||[]).map(x=>'<div class="record-row"><div><strong>'+esc(x.name||x.packageId)+'</strong><small>'+dateLabel(x.startsAt)+' — inaisha '+dateLabel(x.expiresAt)+'</small></div><span class="status-pill">'+esc(x.status)+'</span></div>').join('');
+ const slotOptions=activeSlots.map(x=>'<option value="'+esc(x.mediaType)+'">'+(x.mediaType==='image'?'Picha':'Video')+' · Inaisha '+dateLabel(x.expiresAt)+'</option>').join('');
+ const formHtml=isSeller&&activeSlots.length?'<section class="surface ad-form-panel"><div class="section-head"><div><span class="eyebrow">CHAPISHA BIDHAA</span><h2>Weka tangazo lako</h2><p>Chagua nafasi ya usajili iliyopo. Picha/video hutumwa kwenye hifadhi ya SOKO.</p></div></div><form id="advertise-form"><div class="form-grid"><label class="field"><span>Nafasi ya usajili</span><select name="mediaType" required>'+slotOptions+'</select></label><label class="field"><span>Faili la tangazo</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" required><small>Picha hadi 8MB · video hadi 10MB</small></label><label class="field"><span>Jina la bidhaa</span><input name="productTitle" maxlength="120" required></label><label class="field"><span>Kundi</span><select name="category" required><option value="">Chagua kundi</option>'+CATEGORIES.map(c=>'<option>'+esc(c)+'</option>').join('')+'</select></label><label class="field"><span>Bei (TZS)</span><input name="priceTzs" type="number" min="500" max="1000000000" required></label><label class="field"><span>Kipimo</span><input name="unit" maxlength="60" value="Kipande 1 / Huduma" required></label><label class="field full"><span>Maelezo ya bidhaa</span><textarea name="caption" maxlength="2000" required></textarea></label><label class="field full"><span><input name="allowWholesale" type="checkbox" style="width:auto;min-height:auto;margin-right:8px"> Ruhusu oda za jumla</span></label><label class="field"><span>Kiasi cha chini cha oda ya jumla</span><input name="minimumOrderQty" type="number" min="1" max="1000000" step="1" value="1"></label><label class="field"><span>Ongezeko la oda</span><input name="quantityIncrement" type="number" min="1" max="1000000" step="1" value="1"></label><div class="field full"><button class="btn btn-primary" type="submit">Chapisha tangazo</button><p class="form-message"></p></div></div></form><div id="ad-preview" class="ad-preview"><span class="eyebrow">MUONEKANO WA TANGAZO</span><p>Chagua faili na jaza maelezo ili kuanza.</p></div></section>':isSeller?'<section class="surface ad-form-panel">'+emptyState('Hakuna nafasi ya matangazo iliyobaki','Nunua kifurushi cha picha, video au combo ili uchapishe tangazo lako.')+'</section>':'';
+ return pageIntro('SOKO / MATANGAZO','Kituo cha matangazo','Onyesha bidhaa zako kwa wanunuzi wa Tanzania. Usajili ni wa mwezi mmoja; kila picha au video hutumia nafasi moja.')+'<section class="section"><div class="wrap">'+slotNotice+paymentHtml+'<div class="ad-plans">'+planHtml+'</div>'+(subsHtml?'<section class="surface ad-form-panel"><div class="section-head"><div><span class="eyebrow">USAJILI WAKO</span><h2>Vifurushi vinavyoendelea</h2></div></div><div class="record-list">'+subsHtml+'</div></section>':'')+formHtml+'</div></section>';
+}
+async function checkAdPayment(ref,button,toastFn){
+ const message=button?.parentElement?.querySelector('.form-message')||document.querySelector('#ad-payment-status .form-message');
+ try{if(button)button.disabled=true;const data=await api('/api/payments/'+encodeURIComponent(ref)),payment=data.payment||{};
+  if(payment.status==='SUCCESS'&&payment.subscription){localStorage.removeItem('soko:adPayment');await getSession(true);toastFn('Malipo yamethibitishwa. Nafasi zako za tangazo zimewezeshwa.');await render();return;}
+  if(payment.status==='AMOUNT_MISMATCH'){if(message)message.textContent='Malipo yamepokelewa lakini kiasi kinahitaji ukaguzi wa SOKO. Rejea: '+ref;return;}
+  if(['FAILED','CANCELLED'].includes(payment.status)){localStorage.removeItem('soko:adPayment');if(message)message.textContent='Malipo hayajakamilika. Unaweza kujaribu tena. Rejea: '+ref;return;}
+  if(message)message.textContent='Malipo bado yanasubiri uthibitisho wa Snippe. Jaribu kuangalia tena baada ya muda mfupi.';
+ }catch(error){if(message)message.textContent=error.message;}finally{if(button&&button.isConnected)button.disabled=false;}
+}
+function fileAsDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=()=>reject(new Error('Faili halikuweza kusomwa. Jaribu faili jingine.'));r.readAsDataURL(file);});}
 async function messagesPage(id){
  if(!await getSession())return '<div class="wrap section">'+emptyState('Ingia kwanza','Mazungumzo ni sehemu binafsi ya akaunti yako.','<a class="btn btn-primary" href="'+url('account')+'">Ingia</a>')+'</div>';
  activeConversation=decodeURIComponent(id||'');
@@ -190,6 +225,8 @@ async function render(){
   else if(route==='product')content=await productPage(parts[1]);
   else if(route==='cart')content=await cartPage();
   else if(route==='account')content=await accountPage();
+  else if(route==='wishlist')content=await wishlistPage();
+  else if(route==='advertise')content=await advertisePage();
   else if(route==='messages')content=await messagesPage(parts[1]);
   else if(route==='rfq')content=await rfqPage();
   else if(route==='studio'){
@@ -204,7 +241,11 @@ async function render(){
 }
 root.addEventListener('click',async event=>{
  const menu=event.target.closest('[data-menu]');if(menu){document.getElementById('primary-nav')?.classList.toggle('open');return;}
- const add=event.target.closest('[data-add]');if(add){addToCart(add.dataset.add);toast('Bidhaa imeongezwa kwenye kikapu.');return;}
+ const buy=event.target.closest('[data-buy]');if(buy){const user=await getSession();if(!user){location.href=url('account');return;}if(!['retailer','wholesaler'].includes(String(user.accountType||'').toLowerCase())){toast('Vifurushi vya matangazo vinapatikana kwa akaunti za biashara.',true);return;}buy.disabled=true;try{const result=await api('/api/payments/initiate',{packageId:buy.dataset.buy});localStorage.setItem('soko:adPayment',result.refCode);location.href=result.paymentLinkUrl;}catch(error){toast(error.message,true);buy.disabled=false;}return;}
+const checkPayment=event.target.closest('[data-check-payment]');if(checkPayment){await checkAdPayment(checkPayment.dataset.checkPayment,checkPayment,toast);return;}
+const wish=event.target.closest('[data-wish]');if(wish){const user=await getSession();if(!user){toast('Ingia ili kuhifadhi bidhaa kwenye vipendwa.');location.href=url('account');return;}const saved=toggleWishlist(wish.dataset.wish);wish.setAttribute('aria-pressed',String(saved));wish.textContent=saved?'♥':'♡';wish.setAttribute('aria-label',saved?'Ondoa kwenye vipendwa':'Hifadhi kwenye vipendwa');toast(saved?'Bidhaa imehifadhiwa kwenye vipendwa.':'Bidhaa imeondolewa kwenye vipendwa.');if(routeName()==='wishlist')await render();return;}
+const like=event.target.closest('[data-like]');if(like){const user=await getSession();if(!user){toast('Ingia ili kupenda tangazo.');location.href=url('account');return;}like.disabled=true;try{const result=await api('/api/posts/'+encodeURIComponent(like.dataset.like)+'/like',{});like.setAttribute('aria-pressed',String(result.liked));like.textContent=(result.liked?'♥ Penda (':'♡ Penda (')+result.likes+')';}catch(error){toast(error.message,true);}finally{like.disabled=false;}return;}
+const add=event.target.closest('[data-add]');if(add){addToCart(add.dataset.add);toast('Bidhaa imeongezwa kwenye kikapu.');return;}
  const remove=event.target.closest('[data-remove]');if(remove){saveCart(cartItems().filter(x=>x.id!==remove.dataset.remove));await render();return;}
  const qty=event.target.closest('[data-qty]');if(qty){const items=cartItems(),item=items.find(x=>x.id===qty.dataset.qty);if(item){item.qty=Math.max(1,Math.min(10000,item.qty+Number(qty.dataset.change)));saveCart(items);await render();}return;}
  const toggle=event.target.closest('[data-toggle-password]');if(toggle){const input=toggle.parentElement.querySelector('input');input.type=input.type==='password'?'text':'password';toggle.textContent=input.type==='password'?'Onyesha':'Ficha';return;}
@@ -222,7 +263,16 @@ root.addEventListener('submit',async event=>{
   if(form.id==='register-form'){signupDraft={...values};const result=await api('/api/auth/request-otp',signupDraft);signupDraft.challengeId=result.challengeId;root.innerHTML=header()+'<main id="main-content">'+authPanel('otp')+'</main>'+footer()+'<div id="toast-region"></div>';toast('OTP imetumwa kwenda '+result.sentTo+'.');return;}
   if(form.id==='otp-form'){if(!signupDraft?.challengeId)throw new Error('Omba OTP mpya ili kuendelea.');const result=await api('/api/auth/verify-register',{...signupDraft,otpCode:values.otpCode});setSession(result.trader);signupDraft=null;location.href=url('account');return;}
   if(form.id==='ask-seller-form'){const user=await getSession();if(!user){location.href=url('account');return;}const result=await api('/api/conversations',{traderId:values.traderId,subject:values.subject});await api('/api/conversations/'+encodeURIComponent(result.conversation.id)+'/messages',{body:values.body});show('Ujumbe wako umetumwa.');form.reset();return;}
-  if(form.id==='message-form'){await api('/api/conversations/'+encodeURIComponent(activeConversation)+'/messages',{body:values.body});await render();toast('Ujumbe umetumwa.');return;}
+  if(form.id==='comment-form'){const user=await getSession();if(!user){location.href=url('account');return;}const id=routeParts()[1];await api('/api/posts/'+encodeURIComponent(id)+'/comments',{text:values.text});await render();toast('Maoni yako yametumwa.');return;}
+if(form.id==='advertise-form'){
+ const user=await getSession();if(!user){location.href=url('account');return;}if(!['retailer','wholesaler'].includes(String(user.accountType||'').toLowerCase()))throw new Error('Matangazo yanahitaji akaunti ya biashara.');
+ const file=form.elements.file.files[0];if(!file)throw new Error('Chagua picha au video kwanza.');const type=values.mediaType==='video'?'video':'image';
+ if(type==='image'&&file.size>8*1024*1024)throw new Error('Picha imezidi 8MB.');if(type==='video'&&file.size>10*1024*1024)throw new Error('Video imezidi 10MB.');
+ const allowed=type==='image'?['image/jpeg','image/png','image/webp','image/gif']:['video/mp4','video/webm','video/quicktime'];if(!allowed.includes(file.type))throw new Error('Chagua aina ya faili inayokubalika.');
+ const result=await api('/api/posts',{mediaType:type,mediaUrl:await fileAsDataUrl(file),productTitle:values.productTitle,category:values.category,priceTzs:Number(values.priceTzs),unit:values.unit,caption:values.caption,allowWholesale:form.elements.allowWholesale.checked,minimumOrderQty:form.elements.allowWholesale.checked?Number(values.minimumOrderQty||1):1,quantityIncrement:form.elements.allowWholesale.checked?Number(values.quantityIncrement||1):1});
+ await getPosts(true);location.href=url('product/'+encodeURIComponent(result.post.id));return;
+}
+if(form.id==='message-form'){await api('/api/conversations/'+encodeURIComponent(activeConversation)+'/messages',{body:values.body});await render();toast('Ujumbe umetumwa.');return;}
   if(form.id==='cart-order-form'){
    const user=await getSession();if(!user){location.href=url('account');return;}
    const active=cartItems().map(x=>({...x,post:posts.find(p=>String(p.id)===String(x.id))})).filter(x=>x.post);
