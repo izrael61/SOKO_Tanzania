@@ -552,6 +552,12 @@ app.get('/health',asyncHandler(async(_req,res)=>{
     objectStorageReady:Boolean(s3),aiGatewayReady:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),aiGatewayConfigured:Boolean(process.env.NEON_AI_GATEWAY_TOKEN&&process.env.NEON_AI_GATEWAY_BASE_URL),realtimeReady:Boolean(process.env.NEON_REALTIME_URL&&process.env.NEON_REALTIME_SECRET),checkedAt:r.rows[0].checked_at});
 }));
 app.use('/rebuild',express.static(path.join(__dirname,'rebuild'),{maxAge:'5m'}));
+app.get('/rebuild/studio',asyncHandler(async(req,res)=>{
+  const trader=await getTrader(req);
+  if(!trader)return res.redirect('/rebuild/account');
+  if(!['retailer','wholesaler'].includes(String(trader.account_type||'').toLowerCase()))return res.status(403).send('Trader Studio inapatikana kwa akaunti za biashara pekee.');
+  return res.sendFile(path.join(__dirname,'rebuild','index.html'));
+}));
 app.get(/^\/rebuild(?:\/.*)?$/,(_req,res)=>res.sendFile(path.join(__dirname,'rebuild','index.html')));
 app.use('/site',express.static(path.join(__dirname,'site'),{maxAge:'5m'}));
 const SITE_PAGES=['bidhaa','p','maduka','duka','ombi','tangaza','kikapu','akaunti','msaada'];
